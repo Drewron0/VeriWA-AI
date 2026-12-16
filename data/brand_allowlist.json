@@ -1,0 +1,31 @@
+{
+  "version": "1.0.0",
+  "brands": [
+    { "name": "BCA", "token": "bca", "domains": ["bca.co.id", "klikbca.com", "mybca.bca.co.id", "halo.bca.co.id"], "minFuzzyLen": 4 },
+    { "name": "KlikBCA", "token": "klikbca", "domains": ["klikbca.com", "ibank.klikbca.com", "m.klikbca.com"], "minFuzzyLen": 4 },
+    { "name": "BRI", "token": "bri", "domains": ["bri.co.id", "brimo.bri.co.id", "ibank.bri.co.id"], "minFuzzyLen": 4 },
+    { "name": "BRImo", "token": "brimo", "domains": ["bri.co.id", "brimo.bri.co.id"], "minFuzzyLen": 4 },
+    { "name": "Mandiri", "token": "bankmandiri", "domains": ["bankmandiri.co.id", "livin.bankmandiri.co.id"], "minFuzzyLen": 4 },
+    { "name": "BNI", "token": "bni", "domains": ["bni.co.id", "wondr.bni.co.id"], "minFuzzyLen": 4 },
+    { "name": "BSI", "token": "bankbsi", "domains": ["bankbsi.co.id"], "minFuzzyLen": 4 },
+    { "name": "Danamon", "token": "danamon", "domains": ["danamon.co.id"], "minFuzzyLen": 4 },
+    { "name": "CIMB Niaga", "token": "cimbniaga", "domains": ["cimbniaga.co.id", "octomobile.cimbniaga.co.id"], "minFuzzyLen": 4 },
+    { "name": "DANA", "token": "dana", "domains": ["dana.id", "m.dana.id"], "minFuzzyLen": 4 },
+    { "name": "OVO", "token": "ovo", "domains": ["ovo.id"], "minFuzzyLen": 4 },
+    { "name": "GoPay", "token": "gopay", "domains": ["gopay.co.id", "gojek.com"], "minFuzzyLen": 4 },
+    { "name": "LinkAja", "token": "linkaja", "domains": ["linkaja.id"], "minFuzzyLen": 4 },
+    { "name": "ShopeePay", "token": "shopeepay", "domains": ["shopeepay.co.id"], "minFuzzyLen": 4 },
+    { "name": "Shopee", "token": "shopee", "domains": ["shopee.co.id", "shopee.com"], "minFuzzyLen": 4 },
+    { "name": "Tokopedia", "token": "tokopedia", "domains": ["tokopedia.com", "www.tokopedia.com"], "minFuzzyLen": 4 },
+    { "name": "Kemensos", "token": "kemensos", "domains": ["kemensos.go.id", "cekbansos.kemensos.go.id"], "minFuzzyLen": 4 },
+    { "name": "Komdigi", "token": "komdigi", "domains": ["komdigi.go.id", "kominfo.go.id"], "minFuzzyLen": 4 },
+    { "name": "BPJS Kesehatan", "token": "bpjs-kesehatan", "domains": ["bpjs-kesehatan.go.id"], "minFuzzyLen": 4 },
+    { "name": "Pajak", "token": "pajak", "domains": ["pajak.go.id", "djponline.pajak.go.id"], "minFuzzyLen": 4 },
+    { "name": "Polri", "token": "polri", "domains": ["polri.go.id", "humas.polri.go.id"], "minFuzzyLen": 4 },
+    { "name": "Pos Indonesia", "token": "posindonesia", "domains": ["posindonesia.co.id"], "minFuzzyLen": 4 },
+    { "name": "JNE", "token": "jne", "domains": ["jne.co.id"], "minFuzzyLen": 4 },
+    { "name": "J&T", "token": "jnt", "domains": ["jnt.co.id", "jet.co.id"], "minFuzzyLen": 4 },
+    { "name": "Telkomsel", "token": "telkomsel", "domains": ["telkomsel.com"], "minFuzzyLen": 4 },
+    { "name": "Pertamina", "token": "pertamina", "domains": ["pertamina.com", "mypertamina.id"], "minFuzzyLen": 4 }
+  ]
+}

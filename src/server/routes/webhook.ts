@@ -1,0 +1,70 @@
+import { Router } from "express";
+import { parseGowaWebhookPayload } from "../../adapters/gowaWebhookParser.js";
+import { runPipeline } from "../../pipeline/orchestrator.js";
+import { createJsonBodyParser, type RawBodyRequest, verifyWebhookSignature } from "../middleware/bodyLimits.js";
+import { ValidationError } from "../../utils/errors.js";
+import type { GowaAdapter, PipelineDependencies } from "../../types/contracts.js";
+
+export function createWebhookRouter(deps: PipelineDependencies, gowa: GowaAdapter): Router {
+  const router = Router();
+  const jsonParser = createJsonBodyParser(deps.config.maxJsonBodyBytes);
+
+  router.post("/webhook/gowa", jsonParser, async (req, res, next) => {
+    try {
+      const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
+      if (!contentType.includes("application/json")) {
+        throw new ValidationError("Content-Type must be application/json");
+      }
+
+      const rawReq = req as RawBodyRequest;
+      const sigHeader =
+        typeof req.headers["x-hub-signature-256"] === "string"
+          ? req.headers["x-hub-signature-256"]
+          : typeof req.headers["x-webhook-signature"] === "string"
+            ? req.headers["x-webhook-signature"]
+            : undefined;
+
+      verifyWebhookSignature(
+        rawReq.rawBody,
+        sigHeader,
+        deps.config.gowaWebhookSecret,
+        deps.config.allowInsecureLocalDemo
+      );
+
+      const normalizedMsg = parseGowaWebhookPayload(req.body, {
+        senderHashPepper: deps.config.senderHashPepper,
+        maxTextChars: deps.config.maxTextChars,
+        botMentionKeywords: deps.config.botMentionKeywords,
+        ...(deps.clock ? { nowMs: deps.clock() } : {})
+      });
+
+      // Download media strictly from configured GOWA origin when no inline buffer exists.
+      if (normalizedMsg.media && !normalizedMsg.media.bufferRef && normalizedMsg.media.downloadUrl) {
+        try {
+          const downloaded = await gowa.downloadMedia(normalizedMsg.media.downloadUrl, deps.config.maxFileBytes);
+          normalizedMsg.media.bufferRef = downloaded;
+          normalizedMsg.media.byteLength = downloaded.length;
+        } catch {
+          deps.logger.warn("webhook_media_download_failed", { requestId: normalizedMsg.requestId });
+        }
+      }
+
+      const result = await runPipeline(normalizedMsg, deps);
+
+      if (result.whatsappReply.length > 0 && normalizedMsg.replyToJid) {
+        await gowa.sendMessage(normalizedMsg.replyToJid, result.whatsappReply);
+      }
+
+      res.status(200).json({
+        requestId: result.requestId,
+        action: result.ingress.action,
+        status: result.verdict?.status ?? null,
+        route: result.route?.path ?? null
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  return router;
+}

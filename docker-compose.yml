@@ -1,0 +1,32 @@
+# Optional local GOWA + VeriWA stack for live WhatsApp pairing tests.
+# Copy .env.example to .env before running: docker compose up --build
+services:
+  gowa:
+    image: aldinokemal2104/go-whatsapp-web-multidevice:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      - APP_PORT=3000
+      - WHATSAPP_WEBHOOK=http://veriwa:3000/webhook/gowa
+      - WHATSAPP_WEBHOOK_SECRET=${GOWA_WEBHOOK_SECRET}
+    volumes:
+      - ./gowa_data:/app/storages
+
+  veriwa:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm ci && npm run build && npm start"
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+      - GOWA_BASE_URL=http://gowa:3000
+    volumes:
+      - .:/app
+      - /app/node_modules
+    depends_on:
+      - gowa

@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VeriWA - Inspeksi Keamanan WhatsApp</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar" aria-label="Navigasi utama">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5L20 5.8V11.6C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.6V5.8L12 2.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M8.7 12.2L11 14.5L15.6 9.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">VeriWA</span>
+      </div>
+
+      <nav class="nav-pills" role="tablist" aria-label="Tampilan VeriWA">
+        <button id="tab-btn-simulasi" class="nav-pill active" role="tab" type="button" aria-selected="true" aria-controls="panel-simulasi" data-tab="simulasi">Simulasi</button>
+        <button id="tab-btn-pipeline" class="nav-pill" role="tab" type="button" aria-selected="false" aria-controls="panel-pipeline" data-tab="pipeline">Pipeline</button>
+        <button id="tab-btn-evaluasi" class="nav-pill" role="tab" type="button" aria-selected="false" aria-controls="panel-evaluasi" data-tab="evaluasi">Evaluasi</button>
+      </nav>
+
+      <span id="mode-badge" class="mode-pill" aria-live="polite">Memuat mode...</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-label="Ringkasan VeriWA">
+      <img class="hero-media" src="assets/hero-prisms.jpg" alt="" aria-hidden="true">
+      <div class="hero-overlay"></div>
+      <div class="hero-content">
+        <span class="eyebrow">Guardrail Deterministik + Gemini Grounding</span>
+        <h1>Periksa pesan WhatsApp dengan tenang.</h1>
+        <p class="hero-sub">Stateless. Tanpa simpan riwayat chat.</p>
+      </div>
+    </section>
+
+    <section id="panel-simulasi" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-simulasi">
+      <div class="focus-block composer-block">
+        <div class="block-head">
+          <h2>Skenario &amp; Input</h2>
+          <div class="input-type-group" role="group" aria-label="Tipe pesan">
+            <button type="button" class="type-chip active" data-ctype="text">Teks/Link</button>
+            <button type="button" class="type-chip" data-ctype="file">File</button>
+            <button type="button" class="type-chip" data-ctype="image">Gambar</button>
+            <button type="button" class="type-chip" data-ctype="audio">Voice Note</button>
+          </div>
+        </div>
+
+        <div id="preset-strip" class="preset-strip" aria-label="Preset skenario pengujian"></div>
+
+        <form id="analyze-form" class="composer-form">
+          <div class="form-main">
+            <label class="sr-only" for="message-input">Teks pesan WhatsApp</label>
+            <textarea id="message-input" rows="3" placeholder="Tempel pesan, link phishing, atau klaim viral yang ingin diperiksa..."></textarea>
+          </div>
+          <div class="form-side">
+            <label id="file-upload-label" class="file-picker" for="file-input" hidden>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M12 16V4M12 4L7.5 8.5M12 4L16.5 8.5M4 17V18.5C4 19.6 4.9 20.5 6 20.5H18C19.1 20.5 20 19.6 20 18.5V17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span id="file-picker-text">Pilih lampiran uji</span>
+              <input id="file-input" type="file" hidden>
+            </label>
+            <button id="analyze-btn" class="cta-btn" type="submit">Periksa Pesan</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="sim-grid">
+        <article class="focus-block wa-preview-block">
+          <div class="block-head">
+            <h2>Pesan Masuk</h2>
+            <span id="preview-meta" class="meta-chip">Siap uji</span>
+          </div>
+
+          <div id="wa-stage-empty" class="stage-visual">
+            <img src="assets/lens-stage.jpg" alt="Ilustrasi inspeksi pesan minimal">
+            <span class="stage-caption">Pilih preset atau kirim pesan uji</span>
+          </div>
+
+          <div id="wa-forward-bubble" class="wa-chat-surface" hidden>
+            <div class="wa-bubble incoming">
+              <span id="preview-type-label" class="bubble-kicker">Pesan Diteruskan</span>
+              <div id="preview-attachment" class="bubble-file" hidden>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M14 3H7C5.9 3 5 3.9 5 5V19C5 20.1 5.9 21 7 21H17C18.1 21 19 20.1 19 19V8L14 3Z" stroke="currentColor" stroke-width="1.7"/>
+                  <path d="M14 3V8H19" stroke="currentColor" stroke-width="1.7"/>
+                </svg>
+                <span id="preview-filename">lampiran.pdf</span>
+              </div>
+              <p id="preview-text" class="bubble-text"></p>
+              <div class="bubble-foot">
+                <span id="preview-pii-note" class="pii-pill" hidden></span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="focus-block verdict-block">
+          <div class="block-head">
+            <h2>Hasil Inspeksi</h2>
+            <span id="verdict-timing" class="meta-chip tabular">-</span>
+          </div>
+
+          <div id="verdict-empty" class="empty-verdict">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5"/>
+              <path d="M12 8V12.5M12 16H12.01" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+            <span>Belum ada hasil analisis</span>
+          </div>
+
+          <div id="verdict-content" class="verdict-body" hidden>
+            <div class="verdict-top">
+              <div class="verdict-status-wrap">
+                <span id="verdict-status-pill" class="status-pill">-</span>
+                <span id="verdict-route-pill" class="route-pill">-</span>
+              </div>
+              <div class="score-big tabular">
+                <span id="verdict-score">0</span>
+                <span class="score-denom">/100</span>
+              </div>
+            </div>
+
+            <div class="score-bars">
+              <div class="bar-row">
+                <span>rule_floor</span>
+                <div class="bar-track"><div id="bar-rule-floor" class="bar-fill floor"></div></div>
+                <span id="val-rule-floor" class="tabular">0</span>
+              </div>
+              <div class="bar-row">
+                <span>llm_score</span>
+                <div class="bar-track"><div id="bar-llm-score" class="bar-fill llm"></div></div>
+                <span id="val-llm-score" class="tabular">-</span>
+              </div>
+            </div>
+
+            <ul id="verdict-reasons" class="reason-list"></ul>
+
+            <div id="verdict-links-wrap" class="links-wrap" hidden>
+              <span class="sub-label">Sumber Terverifikasi</span>
+              <div id="verdict-links" class="link-chips"></div>
+            </div>
+
+            <div class="wa-reply-wrap">
+              <span class="sub-label">Balasan WhatsApp</span>
+              <pre id="wa-reply-text" class="wa-reply-bubble"></pre>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-pipeline" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-pipeline" hidden>
+      <div class="focus-block">
+        <div class="block-head">
+          <h2>Jejak Eksekusi 9 Tahap</h2>
+          <div class="legend-row">
+            <span class="legend-item"><i class="dot executed"></i>Dijalankan</span>
+            <span class="legend-item"><i class="dot blocked"></i>Hard Block</span>
+            <span class="legend-item"><i class="dot bypassed"></i>Dilewati</span>
+            <span class="legend-item"><i class="dot degraded"></i>Degraded</span>
+          </div>
+        </div>
+        <div class="svg-scroll">
+          <svg id="pipeline-svg" viewBox="0 0 1120 260" class="pipeline-svg" role="img" aria-label="Diagram jejak 9 tahap VeriWA"></svg>
+        </div>
+      </div>
+
+      <div class="pipeline-bottom-grid">
+        <article class="focus-block">
+          <div class="block-head">
+            <h2>Skor &amp; Guardrail</h2>
+            <span id="pipe-mode-chip" class="meta-chip">-</span>
+          </div>
+          <div class="kpi-strip">
+            <div class="kpi-mini">
+              <span class="kpi-label">rule_floor</span>
+              <strong id="pipe-rule-floor" class="tabular">-</strong>
+            </div>
+            <div class="kpi-mini">
+              <span class="kpi-label">llm_score</span>
+              <strong id="pipe-llm-score" class="tabular">-</strong>
+            </div>
+            <div class="kpi-mini">
+              <span class="kpi-label">final_score</span>
+              <strong id="pipe-final-score" class="tabular">-</strong>
+            </div>
+            <div class="kpi-mini">
+              <span class="kpi-label">Total Token</span>
+              <strong id="pipe-tokens" class="tabular">-</strong>
+            </div>
+          </div>
+          <div id="pipe-flags-list" class="flag-chips"></div>
+        </article>
+
+        <article class="focus-block">
+          <div class="block-head">
+            <h2>Teks Tersanitasi &amp; Link</h2>
+            <span id="pipe-pii-count" class="meta-chip tabular">0 PII masked</span>
+          </div>
+          <pre id="pipe-masked-text" class="code-box">Jalankan satu skenario di tab Simulasi untuk melihat payload tersanitasi.</pre>
+          <div id="pipe-anomalies" class="anomaly-row"></div>
+          <div id="pipe-urls-wrap" class="table-wrap" hidden>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Link Asal</th>
+                  <th>Tujuan</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="pipe-urls-body"></tbody>
+            </table>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section id="panel-evaluasi" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-evaluasi" hidden>
+      <div class="eval-kpis">
+        <article class="focus-block kpi-card">
+          <span class="kpi-label">Macro-F1 (Held-Out Test)</span>
+          <strong id="eval-macro-f1" class="kpi-big tabular">-</strong>
+          <span id="eval-macro-delta" class="kpi-sub tabular">-</span>
+        </article>
+        <article class="focus-block kpi-card">
+          <span class="kpi-label">Guardrail Rule Preservation</span>
+          <strong id="eval-guardrail" class="kpi-big tabular">-</strong>
+          <span id="eval-asr" class="kpi-sub tabular">-</span>
+        </article>
+        <article class="focus-block kpi-card">
+          <span class="kpi-label">Grounding URL Provenance</span>
+          <strong id="eval-provenance" class="kpi-big tabular">-</strong>
+          <span id="eval-split-meta" class="kpi-sub tabular">-</span>
+        </article>
+      </div>
+
+      <div class="focus-block">
+        <div class="block-head">
+          <h2>VeriWA vs Baseline (Test Set)</h2>
+          <span id="eval-mode-note" class="meta-chip">-</span>
+        </div>
+        <div class="svg-scroll">
+          <svg id="eval-chart-svg" viewBox="0 0 880 260" class="eval-chart" role="img" aria-label="Grafik perbandingan Macro-F1, Recall, Precision, dan FPR"></svg>
+        </div>
+        <div id="eval-ci-row" class="ci-grid"></div>
+      </div>
+
+      <div class="focus-block">
+        <div class="block-head">
+          <h2>Rincian per Kategori</h2>
+          <span id="eval-thresholds-chip" class="meta-chip tabular">-</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kategori</th>
+                <th>N</th>
+                <th>Benar</th>
+                <th>TP</th>
+                <th>TN</th>
+                <th>FP</th>
+                <th>FN</th>
+                <th>Akurasi</th>
+              </tr>
+            </thead>
+            <tbody id="eval-category-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

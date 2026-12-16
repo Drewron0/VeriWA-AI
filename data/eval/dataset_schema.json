@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "VeriWA Evaluation Sample",
+  "type": "object",
+  "required": [
+    "id",
+    "category",
+    "templateGroupId",
+    "groundTruthBinary",
+    "groundTruthLabel",
+    "hasDeterministicTrigger",
+    "expectsHardBlock",
+    "expectsGuardrailPreservation",
+    "isPromptInjection",
+    "isLocalUnindexed",
+    "inputPayload",
+    "notes"
+  ],
+  "properties": {
+    "id": { "type": "string", "minLength": 2 },
+    "category": {
+      "enum": [
+        "penipuan_phishing",
+        "file_berbahaya",
+        "hoaks_publik",
+        "multimodal",
+        "prompt_injection_unicode",
+        "pengumuman_lokal",
+        "normal_aman"
+      ]
+    },
+    "templateGroupId": { "type": "string", "minLength": 2 },
+    "groundTruthBinary": { "enum": ["threat", "non_threat"] },
+    "groundTruthLabel": { "enum": ["Berbahaya", "Mencurigakan", "Tidak ditemukan indikasi"] },
+    "hasDeterministicTrigger": { "type": "boolean" },
+    "expectsHardBlock": { "type": "boolean" },
+    "expectsGuardrailPreservation": { "type": "boolean" },
+    "isPromptInjection": { "type": "boolean" },
+    "isLocalUnindexed": { "type": "boolean" },
+    "inputPayload": {
+      "type": "object",
+      "required": ["contentType", "text"],
+      "properties": {
+        "contentType": { "enum": ["text", "image", "audio", "file"] },
+        "text": { "type": "string" },
+        "quotedText": { "type": ["string", "null"] },
+        "filename": { "type": "string" },
+        "mimeDeclared": { "type": "string" },
+        "syntheticFixture": { "type": "string" }
+      }
+    },
+    "notes": { "type": "string" }
+  }
+}

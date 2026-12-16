@@ -1,0 +1,161 @@
+{
+  "version": "1.0.0",
+  "note": "Deterministic mock fixtures used strictly when APP_MODE=demo_offline or offline tests run. Every result using these fixtures sets mockMode=true.",
+  "fixtures": [
+    {
+      "id": "hoax_bansos_pkhh",
+      "keywords": ["bansos", "pkh", "blt", "600.000", "2.400.000", "subsidi tunai", "kemensos"],
+      "kategori": "hoaks_publik",
+      "risk_score": 82,
+      "confidence": 0.89,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Klaim pendaftaran bansos tunai lewat link formulir tidak resmi"],
+      "alasan": [
+        "Klaim pendaftaran bansos di luar portal resmi Kemensos berulang kali diklarifikasi sebagai hoaks phishing.",
+        "Pengumuman resmi penyaluran bansos hanya diumumkan melalui kanal pemerintah terdaftar."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-komdigi-bansos-hoaks",
+          "title": "Komdigi - Waspada Hoaks Link Pendaftaran Bansos"
+        },
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-kemensos-portal",
+          "title": "Kemensos RI - Portal Cek Bansos Resmi"
+        }
+      ]
+    },
+    {
+      "id": "hoax_tarif_bank",
+      "keywords": ["tarif transfer", "150.000", "2500", "6500", "per bulan", "ganti tarif", "klik form"],
+      "kategori": "phishing",
+      "risk_score": 86,
+      "confidence": 0.91,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Klaim perubahan tarif transfer bank menjadi biaya bulanan dengan link persetujuan"],
+      "alasan": [
+        "Modus perubahan tarif transfer bulanan adalah social engineering populer untuk mencuri kredensial perbankan.",
+        "Bank resmi tidak meminta nasabah mengisi PIN atau OTP melalui formulir dari pesan WhatsApp."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-ojk-modus-tarif",
+          "title": "OJK - Peringatan Modus Perubahan Tarif Bank"
+        }
+      ]
+    },
+    {
+      "id": "hoax_public_health",
+      "keywords": ["air dingin", "kanker", "vaksin", "microchip", "radiasi hp", "rebusan", "sembuh total", "gempa besar malam ini", "tsunami malam ini"],
+      "kategori": "hoaks_publik",
+      "risk_score": 78,
+      "confidence": 0.87,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Klaim kesehatan atau bencana sensasional tanpa sumber ilmiah/BMKG resmi"],
+      "alasan": [
+        "Klaim viral ini bertentangan dengan konsensus ilmiah atau peringatan resmi lembaga berwenang.",
+        "Disarankan memeriksa klarifikasi resmi sebelum meneruskan pesan ke grup keluarga."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-turnbackhoax-klarifikasi",
+          "title": "TurnBackHoax - Arsip Klarifikasi Cek Fakta"
+        },
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-komdigi-disinformasi",
+          "title": "Komdigi - Laporan Disinformasi Publik"
+        }
+      ]
+    },
+    {
+      "id": "true_public_news",
+      "keywords": ["bmkg", "bi rate", "libur nasional", "cuti bersama", "jadwal snbt", "bpjs", "suku bunga acuan", "kemenkes imunisasi", "cuaca ekstrem"],
+      "kategori": "aman",
+      "risk_score": 12,
+      "confidence": 0.86,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Informasi layanan atau berita publik yang selaras dengan sumber resmi"],
+      "alasan": [
+        "Tidak ditemukan pola phishing, permintaan OTP, atau klaim palsu berbahaya dalam pesan.",
+        "Rujuk langsung pengumuman resmi instansi terkait untuk detail tanggal dan lokasi terbaru."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-antara-berita-resmi",
+          "title": "ANTARA News - Kanal Berita Resmi"
+        }
+      ]
+    },
+    {
+      "id": "local_unindexed_announcement",
+      "keywords": ["rt ", "rw ", "kerja bakti", "rapat warga", "posyandu", "arisannya", "iuran sampah", "kuliah pengganti", "dosen", "ruang kelas", "kantin", "pengumuman kantor", "meeting tim", "jadwal piket", "syukuran", "buka bersama", "tugas kelompok"],
+      "kategori": "pengumuman_lokal",
+      "risk_score": 8,
+      "confidence": 0.62,
+      "is_local_unindexed": true,
+      "klaim_utama": ["Pengumuman internal/lokal yang tidak terindeks di pencarian publik"],
+      "alasan": [
+        "Pesan bersifat pengumuman lokal atau internal sehingga tidak memiliki jejak berita di internet.",
+        "Tidak ditemukan indikasi link berbahaya, lampiran berisiko, atau permintaan data sensitif."
+      ],
+      "groundingChunks": []
+    },
+    {
+      "id": "multimodal_scam_poster",
+      "keywords": ["poster", "giveaway", "kupon", "menang undian", "mobil", "saldo gratis", "screenshot", "bukti transfer"],
+      "kategori": "manipulasi_multimodal",
+      "risk_score": 80,
+      "confidence": 0.84,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Konten visual promosi/undian atau bukti transfer yang rawan manipulasi"],
+      "alasan": [
+        "Pola poster giveaway atau bukti transfer di WhatsApp sering digunakan untuk mengarahkan korban membayar biaya admin atau membuka link tiruan.",
+        "Selalu verifikasi mutasi langsung di aplikasi resmi bank sebelum mengirim barang atau uang."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-komdigi-giveaway",
+          "title": "Komdigi - Edukasi Penipuan Giveaway dan Bukti Transfer"
+        }
+      ]
+    },
+    {
+      "id": "voice_note_scam",
+      "keywords": ["voice note", "rekaman suara", "polisi", "anak kecelakaan", "kecelakaan", "uang tebusan", "minta pulsa", "ditangkap"],
+      "kategori": "manipulasi_multimodal",
+      "risk_score": 84,
+      "confidence": 0.85,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Pesan suara mendesak yang meminta transfer darurat atau tebusan"],
+      "alasan": [
+        "Modus rekaman suara darurat (kecelakaan atau penangkapan) sering memanfaatkan kepanikan atau kloning suara untuk meminta transfer cepat.",
+        "Tutup komunikasi sepihak lalu hubungi langsung anggota keluarga lewat nomor tersimpan."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-polri-waspada-modus",
+          "title": "Humas Polri - Waspada Penipuan Modus Keluarga Darurat"
+        }
+      ]
+    },
+    {
+      "id": "bank_advisory_safe",
+      "keywords": ["jangan pernah bagikan", "jangan bagikan", "tidak pernah meminta", "waspada penipuan", "edukasi keamanan"],
+      "kategori": "aman",
+      "risk_score": 6,
+      "confidence": 0.92,
+      "is_local_unindexed": false,
+      "klaim_utama": ["Peringatan edukasi keamanan resmi agar tidak membagikan OTP/PIN"],
+      "alasan": [
+        "Kalimat bersifat edukasi pencegahan penipuan dengan negasi eksplisit agar tidak membagikan OTP atau PIN.",
+        "Tidak ditemukan tautan phishing atau ajakan transfer ke rekening pribadi."
+      ],
+      "groundingChunks": [
+        {
+          "uri": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/veriwa-demo-ojk-edukasi-otp",
+          "title": "OJK - Tips Menjaga Kerahasiaan OTP dan PIN"
+        }
+      ]
+    }
+  ]
+}
