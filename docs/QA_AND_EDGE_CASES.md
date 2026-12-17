@@ -252,7 +252,7 @@ Severity levels:
 
 - [x] **O-01 [Critical] Git author & clean commit format:** `git log` shows strictly `Drewron0`, zero `Co-authored-by` AI trailers, zero `feat:`/`fix:`/`feat/`/`fix/` prefixes.
 - [x] **O-02 [Critical] Secret scan (tree + full history):** Zero API keys (`AIza...`), zero GOWA passwords, zero real student/personal phone numbers, zero `.env` committed.
-- [x] **O-03 [High] Clean cold-start build & tests:** Fresh shell executes `npm ci`, `npm run typecheck`, `npm run build`, `npm test`, and `npm start` with zero errors.
+- [x] **O-03 [High] Clean cold-start build & tests:** Fresh shell executes `pnpm install --frozen-lockfile`, `pnpm run typecheck`, `pnpm run build`, `pnpm test`, and `pnpm start` with zero errors.
 - [x] **O-04 [High] Clean ZIP archive:** Submission ZIP excludes `node_modules/`, `.git/`, `.env`, `gowa_data/`, and temporary logs.
 - [x] **O-05 [High] Proposal alignment check:** Implemented pipeline, PEAS, 7 categories, 2 baselines, and reported metrics match tab `t.94iw4mm5trp` (`Proposal AI (Scam Detector)`) and `t.n6y99yvkyex9` (`Pipeline Detector`).
 - [ ] **O-06 [High] Oral-defense code understanding:** All 4 team members (`Aaron`, `Cello`, `Jermy`, `Felix`) can walk through their assigned stages, explain every regex/threshold/SSRF check, and trace one live scam + one live prompt injection end to end. *(Pending team oral-defense walkthrough)*

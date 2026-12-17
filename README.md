@@ -20,14 +20,14 @@ VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and ho
 No WhatsApp pairing or paid API keys are required to run the full pipeline, web simulator, evaluation harness, and tests.
 
 ```bash
-npm ci
+pnpm install --frozen-lockfile
 cp .env.example .env
-npm run typecheck
-npm run lint
-npm run build
-npm test
-npm run eval
-npm start
+pnpm run typecheck
+pnpm run lint
+pnpm run build
+pnpm test
+pnpm run eval
+pnpm start
 ```
 
 Open `http://localhost:3000`. The top bar clearly displays `Mode Simulasi Offline` whenever `APP_MODE=demo_offline` or API keys are absent.
@@ -49,7 +49,7 @@ Optional local GOWA container setup is documented in `docker-compose.yml`.
 
 ## Evaluation Summary (Offline Deterministic Simulator)
 
-Reproduce with `npm run eval`. Splits are generated deterministically via `src/evaluation/datasetBuilder.ts` (`105` samples, `15` per category across `7` categories, `35` validation / `70` held-out test, seed `20261216`, `0` shared `templateGroupId` across splits).
+Reproduce with `pnpm run eval`. Splits are generated deterministically via `src/evaluation/datasetBuilder.ts` (`105` samples, `15` per category across `7` categories, `35` validation / `70` held-out test, seed `20261216`, `0` shared `templateGroupId` across splits).
 
 - Locked thresholds (tuned strictly on `35`-sample validation split): `suspicious >= 35`, `dangerous >= 75`.
 - Note: The bundled `data/eval/latest_report.json` runs in **`mockMode=true` (`demo_offline`)** using deterministic local fixtures. Live Gemini API + real-world unseen WhatsApp traffic should be evaluated separately and reviewed with `data/eval/grounding_relevance_template.csv` (separating URL origin provenance from semantic claim relevance).

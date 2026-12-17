@@ -30,13 +30,13 @@ Build clean **interfaces** so the prototype behaves like a well-engineered syste
 | Configuration & secrets | Single typed `env.ts` validator (`zod`) loading `.env` (never committed); fail fast on missing critical vars | Secret manager (GCP Secret Manager / Vault) with key rotation |
 | Persistence | **Strictly stateless**: zero database, zero chat history, zero disk storage of user message bodies or media | Optional opt-in anonymized aggregate counters only (never raw message bodies) |
 | Background work | Direct `async` Express handler with strict per-step timeouts and bounded concurrency | Job queue (BullMQ / Cloud Tasks) only if sustained burst volume exceeds single-node capacity |
-| Deployment | Local `npm run dev` / `npm start`, optional `docker-compose.yml` for GOWA + backend | Hardened container deployment behind TLS reverse proxy / WAF |
+| Deployment | Local `pnpm run dev` / `pnpm start`, optional `docker-compose.yml` for GOWA + backend | Hardened container deployment behind TLS reverse proxy / WAF |
 
 ---
 
 ## 3. Target Modular Directory Layout
 
-Target runtime verified on workspace: **Node.js v24.10.0**, **npm 11.6.1**, **Go 1.27.3** (for self-hosted GOWA if run locally), **Docker 29.9.2** (optional compose), **TypeScript** + **Express.js**.
+Target runtime verified on workspace: **Node.js v24.22.1**, **pnpm 10.15.0**, **Go 1.27.3** (for self-hosted GOWA if run locally), **Docker 29.9.2** (optional compose), **TypeScript** + **Express.js**.
 
 ```text
 Veriwa/

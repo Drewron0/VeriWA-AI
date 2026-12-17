@@ -245,7 +245,7 @@ export function createDemoRouter(deps: PipelineDependencies): Router {
       res.status(404).json({
         error: {
           code: "EVAL_REPORT_MISSING",
-          message: "Evaluation report has not been generated yet. Run npm run eval first."
+          message: "Evaluation report has not been generated yet. Run pnpm run eval first."
         }
       });
       return;

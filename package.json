@@ -4,8 +4,10 @@
   "description": "VeriWA stateless hybrid WhatsApp scam, phishing, malware, and hoax detector with deterministic guardrails and grounded Gemini reasoning.",
   "type": "module",
   "private": true,
+  "packageManager": "pnpm@10.15.0",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",

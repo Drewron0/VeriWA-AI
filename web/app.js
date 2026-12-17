@@ -527,7 +527,7 @@
     try {
       const res = await fetch("/api/eval-report");
       if (!res.ok) {
-        els.evalModeNote.textContent = "Laporan belum dibuat (jalankan npm run eval)";
+        els.evalModeNote.textContent = "Laporan belum dibuat (jalankan pnpm run eval)";
         return;
       }
       const report = await res.json();

@@ -16,7 +16,7 @@ services:
   veriwa:
     image: node:24-alpine
     working_dir: /app
-    command: sh -c "npm ci && npm run build && npm start"
+    command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm run build && pnpm start"
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"

@@ -37,7 +37,7 @@ Timeline reference (4 weeks): **Dec 16, 2026 - Jan 13, 2027** (`Aaron`, `Cello`,
   - `SENDER_HASH_PEPPER` (secret pepper for HMAC-SHA256 sender hashing so raw numbers never enter logs/maps)
   - `ALLOW_INSECURE_LOCAL_DEMO` (explicitly `false` outside local dev)
 
-**Phase 0 Done Criteria:** `npm run typecheck` exits 0, `.env` is ignored by Git, no real secrets anywhere in repo.
+**Phase 0 Done Criteria:** `pnpm run typecheck` exits 0, `.env` is ignored by Git, no real secrets anywhere in repo.
 
 ---
 
@@ -346,7 +346,7 @@ Timeline reference (4 weeks): **Dec 16, 2026 - Jan 13, 2027** (`Aaron`, `Cello`,
 **PIC:** Aaron, Cello, Jermy, Felix (target: Jan 13, 2027)
 
 - [x] **12.1** Execute every test scenario in `docs/QA_AND_EDGE_CASES.md` (unit + integration + adversarial + live/offline manual UI checks) until **0 critical/high failures** remain. *(85/85 offline Vitest + browser QA passed; live Gemini/GOWA & human items remain open)*
-- [x] **12.2** Run `npm run typecheck`, `npm run build`, `npm test`, and verify clean cold-start (`npm start`) from a fresh shell.
+- [x] **12.2** Run `pnpm run typecheck`, `pnpm run build`, `pnpm test`, and verify clean cold-start (`pnpm start`) from a fresh shell.
 - [x] **12.3** Run secret scan across working tree and full Git history (no API keys, no real phone numbers, no `.env`, no live `.apk` malware).
 - [ ] **12.4** Oral-defense walk-through: assign and confirm **all 4 team members** can explain Stages 1-9, `max(rule_floor, llm_score)`, SSRF prevention, UTS #39 confusables, and paired bootstrap evaluation line by line. *(Pending team walkthrough)*
 - [x] **12.5** Write crisp `README.md` (quick start, architecture map, env vars, offline demo guide, optional Docker GOWA setup, eval reproduction).
