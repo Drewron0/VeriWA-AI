@@ -240,7 +240,7 @@ export function createDemoRouter(deps: PipelineDependencies): Router {
   });
 
   router.get("/api/eval-report", (_req, res) => {
-    const reportPath = path.join(DATA_DIR, "eval", "latest_report.json");
+    const reportPath = path.join(DATA_DIR, "eval", deps.config.appMode === "live" ? "live_report.json" : "latest_report.json");
     if (!fs.existsSync(reportPath)) {
       res.status(404).json({
         error: {

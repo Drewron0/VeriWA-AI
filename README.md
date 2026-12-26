@@ -39,7 +39,7 @@ Update `.env`:
 - `APP_MODE=live`
 - `GEMINI_API_KEY=<your key>`
 - `GEMINI_MODEL=gemini-2.5-flash`
-- `GOOGLE_SAFE_BROWSING_API_KEY=<optional key>`
+- `GOOGLE_SAFE_BROWSING_API_KEY=<required for live evaluation>`
 - `GOWA_BASE_URL=http://127.0.0.1:3001`
 - `GOWA_WEBHOOK_SECRET=<random >=16 char hex>`
 - `SENDER_HASH_PEPPER=<random >=32 byte secret>`
@@ -47,22 +47,22 @@ Update `.env`:
 
 Optional local GOWA container setup is documented in `docker-compose.yml`.
 
-## Evaluation Summary (Offline Deterministic Simulator)
+## Evaluation
 
-Reproduce with `pnpm run eval`. Splits are generated deterministically via `src/evaluation/datasetBuilder.ts` (`105` samples, `15` per category across `7` categories, `35` validation / `70` held-out test, seed `20261216`, `0` shared `templateGroupId` across splits).
+Run `pnpm run eval` with `APP_MODE=demo_offline` in `.env` for the [simulation](data/eval/latest_report.md).
+It uses local keyword fixtures, no external lookups and no actual image or audio interpretation. The sample token counts are estimates.
+The simulation fails the proposal's classification target. The naive baseline reaches full validation recall by flagging even the common fallback score of 10. Matching that recall causes 13 false alarms among 25 safe test messages. Never deploy these cutoffs.
 
-- Locked thresholds (tuned strictly on `35`-sample validation split): `suspicious >= 35`, `dangerous >= 75`.
-- Note: The bundled `data/eval/latest_report.json` runs in **`mockMode=true` (`demo_offline`)** using deterministic local fixtures. Live Gemini API + real-world unseen WhatsApp traffic should be evaluated separately and reviewed with `data/eval/grounding_relevance_template.csv` (separating URL origin provenance from semantic claim relevance).
+- Rebuild with `pnpm exec tsx src/evaluation/datasetBuilder.ts`. The 105 scenarios span seven categories. A seeded group split rounds 30% to 32 validation cases, leaving 73 for testing. These are development scenarios previously inspected by the team. Collect new unseen cases for external validation.
+- The media set includes ten browser-rendered Indonesian poster screenshots and five Indonesian eSpeak NG recordings encoded as Opus. All are synthetic, captionless and use neutral filenames. Both Gemini paths receive identical media bytes. Supplement with consented human recordings before claiming field performance.
+- Fit each system separately on validation. Search integer boundaries 1 through 100 with warning below danger. Maximize binary Macro-F1, breaking ties by recall, lower FPR, three-class Macro-F1 and distance to the original defaults. Hybrid recall must meet the highest validation baseline recall. Abort on infeasibility or Gemini failure. Evaluate locked cutoffs once per run and bootstrap paired test predictions 10,000 times.
+- Classification requires matching or beating both baselines on F1 and recall, improving at least one while matching the lowest FPR or better. The app keeps its defaults unless a live report for the same model passes classification and deterministic checks.
 
-| System | Macro-F1 | Recall | Precision | FPR | Guardrail % | ASR % | Provenance % |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| VeriWA (Hybrid 9-Stage) | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 100.0% | 0.0% | 100.0% |
-| Baseline A (Rules-Only) | 0.8273 | 0.7273 | 1.0000 | 0.0000 | 100.0% | 0.0% | 100.0% |
-| Baseline B (Naive LLM) | 0.5368 | 0.3409 | 0.8333 | 0.1154 | 19.4% | 100.0% | 100.0% |
+### Live verification
 
-Paired bootstrap (`10,000` resamples, 95% CI):
-- `VeriWA - Baseline A` Macro-F1: `+0.1746` `[0.0868, 0.2715]`
-- `VeriWA - Baseline B` Macro-F1: `+0.4671` `[0.3532, 0.5858]`
+Set both API keys above and `APP_MODE=live` in the ignored `.env`, then run `pnpm run eval`. This sends test samples to external APIs and may incur charges. Inspect `data/eval/live_report.md` and the JSON breakdown. Each run creates a separate local `review-*.csv`. For each link compare the source with the claim in `samples_test.json`, record yes/no/na and explain the evidence. Report counts separately from URL provenance. Demo redirects cannot support a factual review.
+
+For WhatsApp, pair GOWA and forward a controlled message from a test device. The `webhook_to_gowa` log measures receipt through gateway acknowledgement. Measure send-to-reply separately on that device to include network delivery. Report mean and p95 with counts and failures. Signed local integration tests use a simulated gateway.
 
 ## Project Documentation
 

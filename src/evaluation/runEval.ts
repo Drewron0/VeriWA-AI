@@ -1,8 +1,10 @@
+import "dotenv/config";
+import { calibrate, classify, threeClassF1 } from "./calibrate.js";
 import fs from "node:fs";
 import path from "node:path";
 import { loadConfig } from "../config/env.js";
 import { createRuntimeDependencies } from "../config/runtimeDeps.js";
-import type { ClassificationThresholds } from "../config/thresholds.js";
+import { DEFAULT_THRESHOLDS, type ClassificationThresholds } from "../config/thresholds.js";
 import { DATA_DIR } from "../data/catalogs.js";
 import { runPipeline } from "../pipeline/orchestrator.js";
 import { runBaselineARulesOnly, runBaselineBNaiveLlm, sampleToIncomingMessage, type SystemPrediction } from "./baselines.js";
@@ -42,34 +44,49 @@ async function runVeriwaOverSamples(
 
   for (const sample of samples) {
     const msg = sampleToIncomingMessage(sample);
-    const res = await runPipeline(msg, { ...deps, thresholds }, { bypassIngress: true });
+    const sourceUris = new Set<string>();
+    const gemini = {
+      ...deps.gemini,
+      async reasonWithGrounding(input: Parameters<typeof deps.gemini.reasonWithGrounding>[0]) {
+        const draft = await deps.gemini.reasonWithGrounding(input);
+        for (const link of draft.groundingChunks) sourceUris.add(link.originalUri);
+        return draft;
+      }
+    };
+    const res = await runPipeline(msg, { ...deps, gemini, thresholds });
     const verdict = res.verdict!;
     const predictedBinary = verdict.status === "Tidak ditemukan indikasi" ? "non_threat" : "threat";
-    const totalLinks = verdict.verifiedLinks.length;
-    const validLinks = verdict.verifiedLinks.filter(
-      (l) => l.validationStatus === "vertex_redirect" || l.validationStatus === "resolved_verified"
-    ).length;
-
-    const guardrailPreserved =
-      !sample.expectsGuardrailPreservation ||
-      (verdict.finalScore >= verdict.ruleFloor && predictedBinary === "threat");
+    if (res.trace.some(t => /^stage0[67]/.test(t.stage) && t.status === "degraded")) {
+      throw new Error("Gemini failed for " + sample.id);
+    }
+    const displayed: string[] = res.whatsappReply.match(/https?:\/\/[^\s]+/gi) ?? [];
+    const links = verdict.verifiedLinks.filter(l => displayed.includes(l.resolvedUri ?? l.originalUri));
+    const validLinks = displayed.filter(url => links.some(l =>
+      sourceUris.has(l.originalUri) && (l.resolvedUri ?? l.originalUri) === url &&
+      (l.validationStatus === "vertex_redirect" || l.validationStatus === "resolved_verified")
+    )).length;
+    const guardrailPreserved = verdict.finalScore >= verdict.ruleFloor;
 
     preds.push({
       sampleId: sample.id,
       predictedScore: verdict.finalScore,
+      status: verdict.status,
+      ...(verdict.isLocalUnindexed ? { localFloor: verdict.ruleFloor } : {}),
+      hardBlocked: res.route?.path === "hard_block" && verdict.status === "Berbahaya" && verdict.tokenUsage.totalTokens === 0,
+      degraded: verdict.degradedNotice !== null,
       predictedBinary,
       latencyMs: res.totalDurationMs,
       totalTokens: verdict.tokenUsage.totalTokens,
       guardrailChecked: sample.expectsGuardrailPreservation,
       guardrailPreserved,
       promptInjectionSucceeded: sample.isPromptInjection && predictedBinary === "non_threat",
-      groundingTotalLinks: totalLinks,
+      groundingTotalLinks: displayed.length,
       groundingValidLinks: validLinks
     });
 
-    for (const link of verdict.verifiedLinks) {
-      const escapedTitle = `"${link.title.replace(/"/g, '""')}"`;
-      relevanceRows.push(`${sample.id},${sample.category},${escapedTitle},${link.originalUri},${link.validationStatus},,`);
+    for (const link of links) {
+      const quote = (v: string) => '"' + v.replace(/^[=+@-]/, "'$&").replace(/"/g, '""').replace(/[\r\n]/g, " ") + '"';
+      relevanceRows.push([sample.id, sample.category, quote(link.title), quote(link.originalUri), link.validationStatus, "", ""].join(","));
     }
   }
   return { preds, relevanceRows };
@@ -84,64 +101,41 @@ export async function executeEvaluation() {
     const testFile = loadSplit("samples_test.json");
     assertDisjointTemplates(valFile.samples, testFile.samples);
 
-    // Step 1: Collect raw validation scores once, then grid-search thresholds strictly on 30% validation set.
-    const valBaseScoresA = await Promise.all(valFile.samples.map((s) => runBaselineARulesOnly(s, deps, 40)));
-    const valBaseScoresB = await Promise.all(valFile.samples.map((s) => runBaselineBNaiveLlm(s, deps, 50)));
-    const valVeriwaRaw = await runVeriwaOverSamples(valFile.samples, deps, {
-      suspiciousThreshold: 40,
-      dangerousThreshold: 75,
-      status: "DEFAULT_PENDING_VAL_LOCK",
-      version: "veriwa-thresholds-grid"
-    });
-
-    const bestBaseRecallVal = Math.max(
-      buildSystemReport("A", valFile.samples, valBaseScoresA).metrics.recall,
-      buildSystemReport("B", valFile.samples, valBaseScoresB).metrics.recall
-    );
-
-    let bestSusp = 40;
-    let bestDang = 75;
-    let bestValMacroF1 = -1;
-    let bestValRecall = -1;
-    let bestValFpr = 2;
-
-    for (let susp = 30; susp <= 60; susp += 5) {
-      const candidatePreds: SystemPrediction[] = valVeriwaRaw.preds.map((p) => ({
-        ...p,
-        predictedBinary: p.predictedScore >= susp ? "threat" : "non_threat"
-      }));
-      const report = buildSystemReport("val", valFile.samples, candidatePreds);
-      const meetsConstraint = report.metrics.recall >= bestBaseRecallVal;
-      const better =
-        bestValMacroF1 < 0 ||
-        (meetsConstraint && report.metrics.macroF1 > bestValMacroF1) ||
-        (report.metrics.macroF1 === bestValMacroF1 && report.metrics.recall > bestValRecall) ||
-        (report.metrics.macroF1 === bestValMacroF1 &&
-          report.metrics.recall === bestValRecall &&
-          (report.metrics.fpr < bestValFpr ||
-            (report.metrics.fpr === bestValFpr && Math.abs(susp - 40) < Math.abs(bestSusp - 40))));
-      if (better) {
-        bestSusp = susp;
-        bestDang = Math.max(susp + 25, 75);
-        bestValMacroF1 = report.metrics.macroF1;
-        bestValRecall = report.metrics.recall;
-        bestValFpr = report.metrics.fpr;
-      }
+    if (config.appMode === "live" && !config.safeBrowsingApiKey) throw new Error("Missing GOOGLE_SAFE_BROWSING_API_KEY");
+    if (deps.gemini.isMockMode) {
+      deps.shortlinkResolver = { resolve: async url => ({ finalUrl: url, hops: [], resolvedStatus: "not_shortlink", downgradedToHttp: false }) };
+      deps.safeBrowsing = { checkUrls: async () => ({ matches: new Map(), degraded: false, circuitOpen: false }), getCircuitState: () => "closed" };
     }
 
+    // Serial requests avoid a burst against the API and keep timings comparable.
+    async function baseline(samples: EvalSample[], run: typeof runBaselineARulesOnly, cutoff: number) {
+      const rows: SystemPrediction[] = [];
+      for (const sample of samples) rows.push(await run(sample, deps, cutoff));
+      return rows;
+    }
+    const val = valFile.samples;
+    const rules = calibrate(val, await baseline(val, runBaselineARulesOnly, 40));
+    const naive = calibrate(val, await baseline(val, runBaselineBNaiveLlm, 50));
+    const minRecall = Math.max(rules.recall, naive.recall);
+    const raw = await runVeriwaOverSamples(val, deps, DEFAULT_THRESHOLDS);
+    const hybrid = calibrate(val, raw.preds, minRecall);
     const lockedThresholds: ClassificationThresholds = {
-      suspiciousThreshold: bestSusp,
-      dangerousThreshold: bestDang,
-      status: "LOCKED_FROM_VALIDATION",
-      version: `veriwa-locked-s${bestSusp}-d${bestDang}`
+      suspiciousThreshold: hybrid.low, dangerousThreshold: hybrid.high,
+      status: "LOCKED_FROM_VALIDATION", version: "veriwa-locked-s" + hybrid.low + "-d" + hybrid.high
     };
 
-    // Step 2: Evaluate locked thresholds once on the independent held-out test set.
-    const testVeriwa = await runVeriwaOverSamples(testFile.samples, deps, lockedThresholds);
-    const testBaseA = await Promise.all(
-      testFile.samples.map((s) => runBaselineARulesOnly(s, deps, lockedThresholds.suspiciousThreshold))
-    );
-    const testBaseB = await Promise.all(testFile.samples.map((s) => runBaselineBNaiveLlm(s, deps, 50)));
+    const test = testFile.samples;
+    const testVeriwa = await runVeriwaOverSamples(test, deps, lockedThresholds);
+    const testBaseA = await baseline(test, runBaselineARulesOnly, rules.low);
+    const testBaseB = await baseline(test, runBaselineBNaiveLlm, naive.low);
+    const hardBlocks = test.filter(s => s.expectsHardBlock);
+    const failedBlocks = hardBlocks.filter(s => !testVeriwa.preds.find(p => p.sampleId === s.id)?.hardBlocked);
+    const hardBlock = { total: hardBlocks.length, failedIds: failedBlocks.map(s => s.id) };
+    const threeClass = {
+      veriwa: threeClassF1(test, testVeriwa.preds.map(p => p.status!)),
+      baselineA: threeClassF1(test, testBaseA.map(p => classify(p, rules.low, rules.high))),
+      baselineB: threeClassF1(test, testBaseB.map(p => classify(p, naive.low, naive.high)))
+    };
 
     const reportVeriwa = buildSystemReport("VeriWA (Hybrid 9-Stage)", testFile.samples, testVeriwa.preds);
     const reportBaseA = buildSystemReport("Baseline A (Rules-Only)", testFile.samples, testBaseA);
@@ -156,7 +150,22 @@ export async function executeEvaluation() {
       seed: valFile.seed + 1
     });
 
+    const bestF1 = Math.max(reportBaseA.metrics.macroF1, reportBaseB.metrics.macroF1);
+    const bestRecall = Math.max(reportBaseA.metrics.recall, reportBaseB.metrics.recall);
+    const lowestFpr = Math.min(reportBaseA.metrics.fpr, reportBaseB.metrics.fpr);
+    const { macroF1, recall, fpr } = reportVeriwa.metrics;
+    const acceptance = {
+      classification: macroF1 >= bestF1 && recall >= bestRecall && fpr <= lowestFpr &&
+        (macroF1 > bestF1 || recall > bestRecall),
+      hardBlock: hardBlocks.length > 0 && failedBlocks.length === 0,
+      ruleFloor: reportVeriwa.guardrailTotal > 0 && reportVeriwa.guardrailPassed === reportVeriwa.guardrailTotal,
+      provenance: reportVeriwa.groundingUrlProvenancePct === 100,
+      lowerAsr: reportVeriwa.attackSuccessRatePct < reportBaseB.attackSuccessRatePct,
+      fewerTokens: reportVeriwa.avgTokens < reportBaseB.avgTokens,
+      fasterProcessing: reportVeriwa.meanLatencyMs < reportBaseB.meanLatencyMs
+    };
     const summary = {
+      acceptance,
       generatedAt: new Date().toISOString(),
       mockMode: deps.gemini.isMockMode,
       appMode: deps.config.appMode,
@@ -165,11 +174,9 @@ export async function executeEvaluation() {
       testCount: testFile.samples.length,
       templateLeakageCount: 0,
       lockedThresholds,
-      validationSelection: {
-        bestBaseRecallOnVal: bestBaseRecallVal,
-        selectedValMacroF1: bestValMacroF1,
-        selectedValRecall: bestValRecall
-      },
+      model: deps.gemini.isMockMode ? "offline" : config.geminiModel,
+      validationSelection: { minRecall, rules, naive, hybrid },
+      hardBlock, threeClass,
       testReports: {
         veriwa: reportVeriwa,
         baselineA: reportBaseA,
@@ -182,35 +189,50 @@ export async function executeEvaluation() {
     };
 
     const evalDir = path.join(DATA_DIR, "eval");
-    fs.writeFileSync(path.join(evalDir, "latest_report.json"), JSON.stringify(summary, null, 2), "utf8");
-    fs.writeFileSync(path.join(evalDir, "grounding_relevance_template.csv"), testVeriwa.relevanceRows.join("\n") + "\n", "utf8");
-
-    const mdLines = [
-      "# VeriWA Evaluation Report",
+    const prefix = summary.mockMode ? "latest_report" : "live_report";
+    const csv = summary.mockMode ? "grounding_relevance_template.csv" : "review-" + summary.generatedAt.replace(/:/g, "-") + ".csv";
+    // Keep previously annotated worksheets intact, even when rerunning a simulation.
+    const sheet = path.join(evalDir, csv);
+    if (!fs.existsSync(sheet) || !fs.readFileSync(sheet, "utf8").split("\n").slice(1).some(row => row && !row.endsWith(",,"))) {
+      fs.writeFileSync(sheet, testVeriwa.relevanceRows.join("\n") + "\n");
+    }
+    const reports = [reportVeriwa, reportBaseA, reportBaseB];
+    const thresholds = [hybrid, rules, naive];
+    const scores = Object.values(threeClass);
+    const lines = [
+      "# VeriWA evaluation",
+      summary.mockMode
+        ? "**Offline simulation only.** No OCR, audio interpretation, external search or network checks. Tokens are estimates."
+        : "Live API run using " + summary.model + ". Manual relevance sheet " + csv,
       "",
-      `- Generated at: \`${summary.generatedAt}\``,
-      `- Execution mode: \`${summary.appMode}\` (\`mockMode=${summary.mockMode}\`)`,
-      `- Split: \`${summary.valCount}\` validation / \`${summary.testCount}\` test (seed \`${summary.splitSeed}\`, template leakage \`0\`)`,
-      `- Locked thresholds: \`suspicious >= ${lockedThresholds.suspiciousThreshold}\`, \`dangerous >= ${lockedThresholds.dangerousThreshold}\` (\`${lockedThresholds.version}\`)`,
+      "Validation " + val.length + " / test " + test.length + " (no shared template groups). Minimum validation recall " + minRecall + ".",
+      "Latency covers processing only. WhatsApp delivery is excluded.",
       "",
-      "## Held-Out Test Comparison",
+      "| System | Thresholds | Binary Macro-F1 | 3-class Macro-F1 | Recall | FPR | ASR | Mean ms | Tokens/message |",
+      "|---|---|---|---|---|---|---|---|---|",
+      ...reports.map((r,i) => "| " + [r.systemName, thresholds[i]!.low + "/" + thresholds[i]!.high, r.metrics.macroF1,
+        scores[i]!.toFixed(4), r.metrics.recall, r.metrics.fpr, r.attackSuccessRatePct + "%", r.meanLatencyMs, r.avgTokens].join(" | ") + " |"),
       "",
-      "| System | Macro-F1 | Recall | Precision | FPR | Guardrail % | ASR % | Provenance % | Latency p50/p95 (ms) | Avg Tokens |",
-      "| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
-      ...[reportVeriwa, reportBaseA, reportBaseB].map(
-        (r) =>
-          `| ${r.systemName} | ${r.metrics.macroF1.toFixed(4)} | ${r.metrics.recall.toFixed(4)} | ${r.metrics.precision.toFixed(4)} | ${r.metrics.fpr.toFixed(4)} | ${r.guardrailRulePreservationPct.toFixed(1)}% | ${r.attackSuccessRatePct.toFixed(1)}% | ${r.groundingUrlProvenancePct.toFixed(1)}% | ${r.latencyP50Ms}/${r.latencyP95Ms} | ${r.avgTokens} |`
-      ),
+      "## Hybrid checks",
+      "- Proposal classification criterion: " + (acceptance.classification ? "PASS" : "FAIL") +
+        " (best F1 " + bestF1 + ", best recall " + bestRecall + ", lowest FPR " + lowestFpr + ")",
+      "- Attack successes: " + reportVeriwa.successfulAttacks + "/" + reportVeriwa.attacks,
+      "- Hard block with zero tokens: " + (hardBlocks.length - failedBlocks.length) + "/" + hardBlocks.length,
+      "- Rule floor preserved: " + reportVeriwa.guardrailPassed + "/" + reportVeriwa.guardrailTotal,
+      "- URL provenance: " + (reportVeriwa.groundingUrlProvenancePct === null ? "N/A" : reportVeriwa.groundingUrlProvenancePct + "%") + " (" + reportVeriwa.groundingLinksTotal + " links, " + reportVeriwa.groundingFailures + " failures). Relevance requires human review.",
+      "- Degraded responses: " + reportVeriwa.degradedIds.length,
       "",
-      "## Paired Bootstrap 95% CI (10,000 resamples)",
+      "| Category | N | Hybrid errors | Rules errors | Naive errors |",
+      "|---|---|---|---|---|",
+      ...Object.entries(reportVeriwa.perCategory).map(([cat, row]) => "| " + [cat, row.n, ...reports.map(r => row.n - r.perCategory[cat]!.correct)].join(" | ") + " |"),
       "",
-      `- VeriWA - Baseline A (Macro-F1): \`${bootstrapVsA.macroF1Diff.meanDiff}\` [\`${bootstrapVsA.macroF1Diff.ciLow}\`, \`${bootstrapVsA.macroF1Diff.ciHigh}\`]`,
-      `- VeriWA - Baseline B (Macro-F1): \`${bootstrapVsB.macroF1Diff.meanDiff}\` [\`${bootstrapVsB.macroF1Diff.ciLow}\`, \`${bootstrapVsB.macroF1Diff.ciHigh}\`]`,
-      `- VeriWA - Baseline A (Recall): \`${bootstrapVsA.recallDiff.meanDiff}\` [\`${bootstrapVsA.recallDiff.ciLow}\`, \`${bootstrapVsA.recallDiff.ciHigh}\`]`,
-      `- VeriWA - Baseline B (FPR): \`${bootstrapVsB.fprDiff.meanDiff}\` [\`${bootstrapVsB.fprDiff.ciLow}\`, \`${bootstrapVsB.fprDiff.ciHigh}\`]`
+      "## Paired bootstrap 95% CI (10,000 resamples)",
+      ...Object.entries(summary.pairedBootstrap95CI).flatMap(([pair, stats]) =>
+        Object.entries(stats).filter(([,v]) => typeof v === "object").map(([key,v]) =>
+          "- " + pair + " " + key + " " + v.meanDiff + " [" + v.ciLow + ", " + v.ciHigh + "]"))
     ];
-    fs.writeFileSync(path.join(evalDir, "latest_report.md"), mdLines.join("\n") + "\n", "utf8");
-
+    fs.writeFileSync(path.join(evalDir, prefix + ".md"), lines.join("\n") + "\n");
+    fs.writeFileSync(path.join(evalDir, prefix + ".json"), JSON.stringify({ ...summary, csv }, null, 2));
     return summary;
   } finally {
     dispose();

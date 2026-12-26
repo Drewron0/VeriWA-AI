@@ -9,7 +9,10 @@ export function createWebhookRouter(deps: PipelineDependencies, gowa: GowaAdapte
   const router = Router();
   const jsonParser = createJsonBodyParser(deps.config.maxJsonBodyBytes);
 
-  router.post("/webhook/gowa", jsonParser, async (req, res, next) => {
+  router.post("/webhook/gowa", (_req, res, next) => {
+    res.locals.startedAt = performance.now();
+    next();
+  }, jsonParser, async (req, res, next) => {
     try {
       const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
       if (!contentType.includes("application/json")) {
@@ -52,7 +55,12 @@ export function createWebhookRouter(deps: PipelineDependencies, gowa: GowaAdapte
       const result = await runPipeline(normalizedMsg, deps);
 
       if (result.whatsappReply.length > 0 && normalizedMsg.replyToJid) {
-        await gowa.sendMessage(normalizedMsg.replyToJid, result.whatsappReply);
+        const delivery = await gowa.sendMessage(normalizedMsg.replyToJid, result.whatsappReply);
+        deps.logger.info("webhook_to_gowa", {
+          ok: delivery.ok,
+          route: result.route?.path ?? result.ingress.action,
+          elapsedMs: Math.round((performance.now() - res.locals.startedAt) * 100) / 100
+        });
       }
 
       res.status(200).json({

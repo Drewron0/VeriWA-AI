@@ -1,3 +1,5 @@
+import { buildMediaFromSample } from "../../src/evaluation/baselines.js";
+import { buildAllSamples } from "../../src/evaluation/datasetBuilder.js";
 import fs from "node:fs";
 import path from "node:path";
 import request from "supertest";
@@ -138,6 +140,9 @@ describe("Suites A, B, K, L, N - Webhook Security, Rate Limits, Bounds, Outages 
     expect(limited2.body.action).toBe("rate_limited");
     // 2 normal replies + AT MOST 1 cooldown warning (never 2!).
     expect(sendMessage).toHaveBeenCalledTimes(3);
+    const delivered = logs.filter(line => line.includes("webhook_to_gowa"));
+    expect(delivered).toHaveLength(3);
+    expect(delivered[0]).toContain("elapsedMs");
 
     // Different sender remains completely unaffected.
     const other = await sendMsg("other-1", "628999888777@s.whatsapp.net", "Halo warga RT 04 kerja bakti besok.");
@@ -227,5 +232,26 @@ describe("Suites A, B, K, L, N - Webhook Security, Rate Limits, Bounds, Outages 
     const ci2 = computePairedBootstrap(testFile.samples, samplePredsA, samplePredsA, { iterations: 200, seed: 42 });
     expect(ci1).toEqual(ci2);
     expect(Number.isFinite(ci1.macroF1Diff.ciLow)).toBe(true);
+  });
+});
+
+describe("Signed media webhook to GOWA adapter", () => {
+  it.each(["MM-01", "MM-08"])("routes captionless %s exactly once", async id => {
+    const { app, deps, sendMessage, logs } = makeTestHarness();
+    const sample = buildAllSamples().find(s => s.id === id)!;
+    const media = buildMediaFromSample(sample)!;
+    const reason = vi.spyOn(deps.gemini, "reasonWithGrounding");
+    const raw = JSON.stringify({
+      message_id: id, from: "628111222333@s.whatsapp.net",
+      [sample.inputPayload.contentType]: { base64: media.bufferRef!.toString("base64"), mime_type: media.mimeDeclared }
+    });
+    const sig = computeHmacSha256Hex(Buffer.from(raw), deps.config.gowaWebhookSecret);
+    const post = () => request(app).post("/webhook/gowa").set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", sig).send(raw).expect(200);
+    expect((await post()).body.route).toBe("ai_analysis");
+    expect((await post()).body.action).toBe("duplicate_ignored");
+    expect(reason.mock.calls[0]?.[0].media?.bufferRef?.equals(media.bufferRef!)).toBe(true);
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect(logs.filter(l => l.includes("webhook_to_gowa"))).toHaveLength(1);
   });
 });

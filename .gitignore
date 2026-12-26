@@ -11,3 +11,7 @@ gowa_data/
 storages/
 tmp/
 *.zip
+
+# Live reports may contain search results and reviewer notes.
+data/eval/live_report.*
+data/eval/review-*.csv

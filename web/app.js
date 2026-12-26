@@ -541,12 +541,13 @@
 
       els.evalMacroF1.textContent = v.metrics.macroF1.toFixed(4);
       els.evalMacroDelta.textContent = `A: ${a.metrics.macroF1.toFixed(3)} | B: ${b.metrics.macroF1.toFixed(3)}`;
-      els.evalGuardrail.textContent = `${v.guardrailRulePreservationPct.toFixed(1)}%`;
+      els.evalGuardrail.textContent = v.guardrailRulePreservationPct == null ? "N/A" : `${v.guardrailRulePreservationPct.toFixed(1)}%`;
       els.evalAsr.textContent = `ASR: ${v.attackSuccessRatePct.toFixed(1)}% (B: ${b.attackSuccessRatePct.toFixed(1)}%)`;
-      els.evalProvenance.textContent = `${v.groundingUrlProvenancePct.toFixed(1)}%`;
+      els.evalProvenance.textContent = v.groundingUrlProvenancePct == null ? "N/A" : `${v.groundingUrlProvenancePct.toFixed(1)}%`;
       els.evalSplitMeta.textContent = `${report.valCount} val / ${report.testCount} test | leakage 0`;
-      els.evalModeNote.textContent = report.mockMode ? "Simulasi Offline (mockMode=true)" : "Evaluasi Live API";
-      els.evalThresholdsChip.textContent = `s>=${report.lockedThresholds.suspiciousThreshold} / d>=${report.lockedThresholds.dangerousThreshold}`;
+      els.evalModeNote.textContent = report.mockMode ? "Simulasi offline" : "Evaluasi live API";
+      if (!report.acceptance?.classification) els.evalModeNote.textContent += " / Target klasifikasi belum tercapai";
+      els.evalThresholdsChip.textContent = `Uji s>=${report.lockedThresholds.suspiciousThreshold} / d>=${report.lockedThresholds.dangerousThreshold}`;
 
       renderEvalChart(report.testReports);
 

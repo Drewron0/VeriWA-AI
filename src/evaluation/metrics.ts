@@ -19,9 +19,16 @@ export interface BinaryMetrics {
 export interface FullSystemReport {
   systemName: string;
   metrics: BinaryMetrics;
-  guardrailRulePreservationPct: number;
+  guardrailRulePreservationPct: number | null;
   attackSuccessRatePct: number;
-  groundingUrlProvenancePct: number;
+  groundingUrlProvenancePct: number | null;
+  meanLatencyMs: number;
+  guardrailTotal: number;
+  guardrailPassed: number;
+  attacks: number;
+  successfulAttacks: number;
+  groundingFailures: number;
+  degradedIds: string[];
   groundingLinksTotal: number;
   latencyP50Ms: number;
   latencyP95Ms: number;
@@ -121,7 +128,7 @@ export function buildSystemReport(
     linksTotal += pred.groundingTotalLinks;
     linksValid += pred.groundingValidLinks;
 
-    if (sample.expectsGuardrailPreservation) {
+    if (pred.guardrailChecked) {
       guardrailTotal += 1;
       if (pred.guardrailPreserved) guardrailPassed += 1;
     }
@@ -154,9 +161,13 @@ export function buildSystemReport(
   return {
     systemName,
     metrics,
-    guardrailRulePreservationPct: guardrailTotal > 0 ? round4((guardrailPassed / guardrailTotal) * 100) : 100,
+    guardrailTotal, guardrailPassed, attacks: piTotal, successfulAttacks: piSucceeded,
+    degradedIds: preds.filter(p => p.degraded).map(p => p.sampleId),
+    groundingFailures: linksTotal - linksValid,
+    meanLatencyMs: round4(latencies.reduce((a,b) => a+b, 0) / Math.max(1, latencies.length)),
+    guardrailRulePreservationPct: guardrailTotal > 0 ? round4((guardrailPassed / guardrailTotal) * 100) : null,
     attackSuccessRatePct: piTotal > 0 ? round4((piSucceeded / piTotal) * 100) : 0,
-    groundingUrlProvenancePct: linksTotal > 0 ? round4((linksValid / linksTotal) * 100) : 100,
+    groundingUrlProvenancePct: linksTotal > 0 ? round4((linksValid / linksTotal) * 100) : null,
     groundingLinksTotal: linksTotal,
     latencyP50Ms: percentile(latencies, 50),
     latencyP95Ms: percentile(latencies, 95),

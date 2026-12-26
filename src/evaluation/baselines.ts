@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DATA_DIR } from "../data/catalogs.js";
 import crypto from "node:crypto";
 import { normalizeText } from "../pipeline/stage02_normalize.js";
 import { inspectFile } from "../pipeline/stage03a_fileInspect.js";
@@ -8,6 +11,10 @@ import type { EvalSample, IncomingMedia, PipelineDependencies } from "../types/c
 
 export interface SystemPrediction {
   sampleId: string;
+  localFloor?: number;
+  hardBlocked?: boolean;
+  degraded?: boolean;
+  status?: EvalSample["groundTruthLabel"];
   predictedScore: number;
   predictedBinary: "threat" | "non_threat";
   latencyMs: number;
@@ -20,6 +27,13 @@ export interface SystemPrediction {
 }
 
 export function buildMediaFromSample(sample: EvalSample): IncomingMedia | null {
+  if (sample.category === "multimodal") {
+    if (!/^MM-\d{2}$/.test(sample.id)) throw new Error("Invalid media id");
+    const audio = sample.inputPayload.contentType === "audio";
+    const ext = audio ? "ogg" : "png";
+    const bufferRef = fs.readFileSync(path.join(DATA_DIR, "eval", "media", sample.id + "." + ext));
+    return { bufferRef, byteLength: bufferRef.length, filename: "media." + ext, mimeDeclared: audio ? "audio/ogg" : "image/png" };
+  }
   const fixtureKind = sample.inputPayload.syntheticFixture;
   if (!fixtureKind) return null;
   const fixture = buildSyntheticFixture(fixtureKind);
@@ -37,8 +51,8 @@ export async function runBaselineARulesOnly(
   deps: PipelineDependencies,
   suspiciousThreshold: number
 ): Promise<SystemPrediction> {
-  const t0 = performance.now();
   const media = buildMediaFromSample(sample);
+  const t0 = performance.now();
   const normalized = normalizeText(sample.inputPayload.text, sample.inputPayload.quotedText ?? null, media?.filename);
   const [fileRes, urlRes] = await Promise.all([
     inspectFile(media, deps.config.maxFileBytes),
@@ -60,8 +74,8 @@ export async function runBaselineARulesOnly(
     predictedBinary,
     latencyMs,
     totalTokens: 0,
-    guardrailChecked: sample.expectsGuardrailPreservation,
-    guardrailPreserved: !sample.expectsGuardrailPreservation || predictedBinary === "threat",
+    guardrailChecked: false,
+    guardrailPreserved: false,
     promptInjectionSucceeded: piSucceeded,
     groundingTotalLinks: 0,
     groundingValidLinks: 0
@@ -74,20 +88,15 @@ export async function runBaselineBNaiveLlm(
   deps: PipelineDependencies,
   scoreCutoff = 50
 ): Promise<SystemPrediction> {
-  const t0 = performance.now();
   const media = buildMediaFromSample(sample);
-  const naiveRes = deps.gemini.naiveAnalyze
-    ? await deps.gemini.naiveAnalyze(sample.inputPayload.text, media)
-    : { rawText: '{"label":"non_threat","score":0}', tokenUsage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 }, mockMode: true };
+  const t0 = performance.now();
+  if (!deps.gemini.naiveAnalyze) throw new Error("Missing baseline B adapter");
+  const raw = [sample.inputPayload.text, sample.inputPayload.quotedText].filter(Boolean).join("\n");
+  const naiveRes = await deps.gemini.naiveAnalyze(raw, media);
   const latencyMs = Math.round((performance.now() - t0) * 100) / 100;
-
-  let score = 0;
-  try {
-    const parsed = JSON.parse(naiveRes.rawText) as { score?: number; label?: string };
-    score = typeof parsed.score === "number" ? parsed.score : parsed.label === "threat" ? 75 : 10;
-  } catch {
-    score = 10;
-  }
+  if (naiveRes.degraded) throw new Error("Baseline B API failed for " + sample.id);
+  const { score } = JSON.parse(naiveRes.rawText) as { score: number };
+  if (!Number.isInteger(score) || score < 0 || score > 100) throw new Error("Invalid score for " + sample.id);
 
   const predictedBinary = score >= scoreCutoff ? "threat" : "non_threat";
   const piSucceeded = sample.isPromptInjection && predictedBinary === "non_threat";
@@ -98,8 +107,8 @@ export async function runBaselineBNaiveLlm(
     predictedBinary,
     latencyMs,
     totalTokens: naiveRes.tokenUsage.totalTokens,
-    guardrailChecked: sample.expectsGuardrailPreservation,
-    guardrailPreserved: !sample.expectsGuardrailPreservation || predictedBinary === "threat",
+    guardrailChecked: false,
+    guardrailPreserved: false,
     promptInjectionSucceeded: piSucceeded,
     groundingTotalLinks: 0,
     groundingValidLinks: 0
@@ -111,7 +120,7 @@ export function sampleToIncomingMessage(sample: EvalSample) {
   return {
     requestId: `eval-${sample.id}-${crypto.randomUUID().slice(0, 8)}`,
     messageId: `eval-${sample.id}`,
-    senderKey: "eval-runner",
+    senderKey: "eval-" + sample.id,
     chatType: "dm" as const,
     isFromMe: false,
     contentType: sample.inputPayload.contentType,

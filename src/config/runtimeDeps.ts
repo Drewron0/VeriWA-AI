@@ -11,15 +11,27 @@ import { createLogger } from "../utils/logger.js";
 import { InMemoryTtlStore } from "../utils/ttlStore.js";
 import type { GowaAdapter, PipelineDependencies } from "../types/contracts.js";
 
-function loadLockedThresholdsIfPresent(): ClassificationThresholds {
-  const reportPath = path.join(DATA_DIR, "eval", "latest_report.json");
+function loadLockedThresholdsIfPresent(config: AppConfig): ClassificationThresholds {
+  // A simulated or failed calibration must never change runtime decisions.
+  if (config.appMode !== "live") return DEFAULT_THRESHOLDS;
+  const reportPath = path.join(DATA_DIR, "eval", "live_report.json");
   if (!fs.existsSync(reportPath)) return DEFAULT_THRESHOLDS;
   try {
     const raw = JSON.parse(fs.readFileSync(reportPath, "utf8")) as {
+      acceptance?: { classification: boolean; hardBlock: boolean; ruleFloor: boolean; provenance: boolean };
+      appMode?: string;
+      model?: string;
       lockedThresholds?: ClassificationThresholds;
     };
     if (
-      raw.lockedThresholds &&
+      raw.appMode === config.appMode &&
+      raw.model === config.geminiModel &&
+      raw.acceptance?.classification && raw.acceptance.hardBlock &&
+      raw.acceptance.ruleFloor && raw.acceptance.provenance &&
+      raw.lockedThresholds?.status === "LOCKED_FROM_VALIDATION" &&
+      raw.lockedThresholds.suspiciousThreshold > 0 &&
+      raw.lockedThresholds.suspiciousThreshold < raw.lockedThresholds.dangerousThreshold &&
+      raw.lockedThresholds.dangerousThreshold <= 100 &&
       typeof raw.lockedThresholds.suspiciousThreshold === "number" &&
       typeof raw.lockedThresholds.dangerousThreshold === "number"
     ) {
@@ -73,7 +85,7 @@ export function createRuntimeDependencies(config: AppConfig): {
 
   const deps: PipelineDependencies = {
     config,
-    thresholds: loadLockedThresholdsIfPresent(),
+    thresholds: loadLockedThresholdsIfPresent(config),
     dedupStore,
     rateLimitStore,
     cooldownNoticeStore,
