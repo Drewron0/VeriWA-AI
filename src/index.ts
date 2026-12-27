@@ -1,38 +1,30 @@
 import "dotenv/config";
-import { loadConfig } from "./config/env.js";
-import { createRuntimeDependencies } from "./config/runtimeDeps.js";
-import { createApp } from "./server/app.js";
+import { app } from "./app.js";
 
-const config = loadConfig();
-const { deps, gowa, dispose } = createRuntimeDependencies(config);
-const app = createApp(deps, gowa);
+const parsedPort = Number(process.env.PORT ?? "3000");
+const port =
+  Number.isInteger(parsedPort) && parsedPort >= 1 && parsedPort <= 65535
+    ? parsedPort
+    : 3000;
 
-const server = app.listen(config.port, () => {
-  deps.logger.info("server_started", {
-    port: config.port,
-    nodeEnv: config.nodeEnv,
-    appMode: config.appMode,
-    geminiMockMode: deps.gemini.isMockMode
-  });
+const server = app.listen(port, () => {
+  console.log(JSON.stringify({ event: "server_started", port }));
 });
 
 let shuttingDown = false;
 function shutdown(signal: string): void {
   if (shuttingDown) return;
   shuttingDown = true;
-  deps.logger.info("server_shutting_down", { signal });
+  console.log(JSON.stringify({ event: "server_shutting_down", signal }));
 
   const forceTimer = setTimeout(() => {
-    deps.logger.warn("server_forced_exit", { signal });
-    dispose();
     process.exit(0);
-  }, 10_000);
+  }, 5_000);
   forceTimer.unref();
 
   server.close(() => {
     clearTimeout(forceTimer);
-    dispose();
-    deps.logger.info("server_stopped", { signal });
+    console.log(JSON.stringify({ event: "server_stopped", signal }));
     process.exit(0);
   });
 }
