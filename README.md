@@ -49,7 +49,7 @@ Optional local GOWA container setup is documented in `docker-compose.yml`.
 
 ## Evaluation
 
-See the [live Gemini and Safe Browsing diagnostic](docs/LiveEvaluation.md) for the comparison, limitations and image regression.
+See the [adaptive routing results](docs/AdaptiveEvaluation.md) for the current live diagnostic, cost and latency breakdown. The [previous two-stage run](docs/LiveEvaluation.md) documents the original image regression.
 
 Run `pnpm run eval` with `APP_MODE=demo_offline` in `.env` for the [simulation](data/eval/latest_report.md).
 It uses local keyword fixtures, no external lookups and no actual image or audio interpretation. The sample token counts are estimates.
