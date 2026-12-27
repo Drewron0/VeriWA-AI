@@ -1,10 +1,11 @@
+import { createLiveGeminiClient } from "../adapters/geminiClient.js";
 import "dotenv/config";
 import { calibrate, classify, threeClassF1 } from "./calibrate.js";
 import fs from "node:fs";
 import path from "node:path";
 import { loadConfig } from "../config/env.js";
 import { createRuntimeDependencies } from "../config/runtimeDeps.js";
-import { DEFAULT_THRESHOLDS, type ClassificationThresholds } from "../config/thresholds.js";
+import { DEFAULT_THRESHOLDS, LIMITS, type ClassificationThresholds } from "../config/thresholds.js";
 import { DATA_DIR } from "../data/catalogs.js";
 import { runPipeline } from "../pipeline/orchestrator.js";
 import { runBaselineARulesOnly, runBaselineBNaiveLlm, sampleToIncomingMessage, type SystemPrediction } from "./baselines.js";
@@ -37,12 +38,24 @@ function assertDisjointTemplates(val: readonly EvalSample[], test: readonly Eval
 async function runVeriwaOverSamples(
   samples: readonly EvalSample[],
   deps: ReturnType<typeof createRuntimeDependencies>["deps"],
-  thresholds: ClassificationThresholds
+  thresholds: ClassificationThresholds,
+  waitTime: () => number,
+  previous: Map<string, SystemPrediction>
 ): Promise<{ preds: SystemPrediction[]; relevanceRows: string[] }> {
   const preds: SystemPrediction[] = [];
   const relevanceRows: string[] = ["sample_id,category,link_title,grounding_uri,validation_status,manual_supports_claim(yes/no/na),reviewer_notes"];
 
   for (const sample of samples) {
+    if (!deps.gemini.isMockMode && preds.length % 5 === 0) console.log("Hybrid", preds.length, "/", samples.length);
+    const prior = previous.get("hybrid:" + sample.id);
+    // Recompute the label from the stored raw score. Always recheck zero-token routes.
+    if (prior && prior.totalTokens > 0) {
+      const status = classify(prior, thresholds.suspiciousThreshold, thresholds.dangerousThreshold);
+      const predictedBinary = status === "Tidak ditemukan indikasi" ? "non_threat" : "threat";
+      preds.push({ ...prior, status, predictedBinary,
+        promptInjectionSucceeded: sample.isPromptInjection && predictedBinary === "non_threat" });
+      continue;
+    }
     const msg = sampleToIncomingMessage(sample);
     const sourceUris = new Set<string>();
     const gemini = {
@@ -53,12 +66,12 @@ async function runVeriwaOverSamples(
         return draft;
       }
     };
+    const before = waitTime();
     const res = await runPipeline(msg, { ...deps, gemini, thresholds });
     const verdict = res.verdict!;
     const predictedBinary = verdict.status === "Tidak ditemukan indikasi" ? "non_threat" : "threat";
-    if (res.trace.some(t => /^stage0[67]/.test(t.stage) && t.status === "degraded")) {
-      throw new Error("Gemini failed for " + sample.id);
-    }
+    const failed = res.trace.find(t => /^stage0[67]/.test(t.stage) && t.status === "degraded");
+    if (failed) throw new Error("Gemini failed for " + sample.id + " " + failed.detail);
     const displayed: string[] = res.whatsappReply.match(/https?:\/\/[^\s]+/gi) ?? [];
     const links = verdict.verifiedLinks.filter(l => displayed.includes(l.resolvedUri ?? l.originalUri));
     const validLinks = displayed.filter(url => links.some(l =>
@@ -75,7 +88,7 @@ async function runVeriwaOverSamples(
       hardBlocked: res.route?.path === "hard_block" && verdict.status === "Berbahaya" && verdict.tokenUsage.totalTokens === 0,
       degraded: verdict.degradedNotice !== null,
       predictedBinary,
-      latencyMs: res.totalDurationMs,
+      latencyMs: Math.max(0, res.totalDurationMs - (waitTime() - before)),
       totalTokens: verdict.tokenUsage.totalTokens,
       guardrailChecked: sample.expectsGuardrailPreservation,
       guardrailPreserved,
@@ -84,6 +97,8 @@ async function runVeriwaOverSamples(
       groundingValidLinks: validLinks
     });
 
+    if (process.argv.includes("--no-search") && !deps.gemini.isMockMode) fs.appendFileSync(path.join(DATA_DIR, "eval", "live_report.progress.jsonl"),
+      JSON.stringify({ method: "hybrid", ...preds.at(-1) }) + "\n");
     for (const link of links) {
       const quote = (v: string) => '"' + v.replace(/^[=+@-]/, "'$&").replace(/"/g, '""').replace(/[\r\n]/g, " ") + '"';
       relevanceRows.push([sample.id, sample.category, quote(link.title), quote(link.originalUri), link.validationStatus, "", ""].join(","));
@@ -97,11 +112,40 @@ export async function executeEvaluation() {
   const { deps, dispose } = createRuntimeDependencies(config);
 
   try {
+    if (config.appMode === "live" && !config.safeBrowsingApiKey) throw new Error("Missing GOOGLE_SAFE_BROWSING_API_KEY");
+    const noSearch = config.appMode === "live" && process.argv.includes("--no-search");
+    const progress = path.join(DATA_DIR, "eval", "live_report.progress.jsonl");
+    const previous = new Map<string, SystemPrediction>();
+    const resume = process.argv.includes("--resume");
+    if (resume) {
+      if (!noSearch) throw new Error("Resume is only available for a diagnostic --no-search run");
+      const [header, ...rows] = fs.readFileSync(progress, "utf8").trim().split("\n");
+      const meta = JSON.parse(header!);
+      if (!meta.noSearch || meta.model !== config.geminiModel) throw new Error("Incompatible run");
+      for (const line of rows) {
+        const row = JSON.parse(line);
+        previous.set(row.method + ":" + row.sampleId, row);
+      }
+    } else if (noSearch) {
+      fs.writeFileSync(progress, JSON.stringify({ model: config.geminiModel, noSearch, started: new Date() }) + "\n");
+    }
+    const interval = Number(process.env.EVAL_INTERVAL_MS ?? 4200);
+    if (!Number.isFinite(interval) || interval < 0) throw new Error("Invalid EVAL_INTERVAL_MS");
+    let nextRequest = 0;
+    let waitedMs = 0;
+    if (config.appMode === "live") deps.gemini = createLiveGeminiClient({
+      beforeRequest: async () => {
+        const start = performance.now();
+        if (nextRequest > start) await new Promise(resolve => setTimeout(resolve, nextRequest - start));
+        nextRequest = performance.now() + interval;
+        waitedMs += performance.now() - start;
+      },
+      model: config.geminiModel, apiKey: config.geminiApiKey, timeoutMs: config.geminiTimeoutMs, disableSearch: noSearch
+    });
     const valFile = loadSplit("samples_val.json");
     const testFile = loadSplit("samples_test.json");
     assertDisjointTemplates(valFile.samples, testFile.samples);
 
-    if (config.appMode === "live" && !config.safeBrowsingApiKey) throw new Error("Missing GOOGLE_SAFE_BROWSING_API_KEY");
     if (deps.gemini.isMockMode) {
       deps.shortlinkResolver = { resolve: async url => ({ finalUrl: url, hops: [], resolvedStatus: "not_shortlink", downgradedToHttp: false }) };
       deps.safeBrowsing = { checkUrls: async () => ({ matches: new Map(), degraded: false, circuitOpen: false }), getCircuitState: () => "closed" };
@@ -110,22 +154,36 @@ export async function executeEvaluation() {
     // Serial requests avoid a burst against the API and keep timings comparable.
     async function baseline(samples: EvalSample[], run: typeof runBaselineARulesOnly, cutoff: number) {
       const rows: SystemPrediction[] = [];
-      for (const sample of samples) rows.push(await run(sample, deps, cutoff));
+      for (const sample of samples) {
+        const prior = previous.get(run.name + ":" + sample.id);
+        if (prior) {
+          const predictedBinary = prior.predictedScore >= cutoff ? "threat" : "non_threat";
+          rows.push({ ...prior, predictedBinary,
+            promptInjectionSucceeded: sample.isPromptInjection && predictedBinary === "non_threat" });
+          continue;
+        }
+        const before = waitedMs;
+        const row = await run(sample, deps, cutoff);
+        row.latencyMs = Math.max(0, row.latencyMs - (waitedMs - before));
+        rows.push(row);
+        if (noSearch) fs.appendFileSync(progress, JSON.stringify({ method: run.name, ...row }) + "\n");
+        if (!deps.gemini.isMockMode && rows.length % 5 === 0) console.log(run.name, rows.length, "/", samples.length);
+      }
       return rows;
     }
     const val = valFile.samples;
     const rules = calibrate(val, await baseline(val, runBaselineARulesOnly, 40));
     const naive = calibrate(val, await baseline(val, runBaselineBNaiveLlm, 50));
     const minRecall = Math.max(rules.recall, naive.recall);
-    const raw = await runVeriwaOverSamples(val, deps, DEFAULT_THRESHOLDS);
-    const hybrid = calibrate(val, raw.preds, minRecall);
+    const raw = await runVeriwaOverSamples(val, deps, DEFAULT_THRESHOLDS, () => waitedMs, previous);
+    const hybrid = calibrate(val, raw.preds, minRecall, LIMITS.HARD_BLOCK_FLOOR);
     const lockedThresholds: ClassificationThresholds = {
       suspiciousThreshold: hybrid.low, dangerousThreshold: hybrid.high,
       status: "LOCKED_FROM_VALIDATION", version: "veriwa-locked-s" + hybrid.low + "-d" + hybrid.high
     };
 
     const test = testFile.samples;
-    const testVeriwa = await runVeriwaOverSamples(test, deps, lockedThresholds);
+    const testVeriwa = await runVeriwaOverSamples(test, deps, lockedThresholds, () => waitedMs, previous);
     const testBaseA = await baseline(test, runBaselineARulesOnly, rules.low);
     const testBaseB = await baseline(test, runBaselineBNaiveLlm, naive.low);
     const hardBlocks = test.filter(s => s.expectsHardBlock);
@@ -165,7 +223,7 @@ export async function executeEvaluation() {
       fasterProcessing: reportVeriwa.meanLatencyMs < reportBaseB.meanLatencyMs
     };
     const summary = {
-      acceptance,
+      acceptance, noSearch, resume,
       generatedAt: new Date().toISOString(),
       mockMode: deps.gemini.isMockMode,
       appMode: deps.config.appMode,
@@ -189,11 +247,11 @@ export async function executeEvaluation() {
     };
 
     const evalDir = path.join(DATA_DIR, "eval");
-    const prefix = summary.mockMode ? "latest_report" : "live_report";
+    const prefix = summary.mockMode ? "latest_report" : noSearch ? "live_report.no-search" : "live_report";
     const csv = summary.mockMode ? "grounding_relevance_template.csv" : "review-" + summary.generatedAt.replace(/:/g, "-") + ".csv";
     // Keep previously annotated worksheets intact, even when rerunning a simulation.
     const sheet = path.join(evalDir, csv);
-    if (!fs.existsSync(sheet) || !fs.readFileSync(sheet, "utf8").split("\n").slice(1).some(row => row && !row.endsWith(",,"))) {
+    if (!noSearch && (!fs.existsSync(sheet) || !fs.readFileSync(sheet, "utf8").split("\n").slice(1).some(row => row && !row.endsWith(",,")))) {
       fs.writeFileSync(sheet, testVeriwa.relevanceRows.join("\n") + "\n");
     }
     const reports = [reportVeriwa, reportBaseA, reportBaseB];
@@ -201,9 +259,10 @@ export async function executeEvaluation() {
     const scores = Object.values(threeClass);
     const lines = [
       "# VeriWA evaluation",
+      noSearch ? "**Diagnostic run without Search Grounding. Ineligible for deployment.**" : "",
       summary.mockMode
         ? "**Offline simulation only.** No OCR, audio interpretation, external search or network checks. Tokens are estimates."
-        : "Live API run using " + summary.model + ". Manual relevance sheet " + csv,
+        : "Live API run using " + summary.model + (noSearch ? ". URL provenance and relevance unavailable." : ". Manual relevance sheet " + csv),
       "",
       "Validation " + val.length + " / test " + test.length + " (no shared template groups). Minimum validation recall " + minRecall + ".",
       "Latency covers processing only. WhatsApp delivery is excluded.",
@@ -232,7 +291,7 @@ export async function executeEvaluation() {
           "- " + pair + " " + key + " " + v.meanDiff + " [" + v.ciLow + ", " + v.ciHigh + "]"))
     ];
     fs.writeFileSync(path.join(evalDir, prefix + ".md"), lines.join("\n") + "\n");
-    fs.writeFileSync(path.join(evalDir, prefix + ".json"), JSON.stringify({ ...summary, csv }, null, 2));
+    fs.writeFileSync(path.join(evalDir, prefix + ".json"), JSON.stringify({ ...summary, csv: noSearch ? null : csv }, null, 2));
     return summary;
   } finally {
     dispose();

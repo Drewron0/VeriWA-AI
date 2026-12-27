@@ -55,12 +55,16 @@ The simulation fails the proposal's classification target. The naive baseline re
 
 - Rebuild with `pnpm exec tsx src/evaluation/datasetBuilder.ts`. The 105 scenarios span seven categories. A seeded group split rounds 30% to 32 validation cases, leaving 73 for testing. These are development scenarios previously inspected by the team. Collect new unseen cases for external validation.
 - The media set includes ten browser-rendered Indonesian poster screenshots and five Indonesian eSpeak NG recordings encoded as Opus. All are synthetic, captionless and use neutral filenames. Both Gemini paths receive identical media bytes. Supplement with consented human recordings before claiming field performance.
-- Fit each system separately on validation. Search integer boundaries 1 through 100 with warning below danger. Maximize binary Macro-F1, breaking ties by recall, lower FPR, three-class Macro-F1 and distance to the original defaults. Hybrid recall must meet the highest validation baseline recall. Abort on infeasibility or Gemini failure. Evaluate locked cutoffs once per run and bootstrap paired test predictions 10,000 times.
+- Fit each system separately on validation. Search integer boundaries 1 through 100 with warning below danger. Hybrid danger cannot exceed the hard-block floor of 95. Maximize binary Macro-F1, breaking ties by recall, lower FPR, three-class Macro-F1 and distance to the original defaults. Hybrid recall must meet the highest validation baseline recall. Abort on infeasibility or Gemini failure. Evaluate locked cutoffs once per run and bootstrap paired test predictions 10,000 times.
 - Classification requires matching or beating both baselines on F1 and recall, improving at least one while matching the lowest FPR or better. The app keeps its defaults unless a live report for the same model passes classification and deterministic checks.
 
 ### Live verification
 
 Set both API keys above and `APP_MODE=live` in the ignored `.env`, then run `pnpm run eval`. This sends test samples to external APIs and may incur charges. Inspect `data/eval/live_report.md` and the JSON breakdown. Each run creates a separate local `review-*.csv`. For each link compare the source with the claim in `samples_test.json`, record yes/no/na and explain the evidence. Report counts separately from URL provenance. Demo redirects cannot support a factual review.
+
+For accounts without Search quota, use `pnpm run eval --no-search` in live mode. Append `--resume` after an interruption only for the same dataset, model and prompts. This diagnostic reuses local scores, recalculates decisions, and reruns zero-token routes. Its ignored `data/eval/live_report.no-search.json` cannot activate runtime thresholds. The runner spaces Gemini requests by 4200 ms by default (adjust `EVAL_INTERVAL_MS` for your quota). Reported processing time excludes deliberate spacing and incomplete attempts.
+
+The bot retries a quota-limited search without web access, discloses the limitation and omits citations. The full benchmark requires Search and stops on API errors.
 
 For WhatsApp, pair GOWA and forward a controlled message from a test device. The `webhook_to_gowa` log measures receipt through gateway acknowledgement. Measure send-to-reply separately on that device to include network delivery. Report mean and p95 with counts and failures. Signed local integration tests use a simulated gateway.
 

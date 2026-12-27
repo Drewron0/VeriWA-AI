@@ -125,6 +125,7 @@ export interface LiveGeminiClientOptions {
   model: string;
   timeoutMs: number;
   fetchFn?: typeof fetch;
+  beforeRequest?: () => Promise<void>;
   disableSearch?: boolean;
   allowSearchFallback?: boolean;
 }
@@ -140,6 +141,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
   ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status?: number; errorCode: string }> {
     const maxAttempts = 2;
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+      await options.beforeRequest?.();
       const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
       const signal = parentSignal ? AbortSignal.any([parentSignal, timeoutSignal]) : timeoutSignal;
       try {
