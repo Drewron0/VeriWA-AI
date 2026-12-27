@@ -49,6 +49,8 @@ Optional local GOWA container setup is documented in `docker-compose.yml`.
 
 ## Evaluation
 
+See the [live Gemini and Safe Browsing diagnostic](docs/LiveEvaluation.md) for the comparison, limitations and image regression.
+
 Run `pnpm run eval` with `APP_MODE=demo_offline` in `.env` for the [simulation](data/eval/latest_report.md).
 It uses local keyword fixtures, no external lookups and no actual image or audio interpretation. The sample token counts are estimates.
 The simulation fails the proposal's classification target. The naive baseline reaches full validation recall by flagging even the common fallback score of 10. Matching that recall causes 13 false alarms among 25 safe test messages. Never deploy these cutoffs.

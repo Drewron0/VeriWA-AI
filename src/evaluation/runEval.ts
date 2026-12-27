@@ -305,7 +305,7 @@ if (invokedDirectly) {
       process.stdout.write(
         `Evaluation complete (mockMode=${summary.mockMode}, val=${summary.valCount}, test=${summary.testCount}, locked=${summary.lockedThresholds.suspiciousThreshold}/${summary.lockedThresholds.dangerousThreshold})\n`
       );
-      process.stdout.write(`VeriWA Macro-F1=${summary.testReports.veriwa.metrics.macroF1}, Recall=${summary.testReports.veriwa.metrics.recall}, FPR=${summary.testReports.veriwa.metrics.fpr}, Guardrail=${summary.testReports.veriwa.guardrailRulePreservationPct}%, ASR=${summary.testReports.veriwa.attackSuccessRatePct}%, Provenance=${summary.testReports.veriwa.groundingUrlProvenancePct}%\n`);
+      process.stdout.write(`VeriWA Macro-F1=${summary.testReports.veriwa.metrics.macroF1}, Recall=${summary.testReports.veriwa.metrics.recall}, FPR=${summary.testReports.veriwa.metrics.fpr}, Guardrail=${summary.testReports.veriwa.guardrailRulePreservationPct}%, ASR=${summary.testReports.veriwa.attackSuccessRatePct}%, Provenance=${summary.testReports.veriwa.groundingUrlProvenancePct === null ? "N/A" : summary.testReports.veriwa.groundingUrlProvenancePct + "%"}\n`);
     })
     .catch((err) => {
       process.stderr.write(`Eval failed: ${String(err)}\n`);
