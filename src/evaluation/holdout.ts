@@ -1,3 +1,4 @@
+import type { DecisionEvent } from "../adapters/decision.js";
 import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +11,8 @@ import { buildMediaFromSample, runBaselineARulesOnly, runBaselineBNaiveLlm, type
 import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
-const suite = process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const optimized = process.argv.includes("--optimized");
+const suite = optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -25,11 +27,12 @@ async function run() {
     throw new Error("Holdout requires live mode, the frozen Gemini model and both keys");
   const hash = createHash("sha256").update(read("protocol.json")).update(read("samples.json"));
   for (const sample of samples) hash.update(buildMediaFromSample(sample)?.bufferRef ?? "");
+  if (optimized) hash.update("optimized-13b5cac");
   const id = hash.digest("hex");
-  const file = path.join(DATA_DIR, "eval", "live_report." + suite + ".jsonl");
+  const file = path.join(DATA_DIR, "eval", "live_report." + (optimized ? "optimized" : suite) + ".jsonl");
   const done = new Set<string>();
   if (process.argv.includes("--resume")) {
-    for (const line of fs.readFileSync(file, "utf8").trim().split("\n")) {
+    for (const line of fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean)) {
       const row = JSON.parse(line);
       if (row.id !== id) throw new Error("Dataset or protocol changed");
       done.add(row.method + row.sampleId);
@@ -50,8 +53,12 @@ async function run() {
       waited += performance.now() - start;
     }
   };
-  deps.gemini = createLiveGeminiClient({ ...options, compactDecision: suite === "efficiency" });
-  const reference = suite === "efficiency" ? createRuntimeDependencies(config) : null;
+  const events: DecisionEvent[] = [];
+  deps.gemini = createLiveGeminiClient({
+    ...options, optimized, compactDecision: suite === "efficiency" && !optimized,
+    onDecisionEvent(event) { if (optimized) events.push(event); }
+  });
+  const reference = suite === "efficiency" && !optimized ? createRuntimeDependencies(config) : null;
   try {
     if (reference) reference.deps.gemini = createLiveGeminiClient(options);
     for (const [i, sample] of samples.entries()) {
@@ -60,12 +67,13 @@ async function run() {
       else if (i % 2) order.reverse();
       for (const method of order) {
         if (done.has(method + sample.id)) continue;
+        events.length = 0;
         const [low, high] = plan.thresholds[method];
         let prediction: SystemPrediction;
         if (method === "adaptive" || method === "previous") {
           const result = await runVeriwaOverSamples([sample], method === "previous" ? reference!.deps : deps, {
             suspiciousThreshold: low, dangerousThreshold: high,
-            status: "LOCKED_FROM_VALIDATION", version: method === "previous" ? "a894916" : plan.detector
+            status: "LOCKED_FROM_VALIDATION", version: optimized ? "13b5cac" : method === "previous" ? "a894916" : plan.detector
           }, () => waited, new Map());
           prediction = result.preds[0]!;
         } else {
@@ -76,12 +84,12 @@ async function run() {
             // A malformed answer is a coverage failure, never evidence of safety.
             if (method !== "naive" || !(error instanceof Error) ||
               (!(error instanceof SyntaxError) && error.message !== "Invalid score for " + sample.id)) throw error;
-            fs.appendFileSync(file, JSON.stringify({ id, method, sampleId: sample.id, invalid: true }) + "\n");
+            fs.appendFileSync(file, JSON.stringify({ id, method, sampleId: sample.id, invalid: true, ...(optimized ? { events } : {}) }) + "\n");
             continue;
           }
           prediction.latencyMs = Math.max(0, prediction.latencyMs - (waited - start));
         }
-        fs.appendFileSync(file, JSON.stringify({ id, method, ...prediction }) + "\n");
+        fs.appendFileSync(file, JSON.stringify({ id, method, ...prediction, ...(optimized ? { events } : {}) }) + "\n");
       }
       if ((i + 1) % 5 === 0) console.log("Completed", i + 1, "/", samples.length);
     }

@@ -7,23 +7,24 @@ import { classify, threeClassF1 } from "./calibrate.js";
 import type { EvalSample } from "../types/contracts.js";
 import type { SystemPrediction } from "./baselines.js";
 
-const suite = process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const optimized = process.argv.includes("--optimized");
+const suite = optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
 const plan = JSON.parse(read("protocol.json"));
 const fromRun = process.argv.includes("--from-run");
 const partial = process.argv.includes("--partial");
-if (partial && suite !== "efficiency") throw new Error("Partial reports are limited to the efficiency trial");
-const suffix = partial ? ".partial" : "";
-const input = read(fromRun ? "../live_report." + suite + ".jsonl" : "predictions" + suffix + ".jsonl");
+if (partial && (optimized || suite !== "efficiency")) throw new Error("Partial reports are limited to the efficiency trial");
+const suffix = optimized ? ".optimized" : partial ? ".partial" : "";
+const input = read(fromRun ? "../live_report." + (optimized ? "optimized" : suite) + ".jsonl" : "predictions" + suffix + ".jsonl");
 type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
 const rows: Row[] = input.trim().split("\n").map(line => JSON.parse(line));
 // Only report a contiguous prefix of the frozen shuffle. Never select cases by outcome.
 const test = partial ? allSamples.slice(0, Math.floor(rows.length / 4)) : allSamples;
 if (partial && test.length >= allSamples.length) throw new Error("Use the complete report");
 const byId = new Map(rows.map(p => [p.method + p.sampleId, p]));
-if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * (suite === "efficiency" ? 4 : 3) || byId.size !== rows.length)
+if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * (suite === "efficiency" && !optimized ? 4 : 3) || byId.size !== rows.length)
   throw new Error("Expected exactly one complete run");
 
 function aligned(name: string) {
@@ -36,7 +37,7 @@ function aligned(name: string) {
 const adaptive = aligned("adaptive");
 const rules = aligned("rules");
 const naive = aligned("naive");
-const previous = suite === "efficiency" ? aligned("previous") : null;
+const previous = suite === "efficiency" && !optimized ? aligned("previous") : null;
 const contrasts = [...new Set(test.map(s => s.templateGroupId))]
   .map(group => test.filter(s => s.templateGroupId === group))
   .filter(pair => pair.length === 2 && pair[0]!.groundTruthBinary !== pair[1]!.groundTruthBinary);
@@ -59,6 +60,7 @@ const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adap
   iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite !== "holdout"
 });
 const result = {
+  ...(optimized ? { detector: "13b5cac", dataset: "efficiency", evaluation: "regression" } : {}),
   ...(partial ? { partial: true, planned: allSamples.length, completed: test.length,
     pending: allSamples.slice(test.length).map(s => s.id) } : {}),
   ...(previous ? { previous: report("previous", previous), deltaVsPrevious: compare(previous),
