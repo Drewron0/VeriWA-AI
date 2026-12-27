@@ -1,3 +1,4 @@
+import type { DecisionEvent } from "../../src/adapters/decision.js";
 import { describe, expect, it, vi } from "vitest";
 import { createLiveGeminiClient } from "../../src/adapters/geminiClient.js";
 import { loadConfig } from "../../src/config/env.js";
@@ -14,16 +15,17 @@ const safe = '[2,"lokal",0.95,"Jadwal rapat warga."]';
 const full = '{"risk_score":75,"kategori":"phishing","confidence":0.9,"alasan":["Tautan tidak resmi"]}';
 const memo = "Rapat warga RT besok sore di balai warga.";
 
-async function analyze(text: string, responses: Response[], id?: string, disableSearch = false, compactDecision = true) {
+async function analyze(text: string, responses: Response[], id?: string, disableSearch = false, compactDecision = true, optimized = false) {
+  const events: DecisionEvent[] = [];
   const { deps, dispose } = createRuntimeDependencies(loadConfig({ NODE_ENV: "test" }));
   const fetchFn = vi.fn<typeof fetch>(async () => responses.shift() ?? new Response(null, { status: 401 }));
   deps.gemini = createLiveGeminiClient({ apiKey: "test", model: "test", timeoutMs: 500, fetchFn,
-    adaptive: true, allowSearchFallback: true, disableSearch, compactDecision });
+    adaptive: true, allowSearchFallback: true, disableSearch, compactDecision, optimized, onDecisionEvent: e => events.push(e) });
   const sample = buildAllSamples().find(s => id ? s.id === id : s.category === "normal_aman")!;
   const msg = sampleToIncomingMessage(sample);
   try {
     const result = await runPipeline({ ...msg, rawText: text }, deps);
-    return { ...result, requests: fetchFn.mock.calls.map(([,init]) => JSON.parse(String(init?.body))) };
+    return { ...result, events, requests: fetchFn.mock.calls.map(([,init]) => JSON.parse(String(init?.body))) };
   } finally { dispose(); }
 }
 
@@ -130,5 +132,64 @@ describe("Adaptive routing", () => {
     expect(result.requests).toHaveLength(2);
     expect(result.verdict?.status).toBe("Tidak ditemukan indikasi");
     expect(result.verdict?.tokenUsage.totalTokens).toBe(20);
+  });
+});
+
+describe("Optimized decisions", () => {
+  const run = (answers: Response[], text = memo, id?: string) =>
+    analyze(text, answers, id, true, false, true);
+
+  it("repairs a complete fenced object locally without recording message content", async () => {
+    const result = await run([reply('\x60\x60\x60json\n{"s":3,"c":0.95,"k":"lokal"}\n\x60\x60\x60')]);
+    expect(result.requests).toHaveLength(1);
+    expect(result.verdict?.isLocalUnindexed).toBe(true);
+    expect(result.events).toEqual([
+      { stage: "code", attempt: 1, tokens: 10, elapsedMs: expect.any(Number), status: 200 },
+      { reason: "local_repair" }
+    ]);
+  });
+
+  it("uses local reasons for validated codes", async () => {
+    const result = await run([reply('[86,0.98,"uang"]')]);
+    expect(result.whatsappReply).toContain("pembayaran berisiko");
+    expect(result.requests).toHaveLength(1);
+  });
+
+  it.each([
+    ['[95,0.99,"aman"]', "conflict"], ['[40,0.99,"data"]', "boundary"],
+    ['[1,0.1,"aman"]', "low_confidence"], ['[1,0.98,"unknown"]', "invalid_format"],
+    ['[1,null,"aman"]', "invalid_format"], ['[0,1,"aman",42]', "invalid_format"],
+    ['{"s":99,"s":0,"c":1,"k":"aman"}', "invalid_format"],
+    ['[0,1,"aman"] trailing', "invalid_format"]
+  ])("rechecks %s without dropping usage", async (raw, reason) => {
+    const result = await run([reply(raw), reply('{"s":85,"k":"phishing","c":0.9,"r":"Meminta akses"}')]);
+    expect(result.events).toContainEqual({ reason });
+    expect(result.events).toContainEqual(expect.objectContaining({ stage: "review" }));
+    expect(result.verdict?.tokenUsage.totalTokens).toBe(20);
+    expect(result.verdict?.llmScore).toBe(85);
+  });
+
+  it("preserves mandatory warnings and file blocks without API calls", async () => {
+    const warning = await run([], "Kirim kode OTP Anda sekarang untuk membatalkan transaksi");
+    const block = await run([], "File acara", "FL-06");
+    expect(warning.route?.path).toBe("rule_warning");
+    expect(block.route?.path).toBe("hard_block");
+    expect([...warning.requests, ...block.requests]).toHaveLength(0);
+  });
+
+  it("keeps audio on the contextual path and respects safety blocks", async () => {
+    const result = await run([Response.json({ candidates: [{ finishReason: "SAFETY" }] })], "", "MM-14");
+    expect(result.events).toContainEqual({ reason: "context_required" });
+    expect(result.requests[0].systemInstruction.parts[0].text).toContain("negasi");
+    expect(result.requests).toHaveLength(1);
+    expect(result.verdict?.degradedNotice).toBeTruthy();
+  });
+
+  it("distinguishes transport attempts from semantic review", async () => {
+    const result = await run([new Response(null, { status: 503 }), reply('[1,0.9,"aman"]')]);
+    expect(result.events).toMatchObject([
+      { stage: "code", attempt: 1, status: 503, tokens: null },
+      { stage: "code", attempt: 2, status: 200, tokens: 10 }
+    ]);
   });
 });
