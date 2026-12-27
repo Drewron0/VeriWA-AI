@@ -1,6 +1,4 @@
 import "dotenv/config";
-import { execFileSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -18,18 +16,6 @@ const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
 const methods = ["adaptive", "rules", "naive", "previous"] as const;
 
-// Only the adapter changed between the two frozen versions. Load the pinned
-// adapter beside its dependencies without modifying the working detector.
-async function loadReference(): Promise<typeof createLiveGeminiClient> {
-  const file = path.resolve("src/adapters/reference-" + process.pid + ".ts");
-  const source = execFileSync("git", ["show", "a894916:src/adapters/geminiClient.ts"]);
-  fs.writeFileSync(file, source, { flag: "wx" });
-  try {
-    return (await import(pathToFileURL(file).href)).createLiveGeminiClient;
-  } finally {
-    fs.unlinkSync(file);
-  }
-}
 type Method = typeof methods[number];
 const plan: { detector: string; model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
 
@@ -64,10 +50,10 @@ async function run() {
       waited += performance.now() - start;
     }
   };
-  deps.gemini = createLiveGeminiClient(options);
+  deps.gemini = createLiveGeminiClient({ ...options, compactDecision: suite === "efficiency" });
   const reference = suite === "efficiency" ? createRuntimeDependencies(config) : null;
   try {
-    if (reference) reference.deps.gemini = (await loadReference())(options);
+    if (reference) reference.deps.gemini = createLiveGeminiClient(options);
     for (const [i, sample] of samples.entries()) {
       const order: Method[] = methods.slice(0, reference ? 4 : 3);
       if (reference) order.push(...order.splice(0, i % order.length));
@@ -79,7 +65,7 @@ async function run() {
         if (method === "adaptive" || method === "previous") {
           const result = await runVeriwaOverSamples([sample], method === "previous" ? reference!.deps : deps, {
             suspiciousThreshold: low, dangerousThreshold: high,
-            status: "LOCKED_FROM_VALIDATION", version: plan.detector
+            status: "LOCKED_FROM_VALIDATION", version: method === "previous" ? "a894916" : plan.detector
           }, () => waited, new Map());
           prediction = result.preds[0]!;
         } else {

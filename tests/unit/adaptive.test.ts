@@ -14,11 +14,11 @@ const safe = '[2,"lokal",0.95,"Jadwal rapat warga."]';
 const full = '{"risk_score":75,"kategori":"phishing","confidence":0.9,"alasan":["Tautan tidak resmi"]}';
 const memo = "Rapat warga RT besok sore di balai warga.";
 
-async function analyze(text: string, responses: Response[], id?: string, disableSearch = false) {
+async function analyze(text: string, responses: Response[], id?: string, disableSearch = false, compactDecision = true) {
   const { deps, dispose } = createRuntimeDependencies(loadConfig({ NODE_ENV: "test" }));
   const fetchFn = vi.fn<typeof fetch>(async () => responses.shift() ?? new Response(null, { status: 401 }));
   deps.gemini = createLiveGeminiClient({ apiKey: "test", model: "test", timeoutMs: 500, fetchFn,
-    adaptive: true, allowSearchFallback: true, disableSearch });
+    adaptive: true, allowSearchFallback: true, disableSearch, compactDecision });
   const sample = buildAllSamples().find(s => id ? s.id === id : s.category === "normal_aman")!;
   const msg = sampleToIncomingMessage(sample);
   try {
@@ -64,6 +64,14 @@ describe("Adaptive routing", () => {
       expect(result.verdict?.tokenUsage.totalTokens).toBe(30);
     }
   );
+
+  it("keeps the deployed object prompt separate from the array experiment", async () => {
+    const baseline = JSON.stringify({ s: 2, k: "lokal", c: 0.95, r: "Rapat warga" });
+    const result = await analyze(memo, [reply(baseline)], undefined, true, false);
+    expect(result.requests).toHaveLength(1);
+    expect(result.requests[0].systemInstruction.parts[0].text).toContain("JSON {");
+    expect(result.verdict?.llmScore).toBe(2);
+  });
 
   it("combines reasoning and extraction without Search and counts both responses", async () => {
     const result = await analyze(memo, [reply(safe.replace("0.95", "0.2")), reply(full)], undefined, true);
