@@ -29,9 +29,9 @@ export interface SystemPrediction {
 
 export function buildMediaFromSample(sample: EvalSample): IncomingMedia | null {
   const { contentType, filename, mimeDeclared } = sample.inputPayload;
-  if (/^[HCE]-\d{2}$/.test(sample.id) && contentType !== "text") {
+  if (/^[HCEV]-\d{2}$/.test(sample.id) && contentType !== "text") {
     const ext = contentType === "image" ? "png" : contentType === "audio" ? "ogg" : "txt";
-    const bufferRef = fs.readFileSync(path.join(DATA_DIR, "eval", sample.id.startsWith("E-") ? "efficiency" : sample.id.startsWith("C-") ? "challenge" : "holdout", sample.id + "." + ext));
+    const bufferRef = fs.readFileSync(path.join(DATA_DIR, "eval", sample.id.startsWith("V-") ? "verification" : sample.id.startsWith("E-") ? "efficiency" : sample.id.startsWith("C-") ? "challenge" : "holdout", sample.id + "." + ext));
     return { bufferRef, byteLength: bufferRef.length, filename: filename!, mimeDeclared: mimeDeclared! };
   }
   if (sample.category === "multimodal") {

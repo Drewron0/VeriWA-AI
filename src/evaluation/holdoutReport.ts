@@ -8,7 +8,9 @@ import type { EvalSample } from "../types/contracts.js";
 import type { SystemPrediction } from "./baselines.js";
 
 const optimized = process.argv.includes("--optimized");
-const suite = optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const verified = process.argv.includes("--verified");
+if (verified && optimized) throw new Error("Select one evaluation mode");
+const suite = verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -60,6 +62,7 @@ const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adap
   iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite !== "holdout"
 });
 const result = {
+  ...(verified ? { detector: plan.detector, dataset: suite, evaluation: "unseen" } : {}),
   ...(optimized ? { detector: "13b5cac", dataset: "efficiency", evaluation: "regression" } : {}),
   ...(partial ? { partial: true, planned: allSamples.length, completed: test.length,
     pending: allSamples.slice(test.length).map(s => s.id) } : {}),

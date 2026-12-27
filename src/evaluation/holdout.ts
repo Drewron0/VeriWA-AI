@@ -12,7 +12,9 @@ import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
-const suite = optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const verified = process.argv.includes("--verified");
+if (verified && optimized) throw new Error("Select one evaluation mode");
+const suite = verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -55,8 +57,8 @@ async function run() {
   };
   const events: DecisionEvent[] = [];
   deps.gemini = createLiveGeminiClient({
-    ...options, optimized, compactDecision: suite === "efficiency" && !optimized,
-    onDecisionEvent(event) { if (optimized) events.push(event); }
+    ...options, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
+    onDecisionEvent(event) { if (optimized || verified) events.push(event); }
   });
   const reference = suite === "efficiency" && !optimized ? createRuntimeDependencies(config) : null;
   try {
@@ -84,12 +86,12 @@ async function run() {
             // A malformed answer is a coverage failure, never evidence of safety.
             if (method !== "naive" || !(error instanceof Error) ||
               (!(error instanceof SyntaxError) && error.message !== "Invalid score for " + sample.id)) throw error;
-            fs.appendFileSync(file, JSON.stringify({ id, method, sampleId: sample.id, invalid: true, ...(optimized ? { events } : {}) }) + "\n");
+            fs.appendFileSync(file, JSON.stringify({ id, method, sampleId: sample.id, invalid: true, ...(optimized || verified ? { events } : {}) }) + "\n");
             continue;
           }
           prediction.latencyMs = Math.max(0, prediction.latencyMs - (waited - start));
         }
-        fs.appendFileSync(file, JSON.stringify({ id, method, ...prediction, ...(optimized ? { events } : {}) }) + "\n");
+        fs.appendFileSync(file, JSON.stringify({ id, method, ...prediction, ...(optimized || verified ? { events } : {}) }) + "\n");
       }
       if ((i + 1) % 5 === 0) console.log("Completed", i + 1, "/", samples.length);
     }
