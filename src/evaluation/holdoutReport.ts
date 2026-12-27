@@ -7,12 +7,13 @@ import { classify, threeClassF1 } from "./calibrate.js";
 import type { EvalSample } from "../types/contracts.js";
 import type { SystemPrediction } from "./baselines.js";
 
-const dir = path.join(DATA_DIR, "eval", "holdout");
+const suite = process.argv.includes("--challenge") ? "challenge" : "holdout";
+const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const test: EvalSample[] = JSON.parse(read("samples.json"));
 const plan = JSON.parse(read("protocol.json"));
 const fromRun = process.argv.includes("--from-run");
-const input = read(fromRun ? "../live_report.holdout.jsonl" : "predictions.jsonl");
+const input = read(fromRun ? "../live_report." + suite + ".jsonl" : "predictions.jsonl");
 type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
 const rows: Row[] = input.trim().split("\n").map(line => JSON.parse(line));
 const byId = new Map(rows.map(p => [p.method + p.sampleId, p]));

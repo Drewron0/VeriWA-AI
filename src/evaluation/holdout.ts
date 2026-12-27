@@ -10,12 +10,13 @@ import { buildMediaFromSample, runBaselineARulesOnly, runBaselineBNaiveLlm, type
 import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
-const folder = path.join(DATA_DIR, "eval", "holdout");
+const suite = process.argv.includes("--challenge") ? "challenge" : "holdout";
+const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
 const methods = ["adaptive", "rules", "naive"] as const;
 type Method = typeof methods[number];
-const plan: { model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
+const plan: { detector: string; model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
 
 async function run() {
   const config = loadConfig({ ...process.env, NODE_ENV: "test" });
@@ -24,7 +25,7 @@ async function run() {
   const hash = createHash("sha256").update(read("protocol.json")).update(read("samples.json"));
   for (const sample of samples) hash.update(buildMediaFromSample(sample)?.bufferRef ?? "");
   const id = hash.digest("hex");
-  const file = path.join(DATA_DIR, "eval", "live_report.holdout.jsonl");
+  const file = path.join(DATA_DIR, "eval", "live_report." + suite + ".jsonl");
   const done = new Set<string>();
   if (process.argv.includes("--resume")) {
     for (const line of fs.readFileSync(file, "utf8").trim().split("\n")) {
@@ -57,7 +58,7 @@ async function run() {
         if (method === "adaptive") {
           const result = await runVeriwaOverSamples([sample], deps, {
             suspiciousThreshold: low, dangerousThreshold: high,
-            status: "LOCKED_FROM_VALIDATION", version: "63f5b16"
+            status: "LOCKED_FROM_VALIDATION", version: plan.detector
           }, () => waited, new Map());
           prediction = result.preds[0]!;
         } else {

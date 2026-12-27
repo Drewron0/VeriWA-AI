@@ -50,3 +50,21 @@ describe("Unseen challenge set", () => {
     expect(ci.recallDiff.ciHigh).toBe(1);
   });
 });
+
+it("keeps the second challenge independent of both earlier corpora", () => {
+  const fresh: EvalSample[] = load("challenge/samples.json");
+  const previous = [...test, ...old];
+  const used = new Set(previous.map(normalized));
+  const files = new Set(media(previous));
+  expect(fresh).toHaveLength(70);
+  expect(new Set(fresh.map(s => s.templateGroupId)).size).toBe(35);
+  expect(new Set(fresh.map(s => s.id)).size).toBe(70);
+  expect(fresh.filter(s => s.groundTruthBinary === "threat")).toHaveLength(30);
+  expect(new Set(media(fresh)).size).toBe(20);
+  expect(media(fresh).some(b => files.has(b))).toBe(false);
+  for (const sample of fresh) {
+    expect(previous.some(s => s.id === sample.id || s.templateGroupId === sample.templateGroupId)).toBe(false);
+    if (normalized(sample)) expect(used.has(normalized(sample))).toBe(false);
+    expect(sample.groundTruthLabel === "Tidak ditemukan indikasi").toBe(sample.groundTruthBinary === "non_threat");
+  }
+});
