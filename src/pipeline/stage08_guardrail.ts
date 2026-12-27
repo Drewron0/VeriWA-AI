@@ -197,7 +197,7 @@ export async function runStage08Guardrail(params: {
   const hasConcreteThreatFlag = ruleScore.technicalFlags.some((f) => f.hardBlock || f.weight >= 35);
   const isLocalUnindexed = Boolean(analysis?.is_local_unindexed) && !hasConcreteThreatFlag;
 
-  let status = mapStatus(finalScore, thresholds);
+  let status: VerdictStatus = route.path === "hard_block" ? "Berbahaya" : mapStatus(finalScore, thresholds);
   if (isLocalUnindexed && ruleScore.ruleFloor < thresholds.suspiciousThreshold) {
     status = "Tidak ditemukan indikasi";
   }
@@ -248,6 +248,7 @@ export async function runStage08Guardrail(params: {
   const labelMap: Record<string, string> = {
     safe_browsing: "Google Safe Browsing",
     shortlink_resolver: "pelacak shortlink",
+    google_search: "Google Search (klaim belum diverifikasi secara daring)",
     gemini_ai: "analisis AI"
   };
   const degradedNotice =

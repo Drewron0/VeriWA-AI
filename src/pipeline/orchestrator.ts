@@ -170,6 +170,8 @@ export async function runPipeline(
         draft.degraded ? `degraded=${draft.errorCode ?? "unknown"}` : `chunks=${draft.groundingChunks.length}, tokens=${draft.tokenUsage.totalTokens}`
       );
 
+      if (draft.searchUnavailable) ruleScore.degradedDependencies.push("google_search");
+
       // Stage 7: Strict responseSchema JSON extraction + zod validation
       const t7 = perf();
       const stage7 = await runStage07StructuredOutput({

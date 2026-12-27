@@ -152,6 +152,7 @@ export interface GeminiReasoningDraft {
   tokenUsage: TokenUsage;
   mockMode: boolean;
   safetyBlocked?: boolean;
+  searchUnavailable?: boolean;
   degraded?: boolean;
   errorCode?: string;
 }
@@ -271,7 +272,7 @@ export interface GeminiAdapter {
   readonly isMockMode: boolean;
   reasonWithGrounding(input: GeminiReasonInput): Promise<GeminiReasoningDraft>;
   extractStructuredJson(input: GeminiStructuredInput): Promise<{ rawText: string; tokenUsage: TokenUsage; mockMode: boolean; degraded?: boolean; errorCode?: string }>;
-  naiveAnalyze?(rawMessage: string, media?: IncomingMedia | null): Promise<{ rawText: string; tokenUsage: TokenUsage; mockMode: boolean; degraded?: boolean }>;
+  naiveAnalyze?(rawMessage: string, media?: IncomingMedia | null): Promise<{ rawText: string; tokenUsage: TokenUsage; mockMode: boolean; degraded?: boolean; errorCode?: string }>;
 }
 
 export interface GowaAdapter {

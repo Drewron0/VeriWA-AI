@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { AppConfig } from "./env.js";
-import { DEFAULT_THRESHOLDS, type ClassificationThresholds } from "./thresholds.js";
+import { DEFAULT_THRESHOLDS, LIMITS, type ClassificationThresholds } from "./thresholds.js";
 import { DATA_DIR } from "../data/catalogs.js";
 import { createLiveGeminiClient, createMockGeminiClient } from "../adapters/geminiClient.js";
 import { createGowaClient } from "../adapters/gowaClient.js";
@@ -19,19 +19,20 @@ function loadLockedThresholdsIfPresent(config: AppConfig): ClassificationThresho
   try {
     const raw = JSON.parse(fs.readFileSync(reportPath, "utf8")) as {
       acceptance?: { classification: boolean; hardBlock: boolean; ruleFloor: boolean; provenance: boolean };
+      noSearch?: boolean;
       appMode?: string;
       model?: string;
       lockedThresholds?: ClassificationThresholds;
     };
     if (
-      raw.appMode === config.appMode &&
+      !raw.noSearch && raw.appMode === config.appMode &&
       raw.model === config.geminiModel &&
       raw.acceptance?.classification && raw.acceptance.hardBlock &&
       raw.acceptance.ruleFloor && raw.acceptance.provenance &&
       raw.lockedThresholds?.status === "LOCKED_FROM_VALIDATION" &&
       raw.lockedThresholds.suspiciousThreshold > 0 &&
       raw.lockedThresholds.suspiciousThreshold < raw.lockedThresholds.dangerousThreshold &&
-      raw.lockedThresholds.dangerousThreshold <= 100 &&
+      raw.lockedThresholds.dangerousThreshold <= LIMITS.HARD_BLOCK_FLOOR &&
       typeof raw.lockedThresholds.suspiciousThreshold === "number" &&
       typeof raw.lockedThresholds.dangerousThreshold === "number"
     ) {
@@ -67,6 +68,7 @@ export function createRuntimeDependencies(config: AppConfig): {
   const gemini =
     config.appMode === "live" && config.geminiApiKey.length > 0
       ? createLiveGeminiClient({
+          allowSearchFallback: true,
           apiKey: config.geminiApiKey,
           model: config.geminiModel,
           timeoutMs: config.geminiTimeoutMs

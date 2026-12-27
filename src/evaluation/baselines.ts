@@ -91,10 +91,13 @@ export async function runBaselineBNaiveLlm(
   const media = buildMediaFromSample(sample);
   const t0 = performance.now();
   if (!deps.gemini.naiveAnalyze) throw new Error("Missing baseline B adapter");
-  const raw = [sample.inputPayload.text, sample.inputPayload.quotedText].filter(Boolean).join("\n");
-  const naiveRes = await deps.gemini.naiveAnalyze(raw, media);
+  // Document fixtures can masquerade as images. Gemini only accepts actual photo/audio uploads.
+  const document = sample.inputPayload.contentType === "file";
+  const raw = [sample.inputPayload.text, sample.inputPayload.quotedText,
+    document ? media?.filename : null, document ? media?.mimeDeclared : null].filter(Boolean).join("\n");
+  const naiveRes = await deps.gemini.naiveAnalyze(raw, document ? null : media);
   const latencyMs = Math.round((performance.now() - t0) * 100) / 100;
-  if (naiveRes.degraded) throw new Error("Baseline B API failed for " + sample.id);
+  if (naiveRes.degraded) throw new Error("Baseline B API failed for " + sample.id + " " + naiveRes.errorCode);
   const { score } = JSON.parse(naiveRes.rawText) as { score: number };
   if (!Number.isInteger(score) || score < 0 || score > 100) throw new Error("Invalid score for " + sample.id);
 
