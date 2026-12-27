@@ -11,6 +11,8 @@ export interface BootstrapInterval {
 }
 
 export interface PairedBootstrapComparison {
+  meanTokensDiff?: BootstrapInterval;
+  meanLatencyDiff?: BootstrapInterval;
   macroF1Diff: BootstrapInterval;
   recallDiff: BootstrapInterval;
   fprDiff: BootstrapInterval;
@@ -54,7 +56,7 @@ export function computePairedBootstrap(
   samples: readonly EvalSample[],
   veriwaPreds: readonly SystemPrediction[],
   baselinePreds: readonly SystemPrediction[],
-  options?: { iterations?: number; seed?: number; clusterByTemplate?: boolean }
+  options?: { iterations?: number; seed?: number; clusterByTemplate?: boolean; includeCost?: boolean }
 ): PairedBootstrapComparison {
   const iterations = options?.iterations ?? 10_000;
   const seed = options?.seed ?? 20261216;
@@ -67,11 +69,13 @@ export function computePairedBootstrap(
   });
   const groups = Array.from(indexGroups.values());
 
+  const tokenDiffs: number[] = [], latencyDiffs: number[] = [];
   const macroDiffs: number[] = [];
   const recallDiffs: number[] = [];
   const fprDiffs: number[] = [];
 
   for (let b = 0; b < iterations; b += 1) {
+    let tokens = 0, latency = 0;
     const resSamples: EvalSample[] = [];
     const resVeriwa: SystemPrediction[] = [];
     const resBase: SystemPrediction[] = [];
@@ -79,12 +83,20 @@ export function computePairedBootstrap(
     for (let i = 0; i < groups.length; i++) {
       const draw = groups[Math.floor(rng() * groups.length)]!;
       for (const idx of draw) {
+        if (options?.includeCost) {
+          tokens += veriwaPreds[idx]!.totalTokens - baselinePreds[idx]!.totalTokens;
+          latency += veriwaPreds[idx]!.latencyMs - baselinePreds[idx]!.latencyMs;
+        }
         resSamples.push(samples[idx]!);
         resVeriwa.push(veriwaPreds[idx]!);
         resBase.push(baselinePreds[idx]!);
       }
     }
 
+    if (options?.includeCost && resSamples.length > 0) {
+      tokenDiffs.push(tokens / resSamples.length);
+      latencyDiffs.push(latency / resSamples.length);
+    }
     const mv = computeBinaryMetrics(resSamples, resVeriwa);
     const mb = computeBinaryMetrics(resSamples, resBase);
     macroDiffs.push(mv.macroF1 - mb.macroF1);
@@ -93,6 +105,10 @@ export function computePairedBootstrap(
   }
 
   return {
+    ...(options?.includeCost ? {
+      meanTokensDiff: summarize(tokenDiffs, iterations, seed),
+      meanLatencyDiff: summarize(latencyDiffs, iterations, seed)
+    } : {}),
     macroF1Diff: summarize(macroDiffs, iterations, seed),
     recallDiff: summarize(recallDiffs, iterations, seed),
     fprDiff: summarize(fprDiffs, iterations, seed)

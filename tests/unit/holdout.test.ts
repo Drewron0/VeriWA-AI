@@ -41,11 +41,14 @@ describe("Unseen challenge set", () => {
   it("resamples both sides of a contrast together", () => {
     const pair = test.filter(s => s.templateGroupId === "fresh-rental");
     const predictions = (correct: boolean) => pair.map(s => ({
+      totalTokens: correct ? 10 : 15, latencyMs: correct ? 80 : 40,
       predictedBinary: correct ? s.groundTruthBinary : "non_threat"
     } as SystemPrediction));
     const ci = computePairedBootstrap(pair, predictions(true), predictions(false), {
-      clusterByTemplate: true, iterations: 100
+      clusterByTemplate: true, iterations: 100, includeCost: true
     });
+    expect(ci.meanTokensDiff).toMatchObject({ ciLow: -5, ciHigh: -5 });
+    expect(ci.meanLatencyDiff).toMatchObject({ ciLow: 40, ciHigh: 40 });
     expect(ci.recallDiff.ciLow).toBe(1);
     expect(ci.recallDiff.ciHigh).toBe(1);
   });

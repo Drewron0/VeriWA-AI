@@ -49,7 +49,7 @@ function report(name: string, predictions: Row[], population = test) {
 const common = test.filter((_, i) => !adaptive[i]!.invalid && !rules[i]!.invalid && !naive[i]!.invalid);
 const matched = (preds: Row[]) => preds.filter((_,i) => common.includes(test[i]!));
 const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adaptive), matched(baseline), {
-  iterations: 10000, seed: 42617, clusterByTemplate: true
+  iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite === "challenge"
 });
 const result = {
   adaptive: report("adaptive", adaptive), rules: report("rules", rules), naive: report("naive", naive),
