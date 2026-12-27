@@ -36,7 +36,8 @@ export function routeMessage(
   msg: NormalizedIncomingMessage,
   normalized: NormalizationResult,
   urlResult: UrlAndRegexResult | null,
-  ruleScore: RuleScoreResult
+  ruleScore: RuleScoreResult,
+  warningThreshold?: number
 ): RouteDecision {
   // Priority 1: Deterministic critical threat bypasses LLM (0 tokens spent).
   if (ruleScore.hasHardBlockTrigger) {
@@ -62,6 +63,11 @@ export function routeMessage(
     return { path: "need_context", reasonCode: meaningfulLen === 0 ? "EMPTY_OR_PUNCTUATION" : "TOO_SHORT_OR_VAGUE" };
   }
 
-  // Priority 3: Route everything else (links, borderline claims, multimodal, local memos) to Gemini.
+  // Only bypass a paid decision when a concrete signal already mandates a warning.
+  // Never infer safety from a lack of flags.
+  if (warningThreshold !== undefined && ruleScore.ruleFloor >= warningThreshold &&
+      ruleScore.technicalFlags.some(f => f.weight >= 35)) {
+    return { path: "rule_warning", reasonCode: "DETERMINISTIC_WARNING" };
+  }
   return { path: "ai_analysis", reasonCode: "FULL_CONTEXT_ANALYSIS" };
 }

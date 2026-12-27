@@ -145,7 +145,8 @@ export async function runPipeline(
 
     // Stage 5: 3-path routing
     const t5 = perf();
-    const route = routeMessage(msg, normalized, urlResult, ruleScore);
+    const route = routeMessage(msg, normalized, urlResult, ruleScore,
+      deps.gemini.adaptive ? DEFAULT_THRESHOLDS.suspiciousThreshold : undefined);
     mark("stage05_routing", "3-Path Router", route.path === "hard_block" ? "blocked" : "executed", perf() - t5, `${route.path} (${route.reasonCode})`);
 
     let analysis = null;
@@ -164,7 +165,7 @@ export async function runPipeline(
       });
       mark(
         "stage06_geminiReason",
-        "Gemini Grounding",
+        draft.directJson ? "Gemini direct" : "Gemini Grounding",
         draft.degraded ? "degraded" : "executed",
         perf() - t6,
         draft.degraded ? `degraded=${draft.errorCode ?? "unknown"}` : `chunks=${draft.groundingChunks.length}, tokens=${draft.tokenUsage.totalTokens}`
@@ -186,13 +187,13 @@ export async function runPipeline(
       geminiErrorCode = stage7.errorCode;
       mark(
         "stage07_structuredOutput",
-        "Structured JSON",
+        draft.directJson ? "Local JSON validation" : "Structured JSON",
         stage7.degraded ? "degraded" : "executed",
         perf() - t7,
         stage7.degraded ? `degraded=${stage7.errorCode ?? "unknown"}` : `kategori=${analysis?.kategori}, llmScore=${analysis?.risk_score}`
       );
     } else {
-      const reason = route.path === "hard_block" ? "bypassed_hard_block_0_tokens" : "bypassed_need_context_0_tokens";
+      const reason = "bypassed_" + route.path + "_0_tokens";
       mark("stage06_geminiReason", "Gemini Grounding", "bypassed", 0, reason);
       mark("stage07_structuredOutput", "Structured JSON", "bypassed", 0, reason);
     }

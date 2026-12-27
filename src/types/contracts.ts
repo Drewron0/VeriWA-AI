@@ -113,7 +113,7 @@ export interface RuleScoreResult {
   degradedDependencies: string[];
 }
 
-export type RoutePath = "hard_block" | "need_context" | "ai_analysis";
+export type RoutePath = "rule_warning" | "hard_block" | "need_context" | "ai_analysis";
 
 export interface RouteDecision {
   path: RoutePath;
@@ -153,6 +153,7 @@ export interface GeminiReasoningDraft {
   mockMode: boolean;
   safetyBlocked?: boolean;
   searchUnavailable?: boolean;
+  directJson?: boolean;
   degraded?: boolean;
   errorCode?: string;
 }
@@ -270,6 +271,7 @@ export interface GeminiStructuredInput {
 
 export interface GeminiAdapter {
   readonly isMockMode: boolean;
+  readonly adaptive?: boolean;
   reasonWithGrounding(input: GeminiReasonInput): Promise<GeminiReasoningDraft>;
   extractStructuredJson(input: GeminiStructuredInput): Promise<{ rawText: string; tokenUsage: TokenUsage; mockMode: boolean; degraded?: boolean; errorCode?: string }>;
   naiveAnalyze?(rawMessage: string, media?: IncomingMedia | null): Promise<{ rawText: string; tokenUsage: TokenUsage; mockMode: boolean; degraded?: boolean; errorCode?: string }>;

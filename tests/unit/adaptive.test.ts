@@ -1,0 +1,75 @@
+import { describe, expect, it, vi } from "vitest";
+import { createLiveGeminiClient } from "../../src/adapters/geminiClient.js";
+import { loadConfig } from "../../src/config/env.js";
+import { createRuntimeDependencies } from "../../src/config/runtimeDeps.js";
+import { runPipeline } from "../../src/pipeline/orchestrator.js";
+import { buildAllSamples } from "../../src/evaluation/datasetBuilder.js";
+import { sampleToIncomingMessage } from "../../src/evaluation/baselines.js";
+
+const reply = (text: string) => Response.json({
+  candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
+  usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 }
+});
+const safe = '{"s":2,"k":"lokal","c":0.95,"r":"Jadwal rapat warga."}';
+const full = '{"risk_score":75,"kategori":"phishing","confidence":0.9,"alasan":["Tautan tidak resmi"]}';
+const memo = "Rapat warga RT besok sore di balai warga.";
+
+async function analyze(text: string, responses: Response[], id?: string) {
+  const { deps, dispose } = createRuntimeDependencies(loadConfig({ NODE_ENV: "test" }));
+  const fetchFn = vi.fn<typeof fetch>(async () => responses.shift() ?? new Response(null, { status: 401 }));
+  deps.gemini = createLiveGeminiClient({ apiKey: "test", model: "test", timeoutMs: 500, fetchFn,
+    adaptive: true, allowSearchFallback: true });
+  const sample = buildAllSamples().find(s => id ? s.id === id : s.category === "normal_aman")!;
+  const msg = sampleToIncomingMessage(sample);
+  try {
+    const result = await runPipeline({ ...msg, rawText: text }, deps);
+    return { ...result, requests: fetchFn.mock.calls.map(([,init]) => JSON.parse(String(init?.body))) };
+  } finally { dispose(); }
+}
+
+describe("Adaptive routing", () => {
+  it("never pays for a hard block or a mandatory warning", async () => {
+    const file = await analyze("Dokumen rapat", [], "FL-06");
+    expect(file.route?.path).toBe("hard_block");
+    expect(file.requests).toHaveLength(0);
+    const warning = await analyze("Kirim kode OTP Anda sekarang untuk membatalkan transaksi", []);
+    expect(warning.route?.path).toBe("rule_warning");
+    expect(warning.requests).toHaveLength(0);
+    expect(warning.verdict?.status).not.toBe("Tidak ditemukan indikasi");
+  });
+
+  it("checks ordinary text, strips output URLs and validates locally", async () => {
+    const result = await analyze(memo, [reply(safe.replace("warga.", "warga https://example.org"))]);
+    expect(result.requests).toHaveLength(1);
+    expect(result.requests[0].tools).toBeUndefined();
+    expect(result.whatsappReply).not.toContain("example.org");
+    expect(result.verdict?.isLocalUnindexed).toBe(true);
+    expect(result.verdict?.tokenUsage.totalTokens).toBe(10);
+  });
+
+  it.each(["invalid", safe.replace("0.95", "0.2"), safe.replace('"s":2', '"s":45')])(
+    "escalates uncertain or malformed output and counts every call (%s)", async raw => {
+      const result = await analyze(memo, [reply(raw), reply("Periksa tautan"), reply(full)]);
+      expect(result.requests).toHaveLength(3);
+      expect(result.requests[1].tools).toBeDefined();
+      expect(result.verdict?.llmScore).toBe(75);
+      expect(result.verdict?.tokenUsage.totalTokens).toBe(30);
+    }
+  );
+
+  it("sends public claims to Search, with explicit fallback when quota is exhausted", async () => {
+    const result = await analyze("Berita nasional dari pemerintah", [
+      new Response(null, { status: 429 }), reply(safe)
+    ]);
+    expect(result.requests[0].tools).toBeDefined();
+    expect(result.requests[1].tools).toBeUndefined();
+    expect(result.verdict?.verifiedLinks).toHaveLength(0);
+    expect(result.whatsappReply).toContain("Google Search");
+  });
+
+  it("does not retry a blocked response through another model path", async () => {
+    const result = await analyze(memo, [Response.json({ candidates: [{ finishReason: "SAFETY" }] })]);
+    expect(result.requests).toHaveLength(1);
+    expect(result.verdict?.degradedNotice).toBeTruthy();
+  });
+});

@@ -19,18 +19,20 @@ function loadLockedThresholdsIfPresent(config: AppConfig): ClassificationThresho
   try {
     const raw = JSON.parse(fs.readFileSync(reportPath, "utf8")) as {
       acceptance?: { classification: boolean; hardBlock: boolean; ruleFloor: boolean; provenance: boolean };
+      adaptive?: boolean;
       noSearch?: boolean;
       appMode?: string;
       model?: string;
       lockedThresholds?: ClassificationThresholds;
     };
     if (
-      !raw.noSearch && raw.appMode === config.appMode &&
+      raw.adaptive && !raw.noSearch && raw.appMode === config.appMode &&
       raw.model === config.geminiModel &&
       raw.acceptance?.classification && raw.acceptance.hardBlock &&
       raw.acceptance.ruleFloor && raw.acceptance.provenance &&
       raw.lockedThresholds?.status === "LOCKED_FROM_VALIDATION" &&
       raw.lockedThresholds.suspiciousThreshold > 0 &&
+      raw.lockedThresholds.suspiciousThreshold <= DEFAULT_THRESHOLDS.suspiciousThreshold &&
       raw.lockedThresholds.suspiciousThreshold < raw.lockedThresholds.dangerousThreshold &&
       raw.lockedThresholds.dangerousThreshold <= LIMITS.HARD_BLOCK_FLOOR &&
       typeof raw.lockedThresholds.suspiciousThreshold === "number" &&
@@ -68,6 +70,7 @@ export function createRuntimeDependencies(config: AppConfig): {
   const gemini =
     config.appMode === "live" && config.geminiApiKey.length > 0
       ? createLiveGeminiClient({
+          adaptive: true,
           allowSearchFallback: true,
           apiKey: config.geminiApiKey,
           model: config.geminiModel,

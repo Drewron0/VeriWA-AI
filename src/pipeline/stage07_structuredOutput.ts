@@ -77,6 +77,16 @@ export async function runStage07StructuredOutput(params: {
     };
   }
 
+  if (draft.directJson) {
+    const validated = parseStructuredGeminiJson(draft.rawAnalysisText);
+    if (!validated) return { analysis: null, totalUsage: draft.tokenUsage, degraded: true, errorCode: "SCHEMA_VALIDATION_FAILED" };
+    return {
+      analysis: { ...validated, groundingChunks: [], tokenUsage: draft.tokenUsage, mockMode: draft.mockMode },
+      totalUsage: draft.tokenUsage,
+      degraded: false
+    };
+  }
+
   const stage7 = await gemini.extractStructuredJson({
     requestId,
     rawAnalysisText: draft.rawAnalysisText,
