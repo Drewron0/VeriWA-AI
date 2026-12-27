@@ -67,6 +67,18 @@ describe("Adaptive routing", () => {
     expect(result.whatsappReply).toContain("Google Search");
   });
 
+  it("stops immediately on daily quota limits and only exposes the retry delay", async () => {
+    const result = await analyze("Berita nasional dari pemerintah", [
+      Response.json({ error: { message: "private-info", details: [
+        { violations: [{ quotaId: "GenerateRequestsPerDayPerProjectPerModel-FreeTier" }] },
+        { retryDelay: "2807s" }
+      ] } }, { status: 429 })
+    ]);
+    expect(result.requests).toHaveLength(1);
+    expect(JSON.stringify(result.trace)).toContain("GEMINI_DAY_LIMIT_RETRY_IN_2807s");
+    expect(JSON.stringify(result)).not.toContain("private-info");
+  });
+
   it("does not retry a blocked response through another model path", async () => {
     const result = await analyze(memo, [Response.json({ candidates: [{ finishReason: "SAFETY" }] })]);
     expect(result.requests).toHaveLength(1);

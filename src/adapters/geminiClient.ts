@@ -160,6 +160,19 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
         if (res.ok) {
           return { ok: true, data: (await res.json()) as Record<string, unknown> };
         }
+        // Never echo provider messages (they may contain credentials). Surface only the retry delay.
+        if (res.status === 429 && typeof res.json === "function") {
+          const payload = await res.json().catch(() => null) as {
+            error?: { details?: Array<{ retryDelay?: string; violations?: Array<{ quotaId?: string }> }> }
+          } | null;
+          const details = payload?.error?.details ?? [];
+          const daily = details.some(d => d.violations?.some(v => /PerDay/i.test(v.quotaId ?? "")));
+          const delay = details.find(d => d.retryDelay)?.retryDelay;
+          if (daily || delay) {
+            const suffix = delay && /^\d+s$/.test(delay) ? "_RETRY_IN_" + delay : "";
+            return { ok: false, status: 429, errorCode: (daily ? "GEMINI_DAY_LIMIT" : "GEMINI_HTTP_429") + suffix };
+          }
+        }
         // Retry once only on transient 429 or 503; never retry 400/401/403.
         if (res.status === 429 && options.allowSearchFallback && body["tools"]) {
           return { ok: false, status: 429, errorCode: "GEMINI_HTTP_429" };
@@ -271,7 +284,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       }, input.signal);
 
       let result = await analyze(!options.disableSearch);
-      const searchUnavailable = !result.ok && result.status === 429 &&
+      const searchUnavailable = !result.ok && result.status === 429 && !result.errorCode.startsWith("GEMINI_DAY_LIMIT") &&
         !!options.allowSearchFallback && !options.disableSearch;
       if (searchUnavailable && options.adaptive && !quick) {
         const fallback = await classifyDirect(input, false);
