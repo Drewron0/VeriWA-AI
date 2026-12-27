@@ -10,15 +10,15 @@ const reply = (text: string) => Response.json({
   candidates: [{ finishReason: "STOP", content: { parts: [{ text }] } }],
   usageMetadata: { promptTokenCount: 8, candidatesTokenCount: 2, totalTokenCount: 10 }
 });
-const safe = '{"s":2,"k":"lokal","c":0.95,"r":"Jadwal rapat warga."}';
+const safe = '[2,"lokal",0.95,"Jadwal rapat warga."]';
 const full = '{"risk_score":75,"kategori":"phishing","confidence":0.9,"alasan":["Tautan tidak resmi"]}';
 const memo = "Rapat warga RT besok sore di balai warga.";
 
-async function analyze(text: string, responses: Response[], id?: string) {
+async function analyze(text: string, responses: Response[], id?: string, disableSearch = false) {
   const { deps, dispose } = createRuntimeDependencies(loadConfig({ NODE_ENV: "test" }));
   const fetchFn = vi.fn<typeof fetch>(async () => responses.shift() ?? new Response(null, { status: 401 }));
   deps.gemini = createLiveGeminiClient({ apiKey: "test", model: "test", timeoutMs: 500, fetchFn,
-    adaptive: true, allowSearchFallback: true });
+    adaptive: true, allowSearchFallback: true, disableSearch });
   const sample = buildAllSamples().find(s => id ? s.id === id : s.category === "normal_aman")!;
   const msg = sampleToIncomingMessage(sample);
   try {
@@ -55,7 +55,7 @@ describe("Adaptive routing", () => {
     expect(result.verdict?.tokenUsage.totalTokens).toBe(10);
   });
 
-  it.each(["invalid", safe.replace("0.95", "0.2"), safe.replace('"s":2', '"s":45')])(
+  it.each(["invalid", "[0]", '[1,"aman",2,"ok"]', safe.replace("0.95", "0.2"), safe.replace("[2,", "[45,")])(
     "escalates uncertain or malformed output and counts every call (%s)", async raw => {
       const result = await analyze(memo, [reply(raw), reply("Periksa tautan"), reply(full)]);
       expect(result.requests).toHaveLength(3);
@@ -64,6 +64,14 @@ describe("Adaptive routing", () => {
       expect(result.verdict?.tokenUsage.totalTokens).toBe(30);
     }
   );
+
+  it("combines reasoning and extraction without Search and counts both responses", async () => {
+    const result = await analyze(memo, [reply(safe.replace("0.95", "0.2")), reply(full)], undefined, true);
+    expect(result.requests).toHaveLength(2);
+    expect(result.requests[1].generationConfig.responseSchema).toBeDefined();
+    expect(result.verdict?.llmScore).toBe(75);
+    expect(result.verdict?.tokenUsage.totalTokens).toBe(20);
+  });
 
   it("sends public claims to Search, with explicit fallback when quota is exhausted", async () => {
     const result = await analyze("Berita nasional dari pemerintah", [
@@ -109,7 +117,7 @@ describe("Adaptive routing", () => {
   });
 
   it("checks a confident score that contradicts a protective instruction", async () => {
-    const conflicting = JSON.stringify({ s: 91, k: "scam", r: "Melarang pengungkapan data", c: 0.99 });
+    const conflicting = JSON.stringify([91, "scam", 0.99, "Melarang pengungkapan data"]);
     const result = await analyze("", [reply(conflicting), reply(safe)], "MM-14");
     expect(result.requests).toHaveLength(2);
     expect(result.verdict?.status).toBe("Tidak ditemukan indikasi");
