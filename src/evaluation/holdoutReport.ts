@@ -10,12 +10,18 @@ import type { SystemPrediction } from "./baselines.js";
 const suite = process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
-const test: EvalSample[] = JSON.parse(read("samples.json"));
+const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
 const plan = JSON.parse(read("protocol.json"));
 const fromRun = process.argv.includes("--from-run");
-const input = read(fromRun ? "../live_report." + suite + ".jsonl" : "predictions.jsonl");
+const partial = process.argv.includes("--partial");
+if (partial && suite !== "efficiency") throw new Error("Partial reports are limited to the efficiency trial");
+const suffix = partial ? ".partial" : "";
+const input = read(fromRun ? "../live_report." + suite + ".jsonl" : "predictions" + suffix + ".jsonl");
 type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
 const rows: Row[] = input.trim().split("\n").map(line => JSON.parse(line));
+// Only report a contiguous prefix of the frozen shuffle. Never select cases by outcome.
+const test = partial ? allSamples.slice(0, Math.floor(rows.length / 4)) : allSamples;
+if (partial && test.length >= allSamples.length) throw new Error("Use the complete report");
 const byId = new Map(rows.map(p => [p.method + p.sampleId, p]));
 if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * (suite === "efficiency" ? 4 : 3) || byId.size !== rows.length)
   throw new Error("Expected exactly one complete run");
@@ -33,7 +39,7 @@ const naive = aligned("naive");
 const previous = suite === "efficiency" ? aligned("previous") : null;
 const contrasts = [...new Set(test.map(s => s.templateGroupId))]
   .map(group => test.filter(s => s.templateGroupId === group))
-  .filter(pair => pair[0]!.groundTruthBinary !== pair[1]!.groundTruthBinary);
+  .filter(pair => pair.length === 2 && pair[0]!.groundTruthBinary !== pair[1]!.groundTruthBinary);
 
 function report(name: string, predictions: Row[], population = test) {
   const eligible = population.filter(s => !byId.get(name + s.id)!.invalid);
@@ -53,6 +59,8 @@ const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adap
   iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite !== "holdout"
 });
 const result = {
+  ...(partial ? { partial: true, planned: allSamples.length, completed: test.length,
+    pending: allSamples.slice(test.length).map(s => s.id) } : {}),
   ...(previous ? { previous: report("previous", previous), deltaVsPrevious: compare(previous),
     previousFailedBlocks: test.filter((s,i) => s.expectsHardBlock && !previous[i]!.hardBlocked).map(s => s.id)
   } : {}),
@@ -64,8 +72,8 @@ const result = {
   routes: Object.fromEntries([...new Set(adaptive.map(p => p.path))].map(k => [k, adaptive.filter(p => p.path === k).length])),
   deltaVsRules: compare(rules), deltaVsNaive: compare(naive)
 };
-if (fromRun) fs.writeFileSync(path.join(dir, "predictions.jsonl"), input);
-fs.writeFileSync(path.join(dir, "results.json"), JSON.stringify(result, null, 2) + "\n");
+if (fromRun) fs.writeFileSync(path.join(dir, "predictions" + suffix + ".jsonl"), input);
+fs.writeFileSync(path.join(dir, "results" + suffix + ".json"), JSON.stringify(result, null, 2) + "\n");
 console.table([result.adaptive, result.rules, result.naive, ...(result.previous ? [result.previous] : [])].map(r => ({
   system: r.systemName, ...r.metrics, tokens: r.avgTokens, ms: r.meanLatencyMs, pairs: r.contrastPairsCorrect
 })));
