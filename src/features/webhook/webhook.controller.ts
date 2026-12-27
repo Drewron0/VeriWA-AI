@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 
-// Single stateless webhook receiver for GOWA (signature check deferred for initial testing).
+// Single stateless webhook receiver for GOWA (protected by HMAC-SHA256 middleware).
 export function handleGowaWebhook(req: Request, res: Response): void {
   const body: unknown = req.body;
   if (typeof body !== "object" || body === null || Array.isArray(body)) {

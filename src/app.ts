@@ -7,9 +7,10 @@ export const app = express();
 
 // Middleware
 app.use(helmet());
-app.use(express.json({ limit: "1mb" }));
 
-
+// Gowa Webhook (mounted before global JSON parser to preserve raw body for HMAC verification)
 app.use("/webhook", webhookRouter);
+
+app.use(express.json({ limit: "1mb" }));
 
 app.use(errorHandler);

@@ -1,6 +1,17 @@
 import "dotenv/config";
 import { app } from "./app.js";
 
+const webhookSecret = process.env.GOWA_WEBHOOK_SECRET?.trim() ?? "";
+if (webhookSecret.length === 0) {
+  console.error(
+    JSON.stringify({
+      event: "startup_failed",
+      reason: "GOWA_WEBHOOK_SECRET is required in .env"
+    })
+  );
+  process.exit(1);
+}
+
 const parsedPort = Number(process.env.PORT ?? "3000");
 const port =
   Number.isInteger(parsedPort) && parsedPort >= 1 && parsedPort <= 65535
