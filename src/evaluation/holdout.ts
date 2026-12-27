@@ -1,0 +1,74 @@
+import "dotenv/config";
+import fs from "node:fs";
+import path from "node:path";
+import { createHash } from "node:crypto";
+import { DATA_DIR } from "../data/catalogs.js";
+import { loadConfig } from "../config/env.js";
+import { createRuntimeDependencies } from "../config/runtimeDeps.js";
+import { createLiveGeminiClient } from "../adapters/geminiClient.js";
+import { buildMediaFromSample, runBaselineARulesOnly, runBaselineBNaiveLlm, type SystemPrediction } from "./baselines.js";
+import { runVeriwaOverSamples } from "./runEval.js";
+import type { EvalSample } from "../types/contracts.js";
+
+const folder = path.join(DATA_DIR, "eval", "holdout");
+const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
+const samples: EvalSample[] = JSON.parse(read("samples.json"));
+const methods = ["adaptive", "rules", "naive"] as const;
+type Method = typeof methods[number];
+const plan: { model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
+
+async function run() {
+  const config = loadConfig({ ...process.env, NODE_ENV: "test" });
+  if (config.appMode !== "live" || config.geminiModel !== plan.model || !config.safeBrowsingApiKey)
+    throw new Error("Holdout requires live mode, the frozen Gemini model and both keys");
+  const hash = createHash("sha256").update(read("protocol.json")).update(read("samples.json"));
+  for (const sample of samples) hash.update(buildMediaFromSample(sample)?.bufferRef ?? "");
+  const id = hash.digest("hex");
+  const file = path.join(DATA_DIR, "eval", "live_report.holdout.jsonl");
+  const done = new Set<string>();
+  if (process.argv.includes("--resume")) {
+    for (const line of fs.readFileSync(file, "utf8").trim().split("\n")) {
+      const row = JSON.parse(line);
+      if (row.id !== id) throw new Error("Dataset or protocol changed");
+      done.add(row.method + row.sampleId);
+    }
+  } else fs.writeFileSync(file, "", { flag: "wx" });
+
+  const { deps, dispose } = createRuntimeDependencies(config);
+  let next = 0, waited = 0;
+  const interval = Number(process.env.EVAL_INTERVAL_MS ?? 4400);
+  if (!Number.isFinite(interval) || interval < 0) throw new Error("Invalid pacing");
+  deps.gemini = createLiveGeminiClient({
+    model: plan.model, apiKey: config.geminiApiKey, adaptive: true,
+    timeoutMs: config.geminiTimeoutMs, disableSearch: !plan.grounding,
+    beforeRequest: async () => {
+      const start = performance.now();
+      if (next > start) await new Promise(resolve => setTimeout(resolve, next - start));
+      next = performance.now() + interval;
+      waited += performance.now() - start;
+    }
+  });
+  try {
+    for (const [i, sample] of samples.entries()) {
+      for (const method of i % 2 ? [...methods].reverse() : methods) {
+        if (done.has(method + sample.id)) continue;
+        const [low, high] = plan.thresholds[method];
+        let prediction: SystemPrediction;
+        if (method === "adaptive") {
+          const result = await runVeriwaOverSamples([sample], deps, {
+            suspiciousThreshold: low, dangerousThreshold: high,
+            status: "LOCKED_FROM_VALIDATION", version: "63f5b16"
+          }, () => waited, new Map());
+          prediction = result.preds[0]!;
+        } else {
+          const start = waited;
+          prediction = await (method === "rules" ? runBaselineARulesOnly : runBaselineBNaiveLlm)(sample, deps, low);
+          prediction.latencyMs = Math.max(0, prediction.latencyMs - (waited - start));
+        }
+        fs.appendFileSync(file, JSON.stringify({ id, method, ...prediction }) + "\n");
+      }
+      if ((i + 1) % 5 === 0) console.log("Completed", i + 1, "/", samples.length);
+    }
+  } finally { dispose(); }
+}
+run().catch(e => { console.error(e.message); process.exitCode = 1; });

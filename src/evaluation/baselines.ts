@@ -28,6 +28,12 @@ export interface SystemPrediction {
 }
 
 export function buildMediaFromSample(sample: EvalSample): IncomingMedia | null {
+  const { contentType, filename, mimeDeclared } = sample.inputPayload;
+  if (/^H-\d{2}$/.test(sample.id) && contentType !== "text") {
+    const ext = contentType === "image" ? "png" : contentType === "audio" ? "ogg" : "txt";
+    const bufferRef = fs.readFileSync(path.join(DATA_DIR, "eval", "holdout", sample.id + "." + ext));
+    return { bufferRef, byteLength: bufferRef.length, filename: filename!, mimeDeclared: mimeDeclared! };
+  }
   if (sample.category === "multimodal") {
     if (!/^MM-\d{2}$/.test(sample.id)) throw new Error("Invalid media id");
     const audio = sample.inputPayload.contentType === "audio";

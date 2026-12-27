@@ -35,7 +35,7 @@ function assertDisjointTemplates(val: readonly EvalSample[], test: readonly Eval
   }
 }
 
-async function runVeriwaOverSamples(
+export async function runVeriwaOverSamples(
   samples: readonly EvalSample[],
   deps: ReturnType<typeof createRuntimeDependencies>["deps"],
   thresholds: ClassificationThresholds,
@@ -46,7 +46,7 @@ async function runVeriwaOverSamples(
   const relevanceRows: string[] = ["sample_id,category,link_title,grounding_uri,validation_status,manual_supports_claim(yes/no/na),reviewer_notes"];
 
   for (const sample of samples) {
-    if (!deps.gemini.isMockMode && preds.length % 5 === 0) console.log("Hybrid", preds.length, "/", samples.length);
+    if (samples.length > 1 && !deps.gemini.isMockMode && preds.length % 5 === 0) console.log("Hybrid", preds.length, "/", samples.length);
     const prior = previous.get("hybrid:" + sample.id);
     // Recompute the label from the stored raw score. Always recheck zero-token routes.
     if (prior && prior.totalTokens > 0) {
@@ -100,7 +100,7 @@ async function runVeriwaOverSamples(
       groundingValidLinks: validLinks
     });
 
-    if (process.argv.includes("--no-search") && !deps.gemini.isMockMode) fs.appendFileSync(path.join(DATA_DIR, "eval", "live_report.progress.jsonl"),
+    if (samples.length > 1 && process.argv.includes("--no-search") && !deps.gemini.isMockMode) fs.appendFileSync(path.join(DATA_DIR, "eval", "live_report.progress.jsonl"),
       JSON.stringify({ method: "hybrid", ...preds.at(-1) }) + "\n");
     for (const link of links) {
       const quote = (v: string) => '"' + v.replace(/^[=+@-]/, "'$&").replace(/"/g, '""').replace(/[\r\n]/g, " ") + '"';
