@@ -10,8 +10,8 @@ VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and ho
 4. **Stage 3b (`src/pipeline/stage03b_urlAndRegex.ts`):** Defanged URL extraction, shared-budget SSRF-hardened shortlink resolution (`src/utils/httpSafe.ts` with `ipaddr.js` blocking, obfuscated IP parsing, DNS pinning, `maxRedirects=0`), batched Google Safe Browsing v4 with circuit breaker, Damerau-Levenshtein typosquatting (skipping `<4`-char brand tokens), negation-aware OTP/social-engineering regex, and idempotent PII masking (`NIK`, phone, Luhn-checked card, bank account, email, OTP digits, query PII).
 5. **Stage 4 (`src/pipeline/stage04_ruleScoring.ts`):** Deduplicated auditable `technicalFlags[]` and clamped `ruleFloor (0..100)` with strict `hardBlock` invariant.
 6. **Stage 5** preserves hard blocks and context requests. In live mode, a risk floor of at least 40 with a concrete signal of weight 35 or more already mandates a warning. This route skips Gemini. A lack of flags never certifies a message as safe.
-7. **Stage 6** sends XML-escaped, PII-masked text and eligible media for a compact decision. Small PNGs up to 1024 pixels on both axes use medium visual resolution on this pass. Public claims trigger Search when enabled.
-8. **Stage 7** validates direct results locally with Zod. Malformed JSON, conflicting labels, confidence below 0.70 or scores in 35-55 trigger the original full pipeline with the original media and structured extraction. An identified public hoax also needs Search when enabled. These escalation thresholds are engineering heuristics, separate from the classification thresholds fitted on validation data. Safety blocks do not trigger another prompt.
+7. **Stage 6** sends XML-escaped, PII-masked text and eligible media for a compact decision. Images use medium resolution on the first pass. Audio prompts distinguish requested actions from spoken warnings. Quoted text is masked separately and passed once. Public claims trigger Search when enabled.
+8. **Stage 7** validates JSON locally. Scores within five points of 40, confidence below 0.70 and contradictions between the action, category and score trigger a review. Uncertain audio, images and quoted messages get a second focused reading with the original media. This step also runs for uncertain text when Search is disabled. Unresolved uncertainty, malformed answers or public claims requiring Search use the full pipeline. Thresholds are routing heuristics, separate from validation cutoffs. Safety blocks do not trigger another prompt.
 9. **Stage 8 (`src/pipeline/stage08_guardrail.ts`):** Enforces `finalScore = Math.max(ruleFloor, llmScore ?? 0)`, local/unindexed announcement protection, strict `groundingMetadata` URL provenance (official `https://vertexaisearch.cloud.google.com/grounding-api-redirect/...` or SSRF-verified destination only), prose URL stripping, outbound PII/tag leak sweep, and honest degradation notices.
 10. **Stage 9 (`src/pipeline/stage09_formatter.ts`):** WhatsApp-native reply formatting (single `*bold*`, `_italic_`, line-safe `<= 3500` char truncation).
 
@@ -49,7 +49,9 @@ Optional local GOWA container setup is documented in `docker-compose.yml`.
 
 ## Evaluation
 
-Start with the [70-message unseen challenge](docs/UnseenEvaluation.md) for generalization, abstentions and failure analysis. Recompute with `pnpm run report:holdout` without using API quota.
+See the [second unseen evaluation](docs/ChallengeEvaluation.md) for the latest accuracy, token costs and latency. Recompute with `pnpm run report:holdout --challenge`.
+
+See the [first 70-message unseen challenge](docs/UnseenEvaluation.md) for generalization, abstentions and failure analysis. Recompute with `pnpm run report:holdout` without using API quota.
 
 See the [adaptive routing results](docs/AdaptiveEvaluation.md) for the earlier live diagnostic, cost and latency breakdown. The [previous two-stage run](docs/LiveEvaluation.md) documents the original image regression.
 
