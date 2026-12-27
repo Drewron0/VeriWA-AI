@@ -38,7 +38,7 @@ Update `.env`:
 
 - `APP_MODE=live`
 - `GEMINI_API_KEY=<your key>`
-- `GEMINI_MODEL=gemini-2.5-flash`
+- `GEMINI_MODEL=gemini-3.1-flash-lite`
 - `GOOGLE_SAFE_BROWSING_API_KEY=<required for live evaluation>`
 - `GOWA_BASE_URL=http://127.0.0.1:3001`
 - `GOWA_WEBHOOK_SECRET=<random >=16 char hex>`

@@ -21,7 +21,7 @@ const envSchema = z.object({
   BOT_MENTION_KEYWORDS: z.string().default("@veriwa,veriwa"),
 
   GEMINI_API_KEY: z.string().default(""),
-  GEMINI_MODEL: z.string().min(1).default("gemini-2.5-flash"),
+  GEMINI_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(200).max(30000).default(8000),
 
   GOOGLE_SAFE_BROWSING_API_KEY: z.string().default(""),
