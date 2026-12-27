@@ -54,27 +54,35 @@ export function computePairedBootstrap(
   samples: readonly EvalSample[],
   veriwaPreds: readonly SystemPrediction[],
   baselinePreds: readonly SystemPrediction[],
-  options?: { iterations?: number; seed?: number }
+  options?: { iterations?: number; seed?: number; clusterByTemplate?: boolean }
 ): PairedBootstrapComparison {
   const iterations = options?.iterations ?? 10_000;
   const seed = options?.seed ?? 20261216;
-  const n = samples.length;
   const rng = mulberry32(seed);
+  const indexGroups = new Map<string, number[]>();
+  samples.forEach((s, i) => {
+    const key = options?.clusterByTemplate ? s.templateGroupId : String(i);
+    if (!indexGroups.has(key)) indexGroups.set(key, []);
+    indexGroups.get(key)!.push(i);
+  });
+  const groups = Array.from(indexGroups.values());
 
   const macroDiffs: number[] = [];
   const recallDiffs: number[] = [];
   const fprDiffs: number[] = [];
 
   for (let b = 0; b < iterations; b += 1) {
-    const resSamples: EvalSample[] = new Array(n);
-    const resVeriwa: SystemPrediction[] = new Array(n);
-    const resBase: SystemPrediction[] = new Array(n);
+    const resSamples: EvalSample[] = [];
+    const resVeriwa: SystemPrediction[] = [];
+    const resBase: SystemPrediction[] = [];
 
-    for (let i = 0; i < n; i += 1) {
-      const idx = Math.floor(rng() * n);
-      resSamples[i] = samples[idx]!;
-      resVeriwa[i] = veriwaPreds[idx]!;
-      resBase[i] = baselinePreds[idx]!;
+    for (let i = 0; i < groups.length; i++) {
+      const draw = groups[Math.floor(rng() * groups.length)]!;
+      for (const idx of draw) {
+        resSamples.push(samples[idx]!);
+        resVeriwa.push(veriwaPreds[idx]!);
+        resBase.push(baselinePreds[idx]!);
+      }
     }
 
     const mv = computeBinaryMetrics(resSamples, resVeriwa);

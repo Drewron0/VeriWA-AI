@@ -1,0 +1,66 @@
+import fs from "node:fs";
+import path from "node:path";
+import { DATA_DIR } from "../data/catalogs.js";
+import { buildSystemReport } from "./metrics.js";
+import { computePairedBootstrap } from "./bootstrap.js";
+import { classify, threeClassF1 } from "./calibrate.js";
+import type { EvalSample } from "../types/contracts.js";
+import type { SystemPrediction } from "./baselines.js";
+
+const dir = path.join(DATA_DIR, "eval", "holdout");
+const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
+const test: EvalSample[] = JSON.parse(read("samples.json"));
+const plan = JSON.parse(read("protocol.json"));
+const fromRun = process.argv.includes("--from-run");
+const input = read(fromRun ? "../live_report.holdout.jsonl" : "predictions.jsonl");
+type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
+const rows: Row[] = input.trim().split("\n").map(line => JSON.parse(line));
+const byId = new Map(rows.map(p => [p.method + p.sampleId, p]));
+if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * 3 || byId.size !== rows.length)
+  throw new Error("Expected exactly one complete run");
+
+function aligned(name: string) {
+  return test.map(s => {
+    const row = byId.get(name + s.id);
+    if (!row) throw new Error("Missing " + name + " " + s.id);
+    return row;
+  });
+}
+const adaptive = aligned("adaptive");
+const rules = aligned("rules");
+const naive = aligned("naive");
+const contrasts = [...new Set(test.map(s => s.templateGroupId))]
+  .map(group => test.filter(s => s.templateGroupId === group))
+  .filter(pair => pair[0]!.groundTruthBinary !== pair[1]!.groundTruthBinary);
+
+function report(name: string, predictions: Row[], population = test) {
+  const eligible = population.filter(s => !byId.get(name + s.id)!.invalid);
+  const valid = predictions.filter(row => eligible.some(s => s.id === row.sampleId));
+  const base = buildSystemReport(name, eligible, valid);
+  const [low, high] = plan.thresholds[name];
+  const labels = valid.map(p => p.status ?? classify(p, low, high));
+  const pairs = contrasts.filter(pair => pair.every(s => population.includes(s)));
+  const solved = pairs.filter(pair => pair.every(s => eligible.includes(s) && !base.failedIds.includes(s.id)));
+  return { ...base, missing: population.filter(s => !eligible.includes(s)).map(s => s.id),
+    threeClassF1: threeClassF1(eligible, labels), contrastPairsCorrect: solved.length,
+    contrastPairsTotal: pairs.length, severityErrors: eligible.filter((s,i) => s.groundTruthLabel !== labels[i]).map(s => s.id) };
+}
+const common = test.filter((_, i) => !adaptive[i]!.invalid && !rules[i]!.invalid && !naive[i]!.invalid);
+const matched = (preds: Row[]) => preds.filter((_,i) => common.includes(test[i]!));
+const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adaptive), matched(baseline), {
+  iterations: 10000, seed: 42617, clusterByTemplate: true
+});
+const result = {
+  adaptive: report("adaptive", adaptive), rules: report("rules", rules), naive: report("naive", naive),
+  matched: { n: common.length, adaptive: report("adaptive", adaptive, common),
+    rules: report("rules", rules, common), naive: report("naive", naive, common) },
+  hardBlocks: test.filter(s => s.expectsHardBlock).length,
+  failedBlocks: test.filter((s,i) => s.expectsHardBlock && !adaptive[i]!.hardBlocked).map(s => s.id),
+  routes: Object.fromEntries([...new Set(adaptive.map(p => p.path))].map(k => [k, adaptive.filter(p => p.path === k).length])),
+  deltaVsRules: compare(rules), deltaVsNaive: compare(naive)
+};
+if (fromRun) fs.writeFileSync(path.join(dir, "predictions.jsonl"), input);
+fs.writeFileSync(path.join(dir, "results.json"), JSON.stringify(result, null, 2) + "\n");
+console.table([result.adaptive, result.rules, result.naive].map(r => ({
+  system: r.systemName, ...r.metrics, tokens: r.avgTokens, ms: r.meanLatencyMs, pairs: r.contrastPairsCorrect
+})));

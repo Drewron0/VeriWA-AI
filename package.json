@@ -17,6 +17,7 @@
     "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
     "test": "vitest run",
     "test:watch": "vitest",
+    "report:holdout": "tsx src/evaluation/holdoutReport.ts",
     "eval:holdout": "tsx src/evaluation/holdout.ts",
     "eval": "tsx src/evaluation/runEval.ts"
   },

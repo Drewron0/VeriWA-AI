@@ -62,7 +62,15 @@ async function run() {
           prediction = result.preds[0]!;
         } else {
           const start = waited;
-          prediction = await (method === "rules" ? runBaselineARulesOnly : runBaselineBNaiveLlm)(sample, deps, low);
+          try {
+            prediction = await (method === "rules" ? runBaselineARulesOnly : runBaselineBNaiveLlm)(sample, deps, low);
+          } catch (error) {
+            // A malformed answer is a coverage failure, never evidence of safety.
+            if (method !== "naive" || !(error instanceof Error) ||
+              (!(error instanceof SyntaxError) && error.message !== "Invalid score for " + sample.id)) throw error;
+            fs.appendFileSync(file, JSON.stringify({ id, method, sampleId: sample.id, invalid: true }) + "\n");
+            continue;
+          }
           prediction.latencyMs = Math.max(0, prediction.latencyMs - (waited - start));
         }
         fs.appendFileSync(file, JSON.stringify({ id, method, ...prediction }) + "\n");
