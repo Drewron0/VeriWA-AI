@@ -54,9 +54,9 @@ describe("Unseen challenge set", () => {
   });
 });
 
-it("keeps the second challenge independent of both earlier corpora", () => {
-  const fresh: EvalSample[] = load("challenge/samples.json");
-  const previous = [...test, ...old];
+it.each(["challenge", "efficiency"])("keeps %s independent of earlier corpora", suite => {
+  const fresh: EvalSample[] = load(suite + "/samples.json");
+  const previous = [...test, ...old, ...(suite === "efficiency" ? load("challenge/samples.json") : [])];
   const used = new Set(previous.map(normalized));
   const files = new Set(media(previous));
   expect(fresh).toHaveLength(70);
