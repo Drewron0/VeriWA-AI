@@ -1,4 +1,6 @@
 import "dotenv/config";
+import { execFileSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
@@ -10,11 +12,24 @@ import { buildMediaFromSample, runBaselineARulesOnly, runBaselineBNaiveLlm, type
 import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
-const suite = process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
-const methods = ["adaptive", "rules", "naive"] as const;
+const methods = ["adaptive", "rules", "naive", "previous"] as const;
+
+// Only the adapter changed between the two frozen versions. Load the pinned
+// adapter beside its dependencies without modifying the working detector.
+async function loadReference(): Promise<typeof createLiveGeminiClient> {
+  const file = path.resolve("src/adapters/reference-" + process.pid + ".ts");
+  const source = execFileSync("git", ["show", "a894916:src/adapters/geminiClient.ts"]);
+  fs.writeFileSync(file, source, { flag: "wx" });
+  try {
+    return (await import(pathToFileURL(file).href)).createLiveGeminiClient;
+  } finally {
+    fs.unlinkSync(file);
+  }
+}
 type Method = typeof methods[number];
 const plan: { detector: string; model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
 
@@ -39,7 +54,7 @@ async function run() {
   let next = 0, waited = 0;
   const interval = Number(process.env.EVAL_INTERVAL_MS ?? 4400);
   if (!Number.isFinite(interval) || interval < 0) throw new Error("Invalid pacing");
-  deps.gemini = createLiveGeminiClient({
+  const options = {
     model: plan.model, apiKey: config.geminiApiKey, adaptive: true,
     timeoutMs: config.geminiTimeoutMs, disableSearch: !plan.grounding,
     beforeRequest: async () => {
@@ -48,15 +63,21 @@ async function run() {
       next = performance.now() + interval;
       waited += performance.now() - start;
     }
-  });
+  };
+  deps.gemini = createLiveGeminiClient(options);
+  const reference = suite === "efficiency" ? createRuntimeDependencies(config) : null;
   try {
+    if (reference) reference.deps.gemini = (await loadReference())(options);
     for (const [i, sample] of samples.entries()) {
-      for (const method of i % 2 ? [...methods].reverse() : methods) {
+      const order: Method[] = methods.slice(0, reference ? 4 : 3);
+      if (reference) order.push(...order.splice(0, i % order.length));
+      else if (i % 2) order.reverse();
+      for (const method of order) {
         if (done.has(method + sample.id)) continue;
         const [low, high] = plan.thresholds[method];
         let prediction: SystemPrediction;
-        if (method === "adaptive") {
-          const result = await runVeriwaOverSamples([sample], deps, {
+        if (method === "adaptive" || method === "previous") {
+          const result = await runVeriwaOverSamples([sample], method === "previous" ? reference!.deps : deps, {
             suspiciousThreshold: low, dangerousThreshold: high,
             status: "LOCKED_FROM_VALIDATION", version: plan.detector
           }, () => waited, new Map());
@@ -78,6 +99,6 @@ async function run() {
       }
       if ((i + 1) % 5 === 0) console.log("Completed", i + 1, "/", samples.length);
     }
-  } finally { dispose(); }
+  } finally { reference?.dispose(); dispose(); }
 }
 run().catch(e => { console.error(e.message); process.exitCode = 1; });

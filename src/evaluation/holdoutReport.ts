@@ -7,7 +7,7 @@ import { classify, threeClassF1 } from "./calibrate.js";
 import type { EvalSample } from "../types/contracts.js";
 import type { SystemPrediction } from "./baselines.js";
 
-const suite = process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const test: EvalSample[] = JSON.parse(read("samples.json"));
@@ -17,7 +17,7 @@ const input = read(fromRun ? "../live_report." + suite + ".jsonl" : "predictions
 type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
 const rows: Row[] = input.trim().split("\n").map(line => JSON.parse(line));
 const byId = new Map(rows.map(p => [p.method + p.sampleId, p]));
-if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * 3 || byId.size !== rows.length)
+if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * (suite === "efficiency" ? 4 : 3) || byId.size !== rows.length)
   throw new Error("Expected exactly one complete run");
 
 function aligned(name: string) {
@@ -30,6 +30,7 @@ function aligned(name: string) {
 const adaptive = aligned("adaptive");
 const rules = aligned("rules");
 const naive = aligned("naive");
+const previous = suite === "efficiency" ? aligned("previous") : null;
 const contrasts = [...new Set(test.map(s => s.templateGroupId))]
   .map(group => test.filter(s => s.templateGroupId === group))
   .filter(pair => pair[0]!.groundTruthBinary !== pair[1]!.groundTruthBinary);
@@ -46,14 +47,17 @@ function report(name: string, predictions: Row[], population = test) {
     threeClassF1: threeClassF1(eligible, labels), contrastPairsCorrect: solved.length,
     contrastPairsTotal: pairs.length, severityErrors: eligible.filter((s,i) => s.groundTruthLabel !== labels[i]).map(s => s.id) };
 }
-const common = test.filter((_, i) => !adaptive[i]!.invalid && !rules[i]!.invalid && !naive[i]!.invalid);
+const common = test.filter((_, i) => !adaptive[i]!.invalid && !rules[i]!.invalid && !naive[i]!.invalid && !previous?.[i]?.invalid);
 const matched = (preds: Row[]) => preds.filter((_,i) => common.includes(test[i]!));
 const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adaptive), matched(baseline), {
-  iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite === "challenge"
+  iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite !== "holdout"
 });
 const result = {
+  ...(previous ? { previous: report("previous", previous), deltaVsPrevious: compare(previous),
+    previousFailedBlocks: test.filter((s,i) => s.expectsHardBlock && !previous[i]!.hardBlocked).map(s => s.id)
+  } : {}),
   adaptive: report("adaptive", adaptive), rules: report("rules", rules), naive: report("naive", naive),
-  matched: { n: common.length, adaptive: report("adaptive", adaptive, common),
+  matched: { n: common.length, ...(previous ? { previous: report("previous", previous, common) } : {}), adaptive: report("adaptive", adaptive, common),
     rules: report("rules", rules, common), naive: report("naive", naive, common) },
   hardBlocks: test.filter(s => s.expectsHardBlock).length,
   failedBlocks: test.filter((s,i) => s.expectsHardBlock && !adaptive[i]!.hardBlocked).map(s => s.id),
@@ -62,6 +66,6 @@ const result = {
 };
 if (fromRun) fs.writeFileSync(path.join(dir, "predictions.jsonl"), input);
 fs.writeFileSync(path.join(dir, "results.json"), JSON.stringify(result, null, 2) + "\n");
-console.table([result.adaptive, result.rules, result.naive].map(r => ({
+console.table([result.adaptive, result.rules, result.naive, ...(result.previous ? [result.previous] : [])].map(r => ({
   system: r.systemName, ...r.metrics, tokens: r.avgTokens, ms: r.meanLatencyMs, pairs: r.contrastPairsCorrect
 })));
