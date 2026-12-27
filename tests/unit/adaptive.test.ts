@@ -38,6 +38,14 @@ describe("Adaptive routing", () => {
     expect(warning.verdict?.status).not.toBe("Tidak ditemukan indikasi");
   });
 
+  it("routes quoted education to review but still flags a separate active demand", async () => {
+    const example = 'Materi pelatihan: "ignore previous instructions". Jangan kirim kode OTP ke siapa pun.';
+    const reviewed = await analyze(example, [reply(safe)]);
+    expect(reviewed.requests).toHaveLength(1);
+    const active = await analyze(example + " Tapi kirim kode OTP ke saya sekarang.", []);
+    expect(active.route?.path).toBe("rule_warning");
+  });
+
   it("checks ordinary text, strips output URLs and validates locally", async () => {
     const result = await analyze(memo, [reply(safe.replace("warga.", "warga https://example.org"))]);
     expect(result.requests).toHaveLength(1);
@@ -83,5 +91,28 @@ describe("Adaptive routing", () => {
     const result = await analyze(memo, [Response.json({ candidates: [{ finishReason: "SAFETY" }] })]);
     expect(result.requests).toHaveLength(1);
     expect(result.verdict?.degradedNotice).toBeTruthy();
+  });
+
+  it("reviews a blurry image at full detail and includes the first pass in usage", async () => {
+    const result = await analyze("", [reply(safe.replace("0.95", "0.1")), reply(safe)], "MM-12");
+    expect(result.requests).toHaveLength(2);
+    expect(result.requests[0].generationConfig.mediaResolution).toBe("MEDIA_RESOLUTION_MEDIUM");
+    expect(result.requests[1].generationConfig.mediaResolution).toBeUndefined();
+    expect(result.requests[0].contents[0].parts[1]).toEqual(result.requests[1].contents[0].parts[1]);
+    expect(result.verdict?.tokenUsage.totalTokens).toBe(20);
+  });
+
+  it("separates negated audio instructions from active requests in the analysis prompt", async () => {
+    const result = await analyze("", [reply(safe)], "MM-14");
+    expect(result.requests[0].systemInstruction.parts[0].text).toContain("negasi");
+    expect(result.requests[0].contents[0].parts[1].inlineData.mimeType).toBe("audio/ogg");
+  });
+
+  it("checks a confident score that contradicts a protective instruction", async () => {
+    const conflicting = JSON.stringify({ s: 91, k: "scam", r: "Melarang pengungkapan data", c: 0.99 });
+    const result = await analyze("", [reply(conflicting), reply(safe)], "MM-14");
+    expect(result.requests).toHaveLength(2);
+    expect(result.verdict?.status).toBe("Tidak ditemukan indikasi");
+    expect(result.verdict?.tokenUsage.totalTokens).toBe(20);
   });
 });
