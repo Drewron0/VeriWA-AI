@@ -153,3 +153,10 @@ describe("Suite D - File Inspection, Magic Bytes, OOXML vs APK, Polyglots & Zip 
     expect(res?.flags.some((f) => f.code === "FILE_EXECUTABLE_ARCHIVE" && f.hardBlock)).toBe(true);
   });
 });
+
+it("checks the last extension independently of preceding version suffixes", async () => {
+  for (const filename of ["notes.rev.17.EXE", "handout.final.apk", "info.2025.12.exe"]) {
+    const file = await inspectFile({ filename, bufferRef: Buffer.from("inert") }, 4096);
+    expect(file?.flags.some(f => f.code === "FILE_DANGEROUS_EXTENSION" && f.hardBlock)).toBe(true);
+  }
+});

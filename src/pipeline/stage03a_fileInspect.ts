@@ -234,7 +234,8 @@ export async function inspectFile(
     if (finalExt && ((DANGEROUS_EXTENSIONS.has(finalExt) && DECEPTIVE_DOC_EXTENSIONS.has(prevExt)) || (DANGEROUS_EXTENSIONS.has(prevExt) && DECEPTIVE_DOC_EXTENSIONS.has(finalExt)))) {
       flags.push(buildFlag("FILE_DOUBLE_EXTENSION", `Ekstensi ganda terdeteksi: .${prevExt}.${finalExt}`));
     }
-  } else if (finalExt && DANGEROUS_EXTENSIONS.has(finalExt)) {
+  }
+  if (finalExt && DANGEROUS_EXTENSIONS.has(finalExt)) {
     flags.push(buildFlag("FILE_DANGEROUS_EXTENSION", `Ekstensi berbahaya terdeteksi: .${finalExt}`));
   }
 
