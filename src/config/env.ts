@@ -20,6 +20,7 @@ const envSchema = z.object({
   IGNORE_GROUP_UNLESS_MENTIONED: booleanString.default(true),
   BOT_MENTION_KEYWORDS: z.string().default("@veriwa,veriwa"),
 
+  VERIFIED_ROUTING: booleanString.default(false),
   OPTIMIZED_ROUTING: booleanString.default(false),
   GEMINI_API_KEY: z.string().default(""),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
@@ -55,6 +56,7 @@ export interface AppConfig {
   readonly gowaDeviceId: string;
   readonly ignoreGroupUnlessMentioned: boolean;
   readonly botMentionKeywords: readonly string[];
+  readonly verifiedRouting: boolean;
   readonly optimizedRouting: boolean;
   readonly geminiApiKey: string;
   readonly geminiModel: string;
@@ -108,6 +110,7 @@ export function loadConfig(rawEnv: Record<string, string | undefined> = process.
     gowaDeviceId: data.GOWA_DEVICE_ID,
     ignoreGroupUnlessMentioned: data.IGNORE_GROUP_UNLESS_MENTIONED,
     botMentionKeywords: Object.freeze(keywords.length > 0 ? keywords : ["@veriwa", "veriwa"]),
+    verifiedRouting: data.VERIFIED_ROUTING,
     optimizedRouting: data.OPTIMIZED_ROUTING,
     geminiApiKey: data.GEMINI_API_KEY.trim(),
     geminiModel: data.GEMINI_MODEL.trim(),

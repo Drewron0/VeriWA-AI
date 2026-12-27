@@ -15,16 +15,16 @@ const safe = '[2,"lokal",0.95,"Jadwal rapat warga."]';
 const full = '{"risk_score":75,"kategori":"phishing","confidence":0.9,"alasan":["Tautan tidak resmi"]}';
 const memo = "Rapat warga RT besok sore di balai warga.";
 
-async function analyze(text: string, responses: Response[], id?: string, disableSearch = false, compactDecision = true, optimized = false) {
+async function analyze(text: string, responses: Response[], id?: string, disableSearch = false, compactDecision = true, optimized = false, verifiedRouting = false, quotedText: string | null = null) {
   const events: DecisionEvent[] = [];
   const { deps, dispose } = createRuntimeDependencies(loadConfig({ NODE_ENV: "test" }));
   const fetchFn = vi.fn<typeof fetch>(async () => responses.shift() ?? new Response(null, { status: 401 }));
   deps.gemini = createLiveGeminiClient({ apiKey: "test", model: "test", timeoutMs: 500, fetchFn,
-    adaptive: true, allowSearchFallback: true, disableSearch, compactDecision, optimized, onDecisionEvent: e => events.push(e) });
+    adaptive: true, allowSearchFallback: true, disableSearch, compactDecision, optimized, verifiedRouting, onDecisionEvent: e => events.push(e) });
   const sample = buildAllSamples().find(s => id ? s.id === id : s.category === "normal_aman")!;
   const msg = sampleToIncomingMessage(sample);
   try {
-    const result = await runPipeline({ ...msg, rawText: text }, deps);
+    const result = await runPipeline({ ...msg, rawText: text, quotedText: quotedText ?? msg.quotedText }, deps);
     return { ...result, events, requests: fetchFn.mock.calls.map(([,init]) => JSON.parse(String(init?.body))) };
   } finally { dispose(); }
 }
@@ -191,5 +191,43 @@ describe("Optimized decisions", () => {
       { stage: "code", attempt: 1, status: 503, tokens: null },
       { stage: "code", attempt: 2, status: 200, tokens: 10 }
     ]);
+  });
+});
+
+describe("Constrained risk decisions", () => {
+  const run = (outputs: string[][], id?: string, text = memo, quote: string | null = null) =>
+    analyze(text, outputs.map(fields => reply(JSON.stringify(fields))), id, true, false, true, true, quote);
+
+  it("constrains plain responses and rejects numeric junk", async () => {
+    const result = await run([["0x0", "9", "aman"], ["85", "9", "data"]]);
+    expect(result.requests[0].generationConfig.responseSchema).toMatchObject({ minItems: 3, maxItems: 3 });
+    expect(result.events).toContainEqual({ reason: "invalid_format" });
+    expect(result.verdict?.llmScore).toBe(85);
+  });
+
+  it("separates a refusal from an active request in a reply", async () => {
+    const quoted = "Saya minta uang sekarang";
+    const refusal = await run([["tolak", "0", "9", "aman"]], undefined, "Saya menolak.", quoted);
+    expect(refusal.requests).toHaveLength(1);
+    expect(refusal.requests[0].generationConfig.responseSchema.minItems).toBe(4);
+    const demand = await run([["tolak", "0", "9", "aman"], ["dukung", "90", "9", "uang"]],
+      undefined, "Tolak itu. Kirim uang ke saya sekarang.", quoted);
+    expect(demand.events).toContainEqual({ reason: "conflict" });
+    expect(demand.verdict?.llmScore).toBe(90);
+  });
+
+  it("rechecks contradictory audio without logging the excerpt", async () => {
+    const evidence = ["Kirim dana ke dompet pribadi", "bayar", "pribadi"];
+    const result = await run([[...evidence, "10", "9", "aman"], [...evidence, "85", "9", "uang"]], "MM-14");
+    expect(result.requests).toHaveLength(2);
+    expect(result.requests[0].generationConfig.responseSchema.minItems).toBe(6);
+    expect(result.verdict?.llmScore).toBe(85);
+    expect(JSON.stringify([result.verdict, result.events])).not.toContain(evidence[0]);
+  });
+
+  it("accepts spoken warnings without an extra call", async () => {
+    const result = await run([["Jangan berikan PIN", "larang", "nihil", "5", "10", "edukasi"]], "MM-14");
+    expect(result.requests).toHaveLength(1);
+    expect(result.verdict?.llmScore).toBe(5);
   });
 });

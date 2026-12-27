@@ -1,4 +1,4 @@
-import { codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
+import { decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
 import { parseStructuredGeminiJson } from "../pipeline/stage07_structuredOutput.js";
 import { getCatalogs } from "../data/catalogs.js";
 import { LIMITS } from "../config/thresholds.js";
@@ -131,6 +131,7 @@ export interface LiveGeminiClientOptions {
   adaptive?: boolean;
   compactDecision?: boolean;
   optimized?: boolean;
+  verifiedRouting?: boolean;
   onDecisionEvent?: (event: DecisionEvent) => void;
   disableSearch?: boolean;
   allowSearchFallback?: boolean;
@@ -217,8 +218,11 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const image = input.contentType === "image";
     const audio = input.contentType === "audio";
     let prompt: string;
-    const minimal = options.optimized && !review && !needsContext(input);
-    if (minimal) {
+    const format = options.verifiedRouting ? decisionFormat(input, review) : null;
+    const minimal = (options.optimized || format) && !review && !needsContext(input);
+    if (format) {
+      prompt = format.prompt;
+    } else if (minimal) {
       prompt = codePrompt;
     } else if (options.compactDecision) {
       const clarify = audio ? " Cek negasi lisan dan penerima dana."
@@ -237,6 +241,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       systemInstruction: { parts: [{ text: prompt }] },
       contents: [{ role: "user", parts }],
       generationConfig: { temperature: 0, responseMimeType: "application/json",
+        ...(format ? { responseSchema: format.schema } : {}),
         ...(image && !review ? { mediaResolution: "MEDIA_RESOLUTION_MEDIUM" } : {}) }
     }, input.signal);
     const empty = { rawAnalysisText: "", mockMode: false, groundingChunks: [],
@@ -259,11 +264,18 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     }
     const invalid = async (): Promise<GeminiReasoningDraft> => {
       options.onDecisionEvent?.({ reason: "invalid_format" });
-      if (minimal) return recheck();
+      if (minimal || (format && !review)) return recheck();
       return { ...empty, tokenUsage };
     };
     let tuple: unknown;
-    if (minimal) {
+    let evidenceConflict = false;
+    if (format) {
+      if (first?.finishReason !== "STOP") return invalid();
+      const decoded = readDecision(raw, input);
+      if (!decoded) return invalid();
+      tuple = decoded.tuple;
+      evidenceConflict = decoded.conflict;
+    } else if (minimal) {
       const decoded = decodeDecision(raw);
       if (!decoded) return invalid();
       if (decoded.repaired) options.onDecisionEvent?.({ reason: "local_repair" });
@@ -291,14 +303,14 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const evidence = parsed.alasan[0]!;
     const protective = /\b(?:melarang|mengingatkan|larangan|menolak|tidak (?:boleh|meminta|membagikan)|jangan (?:kirim|bagikan|berikan|sebutkan))\b/i.test(evidence);
     const demandsSecret = /\b(?:meminta|minta|kirim|bagikan|sebutkan)\w*\b.{0,28}\b(?:otp|pin|sandi|password|kode akses)\b/i.test(evidence);
-    const conflict = benign !== (parsed.risk_score < 40) ||
+    const conflict = evidenceConflict || benign !== (parsed.risk_score < 40) ||
       (!benign && protective) || (benign && !protective && demandsSecret);
     const uncertain = parsed.confidence < 0.7 || Math.abs(parsed.risk_score - 40) <= 5;
     if (conflict || uncertain) {
       options.onDecisionEvent?.({ reason: conflict ? "conflict" : parsed.confidence < 0.7 ? "low_confidence" : "boundary" });
       // Recheck ambiguous media at native detail. A second uncertain answer
       // still goes to the original reasoning path, never straight to "safe".
-      if (!review && (minimal || image || audio || quotedMaskedText ||
+      if (!review && (format || minimal || image || audio || quotedMaskedText ||
           (!options.compactDecision && !options.optimized && !searchEnabled))) return recheck();
       return { ...empty, tokenUsage };
     }
@@ -344,7 +356,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
 
       // Without grounding there are no search links to reconcile. Request the
       // final schema with the original evidence instead of re-sending prose.
-      const structured = (!!options.optimized || !!options.compactDecision) && !!options.adaptive && !!options.disableSearch;
+      const structured = (!!options.verifiedRouting || !!options.optimized || !!options.compactDecision) && !!options.adaptive && !!options.disableSearch;
       const analyze = (search: boolean) => callGenerateContent("analysis", {
         systemInstruction: { parts: [{ text: STAGE6_SYSTEM_INSTRUCTION + "\n" + (search
           ? "Gunakan Google Search bila perlu untuk memverifikasi klaim berita/hoaks publik."
