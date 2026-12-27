@@ -1,4 +1,19 @@
-# Uji efisiensi Veriwa | Hasil sementara 52/70
+# Uji efisiensi Veriwa | 70/70 pesan
+
+**Eksperimen ringkas belum mengungguli versi default.** Setelah kuota tersedia kembali, 18 pesan terakhir melengkapi [280 prediksi](../data/eval/efficiency/predictions.jsonl). Seluruh 208 baris awal identik dengan checkpoint sebelumnya. Tiap metode menghasilkan 70 keputusan valid. Hasil di bawah mencakup dua sesi, sehingga perbedaan latensi dapat dipengaruhi jaringan.
+
+| Metode | Akurasi | Recall | Alarm palsu / 40 | Token/pesan | Rata-rata / median / p95 (ms) |
+|---|---:|---:|---:|---:|---:|
+| Aturan | 70,00% | 33,33% | 1 | 0 | 3 / <1 / 2 |
+| Naive Gemini | 91,43% | 100% | 6 | 176,44 | 1496 / 779 / 4541 |
+| Veriwa default | 91,43% | 96,67% | 5 | 208,70 | 2854 / 821 / 23881 |
+| Eksperimen ringkas | 90,00% | 96,67% | 6 | 256,91 | 2333 / 830 / 13513 |
+
+Kedua versi Veriwa melewatkan E-40. Eksperimen ringkas menambah satu alarm palsu pada E-47, latihan penerjemahan. Rata-rata biaya gambar pada eksperimen naik dari 645 token pada tiga gambar awal menjadi 912 pada keenam gambar. Dibandingkan naive Gemini, selisih rata-rata token seluruh pesan mencapai +80,47 dengan interval bootstrap 95% [+16,17 hingga +138,79]. Lihat [hasil lengkap](../data/eval/efficiency/results.json) atau hitung ulang dengan `pnpm run report:holdout --efficiency`.
+
+## Arsip analisis sementara 52/70
+
+Bagian berikut merekam keadaan saat kuota pertama kali habis. Gunakan tabel di atas untuk membandingkan seluruh dataset.
 
 **Pertahankan versi default.** Eksperimen menghemat waktu rata-rata 20,4% dibanding versi sebelumnya, tetapi memakai 19% lebih banyak token dan menambah satu alarm palsu. Dibanding naive Gemini, eksperimen memakai 49,7% lebih banyak token dan membutuhkan waktu rata-rata 63,3% lebih lama. Kuota harian Gemini habis sebelum E-07. Sebanyak 18 pesan belum diuji.
 
