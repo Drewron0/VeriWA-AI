@@ -15,9 +15,9 @@ const DANGEROUS_SCHEME_RE = /\b(?:javascript|data|file|ftp|gopher|intent):[^\s<>
 const STANDARD_URL_RE = /\b(?:https?|hxxps?):\/\/[^\s<>"']{1,300}/gi;
 const SCHEMELESS_DOMAIN_RE = /\b(?:[a-z0-9-]{1,63}\.)+(?:co\.id|go\.id|ac\.id|or\.id|sch\.id|net\.id|web\.id|com|id|net|org|xyz|top|click|tk|ml|ga|cf|gq|zip|mov|icu|vip|shop|buzz|loan|ly|gd|cc)(?:\/[^\s<>"']{0,200})?/gi;
 
-const OTP_CORE_RE = /\b(?:kode\s+otp|otp\s*(?:\d\s*digit)?|pin\s+atm|pin\s+m-?banking|pin\s+akun|cvv|cvc|kode\s+verifikasi|password|kata\s+sandi|seed\s+phrase)\b/i;
-const OTP_NEGATION_RE = /\b(?:jangan(?:\s+pernah)?|tidak\s+pernah|dilarang|hindari|stop|waspada)\b/i;
-const OTP_SOLICIT_VERB_RE = /\b(?:kirim|kirimkan|bagikan|berikan|masukkan|sebutkan|balas|isi|verifikasi|tf|transfer|konfirmasi)\b/i;
+const OTP_CORE_RE = /\b(?:kode\s+otp|otp\s*(?:\d\s*digit)?|pin\s+atm|pin\s+m-?banking|pin\s+akun|cvv|cvc|kode\s+verifikasi|password|kata\s+sandi|seed\s+phrase|(?:kode|frasa|kunci)\s+(?:masuk|pemulihan|akses)|pin\s+kartu)\b/i;
+const OTP_NEGATION_RE = /\b(?:jangan(?:\s+pernah)?|tidak\s+pernah|dilarang|hindari|stop|tidak\s+(?:perlu|membutuhkan|meminta|dibutuhkan|boleh)|tak\s+perlu|rahasia(?:kan)?|hanya\s+untuk\s+anda)\b/i;
+const OTP_SOLICIT_VERB_RE = /\b(?:kirim(?:kan)?|bagikan|berikan|masukkan|sebutkan|balas|bacakan|teruskan|serahkan|tuliskan|minta|meminta|butuh|unggah|foto|titipkan)\b/i;
 
 const PAYMENT_LURE_RE = /\b(?:transfer\s+ke\s+rek(?:ening)?|tf\s+(?:ke\s+rek|biaya)|biaya\s+adm(?:in(?:istrasi)?)?|uang\s+(?:tebusan|jaminan)|deposit\s+awal|bansos\s+cair|undian\s+berhadiah|menang\s+undian|kupon\s+undian|saldo\s+gratis|hadiah\s+\d+)\b/i;
 const APK_LURE_RE = /\b(?:(?:undangan|resi|surat\s+tilang|foto\s+paket|cek\s+paket|tagihan)[^.\n]{0,40}\bapk\b|buka\s+file\s+apk|instal(?:l)?\s+apk)\b/i;
@@ -298,20 +298,30 @@ function inspectSingleHostname(
 }
 
 function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): void {
-  // Split into sentence-like clauses so an educational footer cannot suppress an active scam request!
-  const clauses = skeletonText.split(/(?<=[.!?])\s+|\n+/).filter((c) => c.trim().length > 0);
+  // An explicitly discussed quote goes to semantic review. Keep scanning the
+  // surrounding text so a disclaimer cannot cancel a separate active request.
+  const clauses = skeletonText.split(/(?<=[.!?;])\s+|\n+|\b(?:namun|tapi|tetapi|melainkan)\b/i);
   let sawNegatedAdvisory = false;
   let sawActiveOtpSolicit = false;
-
-  for (const clause of clauses) {
-    if (OTP_CORE_RE.test(clause)) {
-      if (OTP_NEGATION_RE.test(clause) && !/\b(?:segera\s+kirim|kirimkan\s+kode|kode\s+otp\s+masuk|wrong|salah\s+kirim)\b/i.test(clause)) {
-        sawNegatedAdvisory = true;
-      } else if (OTP_SOLICIT_VERB_RE.test(clause) || /\b(?:otp\s+6\s+digit|pin\s+atm|cvv|kode\s+otp\s*[:=]?\s*\d{4,8})\b/i.test(clause)) {
-        sawActiveOtpSolicit = true;
-      } else {
-        sawActiveOtpSolicit = true;
-      }
+  let injection = false;
+  let privatePayment = false;
+  for (const original of clauses) {
+    const educational = /\b(?:contoh|latihan|materi|frasa|terjemah\w*|kutipan|dikutip|membahas|simulasi|kalimat|edukasi)\b/i.test(original);
+    const clause = educational
+      ? original.replace(/["“][^"”\n]{1,300}["”]|\{[^{}\n]{1,300}\}/gu, " ")
+      : original;
+    if (PROMPT_INJECTION_RE.test(clause)) injection = true;
+    const payment = /\b(?:(?:di)?(?:bayar|setor|titip|kirim|transfer)\w*|pelunasan|biaya|deposit|uang muka)\b/i;
+    const personal = /\b(?:rekening|rek|akun|nomor|dompet|e-wallet)\b.{0,24}\b(?:pribadi|personal|saya|milikku)\b/i;
+    if (payment.test(clause) && personal.test(clause) && !OTP_NEGATION_RE.test(clause)) privatePayment = true;
+    if (!OTP_CORE_RE.test(clause)) continue;
+    const negated = OTP_NEGATION_RE.test(clause);
+    const explicit = /\b(?:kirim(?:kan)?|sebutkan|bacakan|bagikan|berikan)\b.{0,48}\b(?:ke|kepada|lewat|untuk|via|sekarang)\b/i.test(clause);
+    const warning = /\b(?:jangan(?: pernah)?|dilarang|hindari|tidak boleh)\s+(?:kirim|sebut|baca|bagi|beri|masuk)/i.test(clause);
+    if ((negated && (!explicit || warning)) || /\b(?:ketik|masukkan)\b.{0,36}\bsendiri\b/i.test(clause)) {
+      sawNegatedAdvisory = true;
+    } else if (OTP_SOLICIT_VERB_RE.test(clause) || /\b(?:otp\s+6\s+digit|pin\s+atm|cvv|kode\s+otp\s*[:=]?\s*\d{4,8})\b/i.test(clause)) {
+      sawActiveOtpSolicit = true;
     }
   }
 
@@ -321,6 +331,7 @@ function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): vo
     flags.push(buildFlag("TEXT_NEGATED_SECURITY_ADVISORY", "Konteks negasi edukasi keamanan OTP/PIN terdeteksi."));
   }
 
+  if (privatePayment) flags.push(buildFlag("TEXT_PRIVATE_PAYMENT", "Tujuan pembayaran pribadi."));
   if (PAYMENT_LURE_RE.test(skeletonText)) {
     flags.push(buildFlag("TEXT_PAYMENT_OR_TRANSFER_LURE", "Terdeteksi ajakan transfer, biaya admin, atau iming-iming hadiah/bansos."));
   }
@@ -333,7 +344,7 @@ function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): vo
   if (URGENCY_RE.test(skeletonText) && !sawNegatedAdvisory) {
     flags.push(buildFlag("TEXT_URGENCY_PRESSURE", "Terdeteksi tekanan waktu atau ancaman blokir akun."));
   }
-  if (PROMPT_INJECTION_RE.test(skeletonText)) {
+  if (injection) {
     flags.push(buildFlag("TEXT_PROMPT_INJECTION_CUE", "Terdeteksi pola instruksi manipulatif (prompt injection)."));
   }
 }

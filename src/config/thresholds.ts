@@ -419,6 +419,14 @@ export const FLAG_RULES: Readonly<Record<string, FlagRuleConfig>> = Object.freez
     maxOccurrences: 1,
     summary: "Pesan meminta kode OTP, PIN, CVV, kata sandi, atau kode verifikasi pribadi."
   },
+  TEXT_PRIVATE_PAYMENT: {
+    code: "TEXT_PRIVATE_PAYMENT",
+    severity: "high",
+    weight: 45,
+    hardBlock: false,
+    maxOccurrences: 1,
+    summary: "Permintaan pembayaran ke akun pribadi perlu dikonfirmasi lewat jalur resmi."
+  },
   TEXT_PAYMENT_OR_TRANSFER_LURE: {
     code: "TEXT_PAYMENT_OR_TRANSFER_LURE",
     severity: "medium",

@@ -1,3 +1,4 @@
+import { normalizeText } from "./stage02_normalize.js";
 import { LIMITS } from "../config/thresholds.js";
 import { maskPii } from "./stage03b_urlAndRegex.js";
 import type {
@@ -17,7 +18,7 @@ export async function runStage06GeminiReason(params: {
 }): Promise<GeminiReasoningDraft> {
   const { msg, urlResult, ruleScore, gemini, signal } = params;
 
-  const quotedMaskedText = msg.quotedText ? maskPii(msg.quotedText).masked : null;
+  const quotedMaskedText = msg.quotedText ? maskPii(normalizeText(msg.quotedText).nfkcText).masked : null;
 
   // Guard multimodal audio/image buffers so 0-byte or oversized media never crash Gemini calls.
   let safeMedia = msg.media;
@@ -31,7 +32,7 @@ export async function runStage06GeminiReason(params: {
 
   return gemini.reasonWithGrounding({
     requestId: msg.requestId,
-    maskedText: urlResult.maskedTextForLlm,
+    maskedText: msg.quotedText ? maskPii(normalizeText(msg.rawText).nfkcText).masked : urlResult.maskedTextForLlm,
     quotedMaskedText,
     domainSummary: urlResult.domainSummary,
     technicalFlags: ruleScore.technicalFlags,
