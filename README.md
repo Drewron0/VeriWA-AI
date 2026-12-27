@@ -49,9 +49,9 @@ Optional local GOWA container setup is documented in `docker-compose.yml`.
 
 ## Evaluation
 
-The [optimized routing trial](docs/OptimizedRouting.md) is opt-in with `OPTIMIZED_ROUTING=true`. Run `pnpm run eval:optimized` to finish the original trial first, then benchmark the optimized variant with live APIs. This consumes quota.
+The [optimized trial](docs/OptimizedRouting.md) completed all 70 messages. It matched every default verdict and used 10% fewer tokens than the default, but missed one audio threat and used 6.4% more tokens than naive Gemini. It remains opt-in via `OPTIMIZED_ROUTING=true`.
 
-The [efficiency trial](docs/EfficiencyEvaluation.md) has paired live results for 52 of 70 new messages. The experimental array response and combined extraction are opt-in via `compactDecision` in the live client. The deployed default stays unchanged. Reproduce the interim results with `pnpm run report:holdout --efficiency --partial`.
+Recompute the [original trial](docs/EfficiencyEvaluation.md) with `pnpm run report:holdout --efficiency` and the optimized results with `pnpm run report:holdout --optimized`. Both use stored predictions. The live command `pnpm run eval:optimized` consumes API quota for missing predictions.
 
 See the [second unseen evaluation](docs/ChallengeEvaluation.md) for the earlier accuracy, token costs and latency. Recompute with `pnpm run report:holdout --challenge`.
 
