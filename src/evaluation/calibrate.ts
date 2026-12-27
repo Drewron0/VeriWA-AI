@@ -23,12 +23,12 @@ export function threeClassF1(samples: EvalSample[], labels: VerdictStatus[]) {
 }
 
 // Rank binary detection first. The three-way metric distinguishes warning from danger.
-export function calibrate(samples: EvalSample[], preds: SystemPrediction[], minRecall = 0, maxDanger = 100) {
+export function calibrate(samples: EvalSample[], preds: SystemPrediction[], minRecall = 0, maxDanger = 100, maxWarning = 99) {
   if (preds.length !== samples.length || samples.some((s, i) => preds[i]?.sampleId !== s.id)) {
     throw new Error("Validation predictions do not match samples");
   }
   let best: { low: number; high: number; macroF1: number; recall: number; fpr: number; macroF1Three: number; distance: number } | undefined;
-  for (let low = 1; low < maxDanger; low++) {
+  for (let low = 1; low < maxDanger && low <= maxWarning; low++) {
     const binary = preds.map(p => ({ ...p, predictedBinary: classify(p, low, 100) === safe ? "non_threat" as const : "threat" as const }));
     const { macroF1, recall, fpr } = computeBinaryMetrics(samples, binary);
     if (recall < minRecall) continue;

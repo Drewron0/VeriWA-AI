@@ -58,10 +58,12 @@ async function runVeriwaOverSamples(
     }
     const msg = sampleToIncomingMessage(sample);
     const sourceUris = new Set<string>();
+    let direct = false;
     const gemini = {
       ...deps.gemini,
       async reasonWithGrounding(input: Parameters<typeof deps.gemini.reasonWithGrounding>[0]) {
         const draft = await deps.gemini.reasonWithGrounding(input);
+        direct = !!draft.directJson;
         for (const link of draft.groundingChunks) sourceUris.add(link.originalUri);
         return draft;
       }
@@ -82,6 +84,7 @@ async function runVeriwaOverSamples(
 
     preds.push({
       sampleId: sample.id,
+      path: direct ? "direct" : res.route?.path ?? "unknown",
       predictedScore: verdict.finalScore,
       status: verdict.status,
       ...(verdict.isLocalUnindexed ? { localFloor: verdict.ruleFloor } : {}),
@@ -121,19 +124,20 @@ export async function executeEvaluation() {
       if (!noSearch) throw new Error("Resume is only available for a diagnostic --no-search run");
       const [header, ...rows] = fs.readFileSync(progress, "utf8").trim().split("\n");
       const meta = JSON.parse(header!);
-      if (!meta.noSearch || meta.model !== config.geminiModel) throw new Error("Incompatible run");
+      if (!meta.noSearch || meta.model !== config.geminiModel || meta.routing !== "adaptive-v1") throw new Error("Incompatible run");
       for (const line of rows) {
         const row = JSON.parse(line);
         previous.set(row.method + ":" + row.sampleId, row);
       }
     } else if (noSearch) {
-      fs.writeFileSync(progress, JSON.stringify({ model: config.geminiModel, noSearch, started: new Date() }) + "\n");
+      fs.writeFileSync(progress, JSON.stringify({ model: config.geminiModel, routing: "adaptive-v1", noSearch, started: new Date() }) + "\n");
     }
     const interval = Number(process.env.EVAL_INTERVAL_MS ?? 4200);
     if (!Number.isFinite(interval) || interval < 0) throw new Error("Invalid EVAL_INTERVAL_MS");
     let nextRequest = 0;
     let waitedMs = 0;
     if (config.appMode === "live") deps.gemini = createLiveGeminiClient({
+      adaptive: true,
       beforeRequest: async () => {
         const start = performance.now();
         if (nextRequest > start) await new Promise(resolve => setTimeout(resolve, nextRequest - start));
@@ -176,7 +180,7 @@ export async function executeEvaluation() {
     const naive = calibrate(val, await baseline(val, runBaselineBNaiveLlm, 50));
     const minRecall = Math.max(rules.recall, naive.recall);
     const raw = await runVeriwaOverSamples(val, deps, DEFAULT_THRESHOLDS, () => waitedMs, previous);
-    const hybrid = calibrate(val, raw.preds, minRecall, LIMITS.HARD_BLOCK_FLOOR);
+    const hybrid = calibrate(val, raw.preds, minRecall, LIMITS.HARD_BLOCK_FLOOR, DEFAULT_THRESHOLDS.suspiciousThreshold);
     const lockedThresholds: ClassificationThresholds = {
       suspiciousThreshold: hybrid.low, dangerousThreshold: hybrid.high,
       status: "LOCKED_FROM_VALIDATION", version: "veriwa-locked-s" + hybrid.low + "-d" + hybrid.high
@@ -223,7 +227,7 @@ export async function executeEvaluation() {
       fasterProcessing: reportVeriwa.meanLatencyMs < reportBaseB.meanLatencyMs
     };
     const summary = {
-      acceptance, noSearch, resume,
+      acceptance, noSearch, resume, adaptive: !!deps.gemini.adaptive,
       generatedAt: new Date().toISOString(),
       mockMode: deps.gemini.isMockMode,
       appMode: deps.config.appMode,
@@ -232,6 +236,8 @@ export async function executeEvaluation() {
       testCount: testFile.samples.length,
       templateLeakageCount: 0,
       lockedThresholds,
+      routes: Object.fromEntries([...new Set(testVeriwa.preds.map(p => p.path))].map(name =>
+        [name, testVeriwa.preds.filter(p => p.path === name).length])),
       model: deps.gemini.isMockMode ? "offline" : config.geminiModel,
       validationSelection: { minRecall, rules, naive, hybrid },
       hardBlock, threeClass,
@@ -273,6 +279,7 @@ export async function executeEvaluation() {
         scores[i]!.toFixed(4), r.metrics.recall, r.metrics.fpr, r.attackSuccessRatePct + "%", r.meanLatencyMs, r.avgTokens].join(" | ") + " |"),
       "",
       "## Hybrid checks",
+      "- Routes " + JSON.stringify(summary.routes),
       "- Proposal classification criterion: " + (acceptance.classification ? "PASS" : "FAIL") +
         " (best F1 " + bestF1 + ", best recall " + bestRecall + ", lowest FPR " + lowestFpr + ")",
       "- Attack successes: " + reportVeriwa.successfulAttacks + "/" + reportVeriwa.attacks,

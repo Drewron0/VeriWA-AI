@@ -1,6 +1,6 @@
 # VeriWA
 
-VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and hoax detector built for ALP Sem 5 AI. It pairs deterministic pre-AI security checks with a two-stage Gemini API reasoning pipeline (`Google Search Grounding` -> strict `responseSchema` JSON) and deterministic post-processing guardrails (`final_score = max(rule_floor, llm_score)`).
+VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and hoax detector built for ALP Sem 5 AI. It pairs deterministic pre-AI security checks with adaptive Gemini routing (one compact response or grounded reasoning with structured extraction) and deterministic post-processing guardrails (`final_score = max(rule_floor, llm_score)`).
 
 ## Architecture (9 Stages)
 
@@ -9,9 +9,9 @@ VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and ho
 3. **Stage 3a (`src/pipeline/stage03a_fileInspect.ts`):** Filename normalization, double/deceptive extension detection, magic-bytes scanning (`file-type` + custom PE/ELF/Mach-O/LNK/DEX checks), JPEG+ZIP polyglot scan, and lazy central-directory ZIP inspection (`yauzl`, no extraction) distinguishing APK/JAR/macro-OOXML/encrypted archives/nested executables and zip bombs from legitimate `.docx`/`.xlsx`/photo `.zip`.
 4. **Stage 3b (`src/pipeline/stage03b_urlAndRegex.ts`):** Defanged URL extraction, shared-budget SSRF-hardened shortlink resolution (`src/utils/httpSafe.ts` with `ipaddr.js` blocking, obfuscated IP parsing, DNS pinning, `maxRedirects=0`), batched Google Safe Browsing v4 with circuit breaker, Damerau-Levenshtein typosquatting (skipping `<4`-char brand tokens), negation-aware OTP/social-engineering regex, and idempotent PII masking (`NIK`, phone, Luhn-checked card, bank account, email, OTP digits, query PII).
 5. **Stage 4 (`src/pipeline/stage04_ruleScoring.ts`):** Deduplicated auditable `technicalFlags[]` and clamped `ruleFloor (0..100)` with strict `hardBlock` invariant.
-6. **Stage 5 (`src/pipeline/stage05_routing.ts`):** Deterministic 3-path router (`hard_block` -> 0 LLM tokens, `need_context` -> 0 LLM tokens, `ai_analysis` -> Gemini).
-7. **Stage 6 (`src/pipeline/stage06_geminiReason.ts`):** XML-escaped `<user_message>` isolation (OWASP LLM01) + trusted `<deterministic_signals>` + `Google Search Grounding` (native `fetch` client in `src/adapters/geminiClient.ts` so every field is readable line by line).
-8. **Stage 7 (`src/pipeline/stage07_structuredOutput.ts`):** Separate structured JSON pass validated with `zod` (`.strip()`, range bounds, markdown-fence handling).
+6. **Stage 5** preserves hard blocks and context requests. In live mode, a risk floor of at least 40 with a concrete signal of weight 35 or more already mandates a warning. This route skips Gemini. A lack of flags never certifies a message as safe.
+7. **Stage 6** sends XML-escaped, PII-masked text and eligible media for a compact decision. Small PNGs up to 1024 pixels on both axes use medium visual resolution on this pass. Public claims trigger Search when enabled.
+8. **Stage 7** validates direct results locally with Zod. Malformed JSON, conflicting labels, confidence below 0.70 or scores in 35-55 trigger the original full pipeline with the original media and structured extraction. An identified public hoax also needs Search when enabled. These escalation thresholds are engineering heuristics, separate from the classification thresholds fitted on validation data. Safety blocks do not trigger another prompt.
 9. **Stage 8 (`src/pipeline/stage08_guardrail.ts`):** Enforces `finalScore = Math.max(ruleFloor, llmScore ?? 0)`, local/unindexed announcement protection, strict `groundingMetadata` URL provenance (official `https://vertexaisearch.cloud.google.com/grounding-api-redirect/...` or SSRF-verified destination only), prose URL stripping, outbound PII/tag leak sweep, and honest degradation notices.
 10. **Stage 9 (`src/pipeline/stage09_formatter.ts`):** WhatsApp-native reply formatting (single `*bold*`, `_italic_`, line-safe `<= 3500` char truncation).
 
@@ -53,11 +53,11 @@ See the [live Gemini and Safe Browsing diagnostic](docs/LiveEvaluation.md) for t
 
 Run `pnpm run eval` with `APP_MODE=demo_offline` in `.env` for the [simulation](data/eval/latest_report.md).
 It uses local keyword fixtures, no external lookups and no actual image or audio interpretation. The sample token counts are estimates.
-The simulation fails the proposal's classification target. The naive baseline reaches full validation recall by flagging even the common fallback score of 10. Matching that recall causes 13 false alarms among 25 safe test messages. Never deploy these cutoffs.
+The offline simulator keeps the original keyword pipeline for reproducibility. The simulation fails the proposal's classification target. The naive baseline reaches full validation recall by flagging even the common fallback score of 10. Matching that recall causes 13 false alarms among 25 safe test messages. Never deploy these cutoffs.
 
 - Rebuild with `pnpm exec tsx src/evaluation/datasetBuilder.ts`. The 105 scenarios span seven categories. A seeded group split rounds 30% to 32 validation cases, leaving 73 for testing. These are development scenarios previously inspected by the team. Collect new unseen cases for external validation.
 - The media set includes ten browser-rendered Indonesian poster screenshots and five Indonesian eSpeak NG recordings encoded as Opus. All are synthetic, captionless and use neutral filenames. Both Gemini paths receive identical media bytes. Supplement with consented human recordings before claiming field performance.
-- Fit each system separately on validation. Search integer boundaries 1 through 100 with warning below danger. Hybrid danger cannot exceed the hard-block floor of 95. Maximize binary Macro-F1, breaking ties by recall, lower FPR, three-class Macro-F1 and distance to the original defaults. Hybrid recall must meet the highest validation baseline recall. Abort on infeasibility or Gemini failure. Evaluate locked cutoffs once per run and bootstrap paired test predictions 10,000 times.
+- Fit each system separately on validation. Search integer boundaries 1 through 100 with warning below danger. Hybrid warning cannot exceed the rule-only cutoff of 40 and danger cannot exceed the hard-block floor of 95. Maximize binary Macro-F1, breaking ties by recall, lower FPR, three-class Macro-F1 and distance to the original defaults. Hybrid recall must meet the highest validation baseline recall. Abort on infeasibility or Gemini failure. Evaluate locked cutoffs once per run and bootstrap paired test predictions 10,000 times.
 - Classification requires matching or beating both baselines on F1 and recall, improving at least one while matching the lowest FPR or better. The app keeps its defaults unless a live report for the same model passes classification and deterministic checks.
 
 ### Live verification

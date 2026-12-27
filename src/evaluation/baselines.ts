@@ -11,6 +11,7 @@ import type { EvalSample, IncomingMedia, PipelineDependencies } from "../types/c
 
 export interface SystemPrediction {
   sampleId: string;
+  path?: string;
   localFloor?: number;
   hardBlocked?: boolean;
   degraded?: boolean;
