@@ -198,6 +198,9 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
         promptParts.push(`<quoted_message>\n${escapeXmlAndBreakouts(input.quotedMaskedText)}\n</quoted_message>`);
       }
       promptParts.push("Analisis potensi penipuan, phishing, malware, hoaks publik, manipulasi multimodal, atau pengumuman lokal.");
+      if (input.contentType === "image") {
+        promptParts.push("Baca status dan tindakan yang diminta pada gambar. Apakah tindakan itu merugikan jika diikuti? Periksa pertentangan antara bukti pembayaran dan permintaan melepas barang atau uang.");
+      }
       parts.push({ text: promptParts.join("\n\n") });
 
       if (input.contentType !== "file") appendMedia(parts, input.media);

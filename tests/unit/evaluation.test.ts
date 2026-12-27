@@ -57,6 +57,7 @@ describe("Evaluation protocol", () => {
         domainSummary: [], technicalFlags: [], degradedDependencies: [], media, contentType: sample.inputPayload.contentType });
       const bodies = fetchFn.mock.calls.map(([,opts]) => JSON.parse(String(opts?.body)));
       expect(bodies[0].tools).toBeUndefined();
+      expect(bodies[1].contents[0].parts[0].text.includes("bukti pembayaran")).toBe(sample.inputPayload.contentType === "image");
       const parts = bodies.map(b => b.contents[0].parts[1].inlineData);
       expect(parts[0]).toEqual(parts[1]);
       expect(parts[0].data).toEqual(media.bufferRef!.toString("base64"));
