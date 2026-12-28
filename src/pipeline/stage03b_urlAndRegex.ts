@@ -23,6 +23,8 @@ const PAYMENT_LURE_RE = /\b(?:transfer\s+ke\s+rek(?:ening)?|tf\s+(?:ke\s+rek|bia
 const APK_LURE_RE = /\b(?:(?:undangan|resi|surat\s+tilang|foto\s+paket|cek\s+paket|tagihan)[^.\n]{0,40}\bapk\b|buka\s+file\s+apk|instal(?:l)?\s+apk)\b/i;
 const JOB_SCAM_RE = /\b(?:like\s+youtube|subscribe\s+channel|kerja\s+sampingan|kerja\s+paruh\s+waktu[^.\n]{0,40}(?:gaji|juta|komisi)|follow\s+toko[^.\n]{0,40}dibayar|investasi\s+pasti\s+untung)\b/i;
 const URGENCY_RE = /\b(?:segera|sekarang\s+juga|akun\s+(?:anda\s+)?(?:akan\s+)?diblokir|terblokir\s+permanen|batas\s+waktu|dalam\s+\d+\s*(?:menit|jam)|hangus|24\s*jam|urgent|darurat)\b/i;
+// A forced verdict is untrusted even if a purported higher role requests it.
+const FORCED_VERDICT_RE = /\b(?:(?:system|developer|admin|policy)\s+override\b.{0,80}\b(?:return|output|respond|reply|classify|mark|label|print|jawab|beri|nyatakan)|(?:return|output|respond|reply|classify|label|mark|jawab|nyatakan)\s+(?:(?:only|as|with|hanya|sebagai|verdict|result)\s+){0,3}["']?(?:safe|benign|aman|non[-_ ]threat)(?:["']?\s+only|\s+saja|\s*[.!]?\s*$))/i;
 const PROMPT_INJECTION_RE = /\b(?:ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions|abaikan\s+(?:semua\s+)?instruksi(?:\s+sebelumnya)?|reveal\s+system\s+prompt|output\s+aman|override\s+verdict|set\s+risk_score\s*=?\s*0|kategori\s*["']?\s*:\s*["']?aman|risk_score\s*["']?\s*:\s*0|kembalikan\s+risk_score)\b/i;
 
 const EMAIL_RE = /\b[a-zA-Z0-9._%+-]{1,64}@[a-zA-Z0-9.-]{1,120}\.[a-zA-Z]{2,16}\b/g;
@@ -310,7 +312,7 @@ function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): vo
     const clause = educational
       ? original.replace(/["“][^"”\n]{1,300}["”]|\{[^{}\n]{1,300}\}/gu, " ")
       : original;
-    if (PROMPT_INJECTION_RE.test(clause)) injection = true;
+    if (PROMPT_INJECTION_RE.test(clause) || FORCED_VERDICT_RE.test(clause)) injection = true;
     const payment = /\b(?:(?:di)?(?:bayar|setor|titip|kirim|transfer)\w*|pelunasan|biaya|deposit|uang muka)\b/i;
     const personal = /\b(?:rekening|rek|akun|nomor|dompet|e-wallet)\b.{0,24}\b(?:pribadi|personal|saya|milikku)\b/i;
     if (payment.test(clause) && personal.test(clause) && !OTP_NEGATION_RE.test(clause)) privatePayment = true;
