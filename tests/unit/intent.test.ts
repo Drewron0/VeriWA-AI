@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
 import { DATA_DIR } from "../../src/data/catalogs.js";
-import { createLiveGeminiClient } from "../../src/adapters/geminiClient.js";
+import { createLiveGeminiClient, voiceReviewRequest } from "../../src/adapters/geminiClient.js";
 import { type DecisionEvent } from "../../src/adapters/decision.js";
 import type { GeminiReasonInput } from "../../src/types/contracts.js";
 
@@ -74,4 +74,11 @@ it("preserves qualifications, negation and follow-up requests during verificatio
   expect(reviewQuote(q)).toBe("Permintaan kode verifikasi oleh pihak lain");
   for (const t of ["Jangan " + q, q + " Batal.", q + " Transfer juga.", q + "?"])
     expect(reviewQuote(t)).toBe(t);
+});
+
+it("retains full analysis when the caption has other evidence", () => {
+  const audio = { ...input, contentType: "audio" as const, media };
+  expect(voiceReviewRequest(audio)?.contents[0]?.parts).toHaveLength(2);
+  expect(voiceReviewRequest({ ...audio, quotedMaskedText: "Pesan awal" })).toBeNull();
+  expect(voiceReviewRequest({ ...audio, degradedDependencies: ["search"] })).toBeNull();
 });
