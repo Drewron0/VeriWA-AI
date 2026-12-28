@@ -8,7 +8,10 @@ import type { EvalSample } from "../types/contracts.js";
 import type { SystemPrediction } from "./baselines.js";
 
 const optimized = process.argv.includes("--optimized");
-const speaker = process.argv.includes("--speaker");
+const retest = process.argv.includes("--retest");
+const action = process.argv.includes("--action");
+if (action && retest) throw new Error("Select one mode");
+const speaker = action || retest || process.argv.includes("--speaker");
 const intent = speaker || process.argv.includes("--intent");
 const audio = intent || process.argv.includes("--audio");
 const local = audio || process.argv.includes("--local");
@@ -17,7 +20,7 @@ const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -25,10 +28,15 @@ const plan = JSON.parse(read("protocol.json"));
 const fromRun = process.argv.includes("--from-run");
 const partial = process.argv.includes("--partial");
 if (partial && (optimized || suite !== "efficiency")) throw new Error("Partial reports are limited to the efficiency trial");
-const suffix = optimized ? ".optimized" : partial ? ".partial" : "";
-const input = read(fromRun ? "../live_report." + (optimized ? "optimized" : suite) + ".jsonl" : "predictions" + suffix + ".jsonl");
+const suffix = retest ? ".retest" : optimized ? ".optimized" : partial ? ".partial" : "";
+const input = read(fromRun ? "../live_report." + (retest ? "speaker-retest" : optimized ? "optimized" : suite) + ".jsonl" : "predictions" + suffix + ".jsonl");
 type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
 const rows: Row[] = input.trim().split("\n").map(line => JSON.parse(line));
+if (retest) {
+  if (rows.some(r => r.method !== "adaptive")) throw new Error("Expected only the revised candidate");
+  const saved: Row[] = read("predictions.jsonl").trim().split("\n").map(line => JSON.parse(line));
+  rows.push(...saved.filter(r => r.method !== "adaptive"));
+}
 // Only report a contiguous prefix of the frozen shuffle. Never select cases by outcome.
 const test = partial ? allSamples.slice(0, Math.floor(rows.length / 4)) : allSamples;
 if (partial && test.length >= allSamples.length) throw new Error("Use the complete report");
@@ -84,7 +92,7 @@ function compareContent(type: string) {
 
 const result = {
   ...(voice ? { byContent: Object.fromEntries((speech ? ["text", "audio"] : ["text", "audio", "image", "file"]).map(compareContent)) } : {}),
-  ...(verified ? { detector: plan.detector, dataset: suite, evaluation: "unseen" } : {}),
+  ...(verified ? { detector: retest ? "6648b95" : plan.detector, dataset: suite, evaluation: retest ? "post-hoc replay with saved baselines" : "unseen" } : {}),
   ...(optimized ? { detector: "13b5cac", dataset: "efficiency", evaluation: "regression" } : {}),
   ...(partial ? { partial: true, planned: allSamples.length, completed: test.length,
     pending: allSamples.slice(test.length).map(s => s.id) } : {}),

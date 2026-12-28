@@ -13,7 +13,10 @@ import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
-const speaker = process.argv.includes("--speaker");
+const retest = process.argv.includes("--retest");
+const action = process.argv.includes("--action");
+if (action && retest) throw new Error("Select one mode");
+const speaker = action || retest || process.argv.includes("--speaker");
 const intent = speaker || process.argv.includes("--intent");
 const audio = intent || process.argv.includes("--audio");
 const local = audio || process.argv.includes("--local");
@@ -22,7 +25,7 @@ const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -40,7 +43,8 @@ async function run() {
   for (const sample of samples) hash.update(buildMediaFromSample(sample)?.bufferRef ?? "");
   if (optimized) hash.update("optimized-13b5cac");
   const id = hash.digest("hex");
-  const file = path.join(DATA_DIR, "eval", "live_report." + (optimized ? "optimized" : suite) + ".jsonl");
+  if (suite === "speaker" && !retest) throw new Error("Use --retest or checkout 80ef1fd for the original run");
+  const file = path.join(DATA_DIR, "eval", "live_report." + (retest ? "speaker-retest" : optimized ? "optimized" : suite) + ".jsonl");
   const done = new Set<string>();
   if (process.argv.includes("--resume")) {
     for (const line of fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean)) {
@@ -83,14 +87,14 @@ async function run() {
       if (reference) order.push(...order.splice(0, i % order.length));
       else if (i % 2) order.reverse();
       for (const method of order) {
-        if (done.has(method + sample.id)) continue;
+        if (done.has(method + sample.id) || (retest && method !== "adaptive")) continue;
         events.length = 0;
         const [low, high] = plan.thresholds[method];
         let prediction: SystemPrediction;
         if (method === "adaptive" || method === "previous") {
           const result = await runVeriwaOverSamples([sample], method === "previous" ? reference!.deps : deps, {
             suspiciousThreshold: low, dangerousThreshold: high,
-            status: "LOCKED_FROM_VALIDATION", version: optimized ? "13b5cac" : method === "previous" ? plan.reference : plan.detector
+            status: "LOCKED_FROM_VALIDATION", version: retest ? "6648b95" : optimized ? "13b5cac" : method === "previous" ? plan.reference : plan.detector
           }, () => waited, new Map());
           prediction = result.preds[0]!;
         } else {
