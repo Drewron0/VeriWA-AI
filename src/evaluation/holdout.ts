@@ -12,9 +12,10 @@ import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
-const verified = process.argv.includes("--verified");
+const evidence = process.argv.includes("--evidence");
+const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -57,7 +58,7 @@ async function run() {
   };
   const events: DecisionEvent[] = [];
   deps.gemini = createLiveGeminiClient({
-    ...options, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
+    ...options, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
     onDecisionEvent(event) { if (optimized || verified) events.push(event); }
   });
   const reference = suite === "efficiency" && !optimized ? createRuntimeDependencies(config) : null;
