@@ -136,6 +136,7 @@ export interface LiveGeminiClientOptions {
   verifiedRouting?: boolean;
   evidenceRouting?: boolean;
   fastRouting?: boolean;
+  localRouting?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
   disableSearch?: boolean;
@@ -340,7 +341,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       const publicPattern = /\b(?:hoaks?|berita|pemerintah|menteri|bmkg|bansos|gempa|tsunami|vaksin|wabah|nasional|viral|sebarkan)\b/i;
       const publicClaim = publicPattern.test(input.maskedText + " " + (input.quotedMaskedText ?? ""));
       let quick: GeminiReasoningDraft | null = null;
-      if (options.adaptive && options.transcribe && !publicClaim) {
+      if (options.adaptive && (options.transcribe || options.localRouting) && !publicClaim) {
         const local = await localRoute(input, options.transcribe, message => classifyDirect(message, !options.disableSearch),
           publicPattern, reason => options.onDecisionEvent?.({ reason }));
         if (local?.directJson || local?.degraded) return local;

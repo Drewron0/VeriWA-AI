@@ -34,7 +34,7 @@ function decide(text: string, audio: boolean): GeminiReasoningDraft | null {
     }) };
 }
 
-export async function localRoute(input: GeminiReasonInput, transcribe: Transcribe,
+export async function localRoute(input: GeminiReasonInput, transcribe: Transcribe | undefined,
   classify: (message: GeminiReasonInput) => Promise<GeminiReasoningDraft>,
   publicClaim: RegExp, emit: (reason: "local_text" | "local_voice" | "stt_text" | "stt_fallback") => void) {
   if (input.quotedMaskedText || input.domainSummary.length || input.degradedDependencies.length ||
@@ -44,7 +44,7 @@ export async function localRoute(input: GeminiReasonInput, transcribe: Transcrib
     if (result) emit("local_text");
     return result;
   }
-  if (input.contentType !== "audio" || !input.media?.bufferRef || sensitive.test(input.maskedText) ||
+  if (!transcribe || input.contentType !== "audio" || !input.media?.bufferRef || sensitive.test(input.maskedText) ||
       negation.test(input.maskedText) || input.maskedText.length > 100) return null;
   const stt = await transcribe(input.media.bufferRef, input.signal).catch(() => null);
   if (stt && stt.quality >= -.65 && stt.text.trim().split(/\s+/).length >= Math.max(4, stt.seconds) &&

@@ -68,14 +68,15 @@ export function createRuntimeDependencies(config: AppConfig): {
     defaultMaxHops: config.shortlinkMaxHops
   });
 
-  const speech = config.localRouting && config.appMode === "live" ? new LocalSpeech() : null;
-  const optimized = !!speech || config.optimizedRouting || config.verifiedRouting || config.evidenceRouting || config.fastRouting;
+  const speech = config.localRouting && config.localSpeech && config.appMode === "live" ? new LocalSpeech() : null;
+  const optimized = config.localRouting || config.optimizedRouting || config.verifiedRouting || config.evidenceRouting || config.fastRouting;
   const gemini =
     config.appMode === "live" && config.geminiApiKey.length > 0
       ? createLiveGeminiClient({
           adaptive: true,
           optimized,
-          fastRouting: !!speech || config.fastRouting,
+          fastRouting: config.localRouting || config.fastRouting,
+          localRouting: config.localRouting,
           ...(speech && { transcribe: speech.transcribe }),
           evidenceRouting: config.evidenceRouting,
           verifiedRouting: config.verifiedRouting,

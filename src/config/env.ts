@@ -20,6 +20,7 @@ const envSchema = z.object({
   IGNORE_GROUP_UNLESS_MENTIONED: booleanString.default(true),
   BOT_MENTION_KEYWORDS: z.string().default("@veriwa,veriwa"),
 
+  LOCAL_SPEECH: booleanString.default(false),
   LOCAL_ROUTING: booleanString.default(false),
   FAST_ROUTING: booleanString.default(false),
   EVIDENCE_ROUTING: booleanString.default(false),
@@ -59,6 +60,7 @@ export interface AppConfig {
   readonly gowaDeviceId: string;
   readonly ignoreGroupUnlessMentioned: boolean;
   readonly botMentionKeywords: readonly string[];
+  readonly localSpeech: boolean;
   readonly localRouting: boolean;
   readonly fastRouting: boolean;
   readonly evidenceRouting: boolean;
@@ -116,6 +118,7 @@ export function loadConfig(rawEnv: Record<string, string | undefined> = process.
     gowaDeviceId: data.GOWA_DEVICE_ID,
     ignoreGroupUnlessMentioned: data.IGNORE_GROUP_UNLESS_MENTIONED,
     botMentionKeywords: Object.freeze(keywords.length > 0 ? keywords : ["@veriwa", "veriwa"]),
+    localSpeech: data.LOCAL_SPEECH,
     localRouting: data.LOCAL_ROUTING,
     fastRouting: data.FAST_ROUTING,
     evidenceRouting: data.EVIDENCE_ROUTING,
