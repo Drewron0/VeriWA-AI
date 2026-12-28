@@ -54,19 +54,19 @@ describe("Unseen challenge set", () => {
   });
 });
 
-it.each(["challenge", "efficiency", "verification", "evidence", "voice"])("keeps %s independent of earlier corpora", suite => {
+const suites = ["challenge", "efficiency", "verification", "evidence", "voice", "speech"];
+it.each(suites)("keeps %s independent of earlier corpora", suite => {
   const fresh: EvalSample[] = load(suite + "/samples.json");
-  const previous = [...test, ...old, ...(suite !== "challenge" ? load("challenge/samples.json") : []),
-    ...(["verification", "evidence", "voice"].includes(suite) ? load("efficiency/samples.json") : []),
-    ...(["evidence", "voice"].includes(suite) ? load("verification/samples.json") : []),
-    ...(suite === "voice" ? load("evidence/samples.json") : [])];
+  const previous: EvalSample[] = [...test, ...old, ...suites.slice(0, suites.indexOf(suite))
+    .flatMap(name => load(name + "/samples.json"))];
+  const size = suite === "speech" ? 40 : 70;
   const used = new Set(previous.map(normalized));
   const files = new Set(media(previous));
-  expect(fresh).toHaveLength(70);
-  expect(new Set(fresh.map(s => s.templateGroupId)).size).toBe(35);
-  expect(new Set(fresh.map(s => s.id)).size).toBe(70);
-  expect(fresh.filter(s => s.groundTruthBinary === "threat")).toHaveLength(30);
-  expect(new Set(media(fresh)).size).toBe(suite === "voice" ? 30 : 20);
+  expect(fresh).toHaveLength(size);
+  expect(new Set(fresh.map(s => s.templateGroupId)).size).toBe(size / 2);
+  expect(new Set(fresh.map(s => s.id)).size).toBe(size);
+  expect(fresh.filter(s => s.groundTruthBinary === "threat")).toHaveLength(suite === "speech" ? 17 : 30);
+  expect(new Set(media(fresh)).size).toBe(suite === "speech" ? 16 : suite === "voice" ? 30 : 20);
   expect(media(fresh).some(b => files.has(b))).toBe(false);
   for (const sample of fresh) {
     expect(previous.some(s => s.id === sample.id || s.templateGroupId === sample.templateGroupId)).toBe(false);

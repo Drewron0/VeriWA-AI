@@ -12,11 +12,12 @@ import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
-const voice = process.argv.includes("--voice");
+const speech = process.argv.includes("--speech");
+const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -26,6 +27,7 @@ type Method = typeof methods[number];
 const plan: { reference: string; detector: string; model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
 
 async function run() {
+  if (suite === "voice") throw new Error("Use --speech for live runs. The retired voice trial is available at 68ba735.");
   const config = loadConfig({ ...process.env, NODE_ENV: "test" });
   if (config.appMode !== "live" || config.geminiModel !== plan.model || !config.safeBrowsingApiKey)
     throw new Error("Holdout requires live mode, the frozen Gemini model and both keys");
