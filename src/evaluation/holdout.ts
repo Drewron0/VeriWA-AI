@@ -12,17 +12,18 @@ import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
-const evidence = process.argv.includes("--evidence");
+const voice = process.argv.includes("--voice");
+const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
 const methods = ["adaptive", "rules", "naive", "previous"] as const;
 
 type Method = typeof methods[number];
-const plan: { detector: string; model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
+const plan: { reference: string; detector: string; model: string; grounding: boolean; thresholds: Record<Method, [number, number]> } = JSON.parse(read("protocol.json"));
 
 async function run() {
   const config = loadConfig({ ...process.env, NODE_ENV: "test" });
@@ -58,12 +59,12 @@ async function run() {
   };
   const events: DecisionEvent[] = [];
   deps.gemini = createLiveGeminiClient({
-    ...options, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
+    ...options, fastRouting: voice, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
     onDecisionEvent(event) { if (optimized || verified) events.push(event); }
   });
-  const reference = suite === "efficiency" && !optimized ? createRuntimeDependencies(config) : null;
+  const reference = (voice || suite === "efficiency" && !optimized) ? createRuntimeDependencies(config) : null;
   try {
-    if (reference) reference.deps.gemini = createLiveGeminiClient(options);
+    if (reference) reference.deps.gemini = createLiveGeminiClient(voice ? { ...options, optimized: true, evidenceRouting: true, onDecisionEvent: event => events.push(event) } : options);
     for (const [i, sample] of samples.entries()) {
       const order: Method[] = methods.slice(0, reference ? 4 : 3);
       if (reference) order.push(...order.splice(0, i % order.length));
@@ -76,7 +77,7 @@ async function run() {
         if (method === "adaptive" || method === "previous") {
           const result = await runVeriwaOverSamples([sample], method === "previous" ? reference!.deps : deps, {
             suspiciousThreshold: low, dangerousThreshold: high,
-            status: "LOCKED_FROM_VALIDATION", version: optimized ? "13b5cac" : method === "previous" ? "a894916" : plan.detector
+            status: "LOCKED_FROM_VALIDATION", version: optimized ? "13b5cac" : method === "previous" ? plan.reference : plan.detector
           }, () => waited, new Map());
           prediction = result.preds[0]!;
         } else {
