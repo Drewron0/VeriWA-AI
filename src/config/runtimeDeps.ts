@@ -71,10 +71,11 @@ export function createRuntimeDependencies(config: AppConfig): {
     config.appMode === "live" && config.geminiApiKey.length > 0
       ? createLiveGeminiClient({
           adaptive: true,
-          optimized: config.optimizedRouting || config.verifiedRouting,
+          optimized: config.optimizedRouting || config.verifiedRouting || config.evidenceRouting,
+          evidenceRouting: config.evidenceRouting,
           verifiedRouting: config.verifiedRouting,
           onDecisionEvent(event) {
-            if (config.optimizedRouting || config.verifiedRouting) logger.info("gemini_decision", { ...event });
+            if (config.optimizedRouting || config.verifiedRouting || config.evidenceRouting) logger.info("gemini_decision", { ...event });
           },
           allowSearchFallback: true,
           apiKey: config.geminiApiKey,

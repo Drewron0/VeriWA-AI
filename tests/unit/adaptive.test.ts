@@ -1,3 +1,5 @@
+import { readEvidence } from "../../src/adapters/decision.js";
+import type { GeminiReasonInput } from "../../src/types/contracts.js";
 import type { DecisionEvent } from "../../src/adapters/decision.js";
 import { describe, expect, it, vi } from "vitest";
 import { createLiveGeminiClient } from "../../src/adapters/geminiClient.js";
@@ -229,5 +231,33 @@ describe("Constrained risk decisions", () => {
     const result = await run([["Jangan berikan PIN", "larang", "nihil", "5", "10", "edukasi"]], "MM-14");
     expect(result.requests).toHaveLength(1);
     expect(result.verdict?.llmScore).toBe(5);
+  });
+});
+
+describe("Separate author and source risks", () => {
+  const input: GeminiReasonInput = {
+    requestId: "test", contentType: "text", maskedText: "Saya menolak usul itu.",
+    quotedMaskedText: "Beli voucher untuk saya.", technicalFlags: [], domainSummary: [],
+    media: null, degradedDependencies: []
+  };
+  const verdict = { risikoKutipanQ: 95, risikoPenulisM: 5, yakin: 9, sikap: "tolak", jenis: "uang" };
+  it("keeps an explicit refusal distinct from the risky quote", () => {
+    expect(readEvidence(JSON.stringify(verdict), input)?.tuple).toEqual([5, "aman", 0.9, expect.any(String)]);
+  });
+  it.each(["dukung", "tanya"])("retains the quoted risk for %s", sikap => {
+    expect(readEvidence(JSON.stringify({ ...verdict, sikap }), input)?.tuple[0]).toBe(95);
+  });
+  it("never clears new requests or missing fields", () => {
+    const msg = { ...input, maskedText: "Saya menolak. Kirim uang ke saya." };
+    expect(readEvidence(JSON.stringify(verdict), msg)?.tuple[0]).toBe(95);
+    expect(readEvidence(JSON.stringify({ ...verdict, risikoKutipanQ: null }), msg)).toBeNull();
+    expect(readEvidence(JSON.stringify({ ...verdict, risikoKutipanQ: 20, risikoPenulisM: 88 }), msg)?.tuple[0]).toBe(88);
+  });
+  it("checks a low risk assessment against speech evidence", () => {
+    const msg = { ...input, contentType: "audio" as const, quotedMaskedText: null };
+    const data = { tindakanTerakhir: "Titip uang kepada saya", tujuan: "pribadi", tindakan: "bayar",
+      risikoPenulisM: 5, yakin: 9, jenis: "aman" };
+    expect(readEvidence(JSON.stringify(data), msg)?.conflict).toBe(true);
+    expect(readEvidence(JSON.stringify({ ...data, tujuan: "unknown" }), msg)).toBeNull();
   });
 });

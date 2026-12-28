@@ -1,4 +1,4 @@
-import { decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
+import { evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
 import { parseStructuredGeminiJson } from "../pipeline/stage07_structuredOutput.js";
 import { getCatalogs } from "../data/catalogs.js";
 import { LIMITS } from "../config/thresholds.js";
@@ -132,6 +132,7 @@ export interface LiveGeminiClientOptions {
   compactDecision?: boolean;
   optimized?: boolean;
   verifiedRouting?: boolean;
+  evidenceRouting?: boolean;
   onDecisionEvent?: (event: DecisionEvent) => void;
   disableSearch?: boolean;
   allowSearchFallback?: boolean;
@@ -218,7 +219,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const image = input.contentType === "image";
     const audio = input.contentType === "audio";
     let prompt: string;
-    const format = options.verifiedRouting ? decisionFormat(input, review) : null;
+    const format = options.evidenceRouting ? evidenceFormat(input, review) : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
     if (format) {
       prompt = format.prompt;
@@ -271,7 +272,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = readDecision(raw, input);
+      const decoded = options.evidenceRouting ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
       evidenceConflict = decoded.conflict;
