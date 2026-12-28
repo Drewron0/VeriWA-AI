@@ -13,13 +13,14 @@ import { runVeriwaOverSamples } from "./runEval.js";
 import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
-const local = process.argv.includes("--local");
+const audio = process.argv.includes("--audio");
+const local = audio || process.argv.includes("--local");
 const speech = local || process.argv.includes("--speech");
 const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -64,7 +65,7 @@ async function run() {
   const worker = local ? new LocalSpeech() : null;
   const events: DecisionEvent[] = [];
   deps.gemini = createLiveGeminiClient({
-    ...options, ...(worker && { transcribe: worker.transcribe }), fastRouting: voice, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
+    ...options, localRouting: audio, ...(worker && !audio && { transcribe: worker.transcribe }), fastRouting: voice, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
     onDecisionEvent(event) { if (optimized || verified) events.push(event); }
   });
   const reference = (voice || suite === "efficiency" && !optimized) ? createRuntimeDependencies(config) : null;
@@ -74,7 +75,7 @@ async function run() {
       if (!await worker.warmup()) throw new Error("Local Whisper unavailable");
       console.log("Whisper startup ms", Math.round(performance.now() - start));
     }
-    if (reference) reference.deps.gemini = createLiveGeminiClient(voice ? { ...options, fastRouting: local, optimized: true, evidenceRouting: true, onDecisionEvent: event => events.push(event) } : options);
+    if (reference) reference.deps.gemini = createLiveGeminiClient(voice ? { ...options, ...(audio && worker && { transcribe: worker.transcribe }), fastRouting: local, optimized: true, evidenceRouting: true, onDecisionEvent: event => events.push(event) } : options);
     for (const [i, sample] of samples.entries()) {
       const order: Method[] = methods.slice(0, reference ? 4 : 3);
       if (reference) order.push(...order.splice(0, i % order.length));
