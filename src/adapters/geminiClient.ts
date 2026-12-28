@@ -1,6 +1,6 @@
 import { localRoute } from "../local/routing.js";
 import type { Transcribe } from "../local/speech.js";
-import { fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
+import { voiceFormat, readVoice, fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
 import { parseStructuredGeminiJson } from "../pipeline/stage07_structuredOutput.js";
 import { getCatalogs } from "../data/catalogs.js";
 import { LIMITS } from "../config/thresholds.js";
@@ -227,11 +227,12 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const image = input.contentType === "image";
     const audio = input.contentType === "audio";
     const fast = options.fastRouting && !review && !image && !quotedMaskedText;
+    const compactVoice = fast && audio && options.localRouting;
     if (fast && audio) options.onDecisionEvent?.({ reason: "voice_original" });
     if (input.contentType !== "file") appendMedia(parts, media);
     let prompt: string;
     const useEvidence = options.evidenceRouting || options.fastRouting;
-    const format = fast ? fastFormat(audio)
+    const format = compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -271,6 +272,9 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       hoaks: "hoaks_publik", injeksi: "prompt_injection", phishing: "phishing" };
     const raw = first?.content?.parts?.map(p => p.text ?? "").join("") ?? "";
     async function recheck() {
+      // Skip the intermediate upload. The caller performs full analysis
+      // with original evidence and adds first-pass usage to its total.
+      if (audio && options.localRouting) return { ...empty, tokenUsage };
       const checked = await classifyDirect(input, searchEnabled, true);
       checked.tokenUsage.inputTokens += tokenUsage.inputTokens;
       checked.tokenUsage.outputTokens += tokenUsage.outputTokens;
@@ -286,7 +290,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = fast ? readFast(raw, audio)
+      const decoded = compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
         : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
@@ -376,6 +380,9 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
         promptParts.push(`<quoted_message>\n${escapeXmlAndBreakouts(input.quotedMaskedText)}\n</quoted_message>`);
       }
       promptParts.push("Analisis potensi penipuan, phishing, malware, hoaks publik, manipulasi multimodal, atau pengumuman lokal.");
+      if (input.contentType === "audio" && options.localRouting) {
+        promptParts.push("Periksa sampai akhir. Bedakan larangan dan permintaan, tujuan pembayaran serta perubahan instruksi. Jika tidak jelas jangan simpulkan aman.");
+      }
       if (input.contentType === "image") {
         promptParts.push("Baca status dan tindakan yang diminta pada gambar. Apakah tindakan itu merugikan jika diikuti? Periksa pertentangan antara bukti pembayaran dan permintaan melepas barang atau uang.");
       }

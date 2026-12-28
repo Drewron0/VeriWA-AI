@@ -13,7 +13,8 @@ const input: GeminiReasonInput = {
   quotedMaskedText: null, domainSummary: [], technicalFlags: [], degradedDependencies: [], media: null
 };
 
-async function analyze(message: GeminiReasonInput, ...outputs: unknown[]) {
+const analyze = (message: GeminiReasonInput, ...outputs: unknown[]) => run(false, message, ...outputs);
+async function run(localRouting: boolean, message: GeminiReasonInput, ...outputs: unknown[]) {
   const events: DecisionEvent[] = [];
   const fetchFn = vi.fn<typeof fetch>(async () => Response.json({
     candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(outputs.shift()) }] } }],
@@ -21,7 +22,7 @@ async function analyze(message: GeminiReasonInput, ...outputs: unknown[]) {
   }));
   const client = createLiveGeminiClient({
     model: "test", apiKey: "fake", timeoutMs: 500, adaptive: true, fastRouting: true,
-    optimized: true, disableSearch: true, fetchFn, onDecisionEvent: event => events.push(event)
+    localRouting, optimized: true, disableSearch: true, fetchFn, onDecisionEvent: event => events.push(event)
   });
   const result = await client.reasonWithGrounding(message);
   return { result, events, calls: fetchFn.mock.calls.map(([,opts]) => JSON.parse(String(opts?.body))) };
@@ -62,4 +63,28 @@ it("does not accept ambiguous, incomplete or out-of-range responses", () => {
   for (const raw of ['{}', '{"risiko":95,"risiko":0,"jenis":"aman","yakin":10}',
     '{"risiko":-1,"jenis":"aman","yakin":10}', '{"risiko":0,"jenis":"aman","yakin":20}',
     '{"risiko":0,"jenis":"minta_sandi","yakin":10}']) expect(readFast(raw, false)).toBeNull();
+});
+
+it("accepts a consistent voice action with a single upload", async () => {
+  const { result, calls } = await run(true, { ...input, contentType: "audio", media },
+    { aksi: "ambil_akses", risiko: 90, yakin: 9 });
+  expect(calls).toHaveLength(1);
+  expect(JSON.parse(result.rawAnalysisText).kategori).toBe("phishing");
+});
+
+it.each([
+  { aksi: "minta_rahasia", risiko: 0, yakin: 10 },
+  { aksi: "melarang", risiko: 90, yakin: 9 },
+  { aksi: "rutin", risiko: 3, yakin: 4 },
+  { aksi: "ambigu", risiko: 0, yakin: 10 },
+  { aksi: "rutin", risiko: 39, yakin: 9 },
+  { aksi: "rutin", risiko: -1, yakin: 9 }
+])("escalates uncertain audio directly to full review for %j", async answer => {
+  const { result, calls, events } = await run(true, { ...input, contentType: "audio", media }, answer,
+    { kategori: "phishing", risk_score: 89, confidence: .9, alasan: ["Permintaan sandi"], is_local_unindexed: false });
+  expect(calls).toHaveLength(2);
+  expect(events.filter(e => "stage" in e).map(e => e.stage)).toEqual(["context", "analysis"]);
+  for (const call of calls) expect(call.contents[0].parts[1].inlineData.data).toEqual(voice.toString("base64"));
+  expect(result.tokenUsage.totalTokens).toBe(34);
+  expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(89);
 });
