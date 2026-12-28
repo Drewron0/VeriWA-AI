@@ -63,7 +63,22 @@ const matched = (preds: Row[]) => preds.filter((_,i) => common.includes(test[i]!
 const compare = (baseline: Row[]) => computePairedBootstrap(common, matched(adaptive), matched(baseline), {
   iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: suite !== "holdout"
 });
+function compareContent(type: string) {
+  const cases = common.filter(s => s.inputPayload.contentType === type);
+  const group = (method: string) => cases.map(s => byId.get(method + s.id)!);
+  const summaries = ["adaptive", "previous", "naive", "rules"].map(method => {
+    const { metrics, totalTokens, avgTokens, meanLatencyMs, latencyP50Ms, latencyP95Ms, failedIds } =
+      buildSystemReport(method, cases, group(method));
+    return [method, { metrics, totalTokens, avgTokens, meanLatencyMs, latencyP50Ms, latencyP95Ms, failedIds }];
+  });
+  const deltaVsNaive = computePairedBootstrap(cases, group("adaptive"), group("naive"), {
+    iterations: 10000, seed: 42617, clusterByTemplate: true, includeCost: true
+  });
+  return [type, { ...Object.fromEntries(summaries), deltaVsNaive }];
+}
+
 const result = {
+  ...(voice ? { byContent: Object.fromEntries(["text", "audio", "image", "file"].map(compareContent)) } : {}),
   ...(verified ? { detector: plan.detector, dataset: suite, evaluation: "unseen" } : {}),
   ...(optimized ? { detector: "13b5cac", dataset: "efficiency", evaluation: "regression" } : {}),
   ...(partial ? { partial: true, planned: allSamples.length, completed: test.length,
