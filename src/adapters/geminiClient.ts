@@ -1,4 +1,3 @@
-import { prepareVoice } from "./voice.js";
 import { fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
 import { parseStructuredGeminiJson } from "../pipeline/stage07_structuredOutput.js";
 import { getCatalogs } from "../data/catalogs.js";
@@ -212,17 +211,20 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
   // ambiguous scores, low confidence or malformed output to the full pipeline.
   async function classifyDirect(input: GeminiReasonInput, searchEnabled: boolean, review = false): Promise<GeminiReasoningDraft> {
     const { media, maskedText, quotedMaskedText } = input;
+    // In a plain user turn the role already isolates the untrusted message.
+    // Keep explicit boundaries when the prompt refers to m/q or includes flags.
+    const plain = options.fastRouting && !review && input.contentType === "text" &&
+      !quotedMaskedText && !needsContext(input);
     const parts: Array<Record<string, unknown>> = [{
-      text: "<m>" + escapeXmlAndBreakouts(maskedText) + "</m>" +
+      text: plain ? escapeXmlAndBreakouts(maskedText) : "<m>" + escapeXmlAndBreakouts(maskedText) + "</m>" +
         (quotedMaskedText ? "<q>" + escapeXmlAndBreakouts(quotedMaskedText) + "</q>" : "") +
         input.technicalFlags.filter(f => f.weight > 0).map(f => f.code).join(",")
     }];
     const image = input.contentType === "image";
     const audio = input.contentType === "audio";
     const fast = options.fastRouting && !review && !image && !quotedMaskedText;
-    const selected = fast && audio ? await prepareVoice(media, input.signal) : media;
-    if (fast && audio) options.onDecisionEvent?.({ reason: selected === media ? "voice_original" : "voice_accelerated" });
-    if (input.contentType !== "file") appendMedia(parts, selected);
+    if (fast && audio) options.onDecisionEvent?.({ reason: "voice_original" });
+    if (input.contentType !== "file") appendMedia(parts, media);
     let prompt: string;
     const useEvidence = options.evidenceRouting || options.fastRouting;
     const format = fast ? fastFormat(audio)

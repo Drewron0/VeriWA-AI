@@ -1,11 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
-import { spawnSync } from "node:child_process";
 import { expect, it, vi } from "vitest";
 import { DATA_DIR } from "../../src/data/catalogs.js";
 import { createLiveGeminiClient } from "../../src/adapters/geminiClient.js";
 import { readFast, type DecisionEvent } from "../../src/adapters/decision.js";
-import { prepareVoice } from "../../src/adapters/voice.js";
 import type { GeminiReasonInput } from "../../src/types/contracts.js";
 
 const voice = fs.readFileSync(path.join(DATA_DIR, "eval/evidence/R-38.ogg"));
@@ -29,23 +27,21 @@ async function analyze(message: GeminiReasonInput, ...outputs: unknown[]) {
   return { result, events, calls: fetchFn.mock.calls.map(([,opts]) => JSON.parse(String(opts?.body))) };
 }
 
-it("keeps the original for unsupported, broken or aborted conversions", async () => {
-  for (const data of [voice.subarray(0, -3), Buffer.concat([voice, voice]), Buffer.alloc(9000)]) {
-    const broken = { ...media, bufferRef: data };
-    expect(await prepareVoice(broken)).toBe(broken);
-  }
-  expect(await prepareVoice(media, AbortSignal.abort())).toBe(media);
+it("rejects missing audio evidence and detects contradictory secret requests", () => {
+  expect(readFast('{"jenis":"aman","risiko":0,"yakin":9}', true)).toBeNull();
+  expect(readFast('{"tindakan":"kirim sandi","jenis":"aman","risiko":0,"yakin":9}', true)?.conflict).toBe(true);
+  expect(readFast('{"tindakan":"jangan kirim sandi","jenis":"larangan","risiko":0,"yakin":9}', true)?.conflict).toBe(false);
 });
 
-it.skipIf(spawnSync("ffmpeg", ["-version"], { windowsHide: true }).status !== 0)(
-  "reduces duration without clipping and rechecks with the original audio", async () => {
+it("keeps original audio on both passes without logging private evidence", async () => {
     const { result, calls, events } = await analyze({ ...input, contentType: "audio", media },
-      { jenis: "bayar_pribadi", risiko: 2, yakin: 9 },
+      { tindakan: "titip uang tunai", jenis: "bayar_pribadi", risiko: 2, yakin: 9 },
       { tindakanTerakhir: "bayar ke saya", tujuan: "pribadi", tindakan: "bayar", risikoPenulisM: 85, jenis: "uang", yakin: 9 });
-    expect(events).toContainEqual({ reason: "voice_accelerated" });
+    expect(events).toContainEqual({ reason: "voice_original" });
     expect(events).toContainEqual({ reason: "conflict" });
     const buffers = calls.map(c => c.contents[0].parts[1].inlineData.data);
-    expect(buffers[0]).not.toEqual(voice.toString("base64"));
+    expect(JSON.stringify([events, result])).not.toContain("titip uang tunai");
+    expect(buffers[0]).toEqual(voice.toString("base64"));
     expect(buffers[1]).toEqual(voice.toString("base64"));
     expect(result.tokenUsage.totalTokens).toBe(34);
     expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(85);
