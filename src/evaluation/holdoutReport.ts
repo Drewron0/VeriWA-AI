@@ -27,7 +27,7 @@ const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
 const plan = JSON.parse(read("protocol.json"));
 const fromRun = process.argv.includes("--from-run");
 const partial = process.argv.includes("--partial");
-if (partial && (optimized || suite !== "efficiency")) throw new Error("Partial reports are limited to the efficiency trial");
+if (partial && (optimized || (suite !== "efficiency" && !action))) throw new Error("Unsupported partial report");
 const suffix = retest ? ".retest" : optimized ? ".optimized" : partial ? ".partial" : "";
 const input = read(fromRun ? "../live_report." + (retest ? "speaker-retest" : optimized ? "optimized" : suite) + ".jsonl" : "predictions" + suffix + ".jsonl");
 type Row = SystemPrediction & { id: string; method: string; invalid?: boolean };
@@ -39,6 +39,12 @@ if (retest) {
 }
 // Only report a contiguous prefix of the frozen shuffle. Never select cases by outcome.
 const test = partial ? allSamples.slice(0, Math.floor(rows.length / 4)) : allSamples;
+if (partial && action) {
+  // Preserve an incomplete last case on disk, but score only complete pairs.
+  const tail = rows.splice(test.length * 4);
+  if (!test.length || tail.some(r => r.sampleId !== allSamples[test.length]?.id || r.id !== rows[0]?.id))
+    throw new Error("Checkpoint is not a contiguous prefix");
+}
 if (partial && test.length >= allSamples.length) throw new Error("Use the complete report");
 const byId = new Map(rows.map(p => [p.method + p.sampleId, p]));
 if (new Set(rows.map(r => r.id)).size !== 1 || rows.length !== test.length * ((voice || suite === "efficiency" && !optimized) ? 4 : 3) || byId.size !== rows.length)
