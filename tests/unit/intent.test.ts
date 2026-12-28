@@ -83,13 +83,15 @@ it("retains full analysis when the caption has other evidence", () => {
   expect(voiceReviewRequest({ ...audio, degradedDependencies: ["search"] })).toBeNull();
 });
 
-it("distinguishes spoken advisories from demands and rejects uncertain roles", () => {
+it("separates spoken topics from risk and rejects unclear or conflicting evidence", () => {
   const audio = { ...input, contentType: "audio" as const, media };
-  const parse = (pembicara: string, risiko: number) => readSpeaker(JSON.stringify({ pembicara, risiko, yakin: 9 }), audio);
-  expect(parse("memperingatkan", 5)?.tuple[1]).toBe("aman");
-  expect(parse("minta_rahasia", 91)?.tuple[1]).toBe("phishing");
+  const parse = (topik: string, risiko: number) => readSpeaker(JSON.stringify({ topik, risiko, yakin: 9 }), audio);
+  expect(parse("data", 5)?.tuple[1]).toBe("aman");
+  expect(parse("data", 91)?.tuple[1]).toBe("phishing");
+  expect(parse("ancaman", 5)?.conflict).toBe(true);
+  expect(parse("injeksi", 5)?.conflict).toBe(true);
   expect(parse("ragu", 5)).toBeNull();
-  expect(parse("rutin", -1)).toBeNull();
-  expect(parse("rutin", 101)).toBeNull();
-  expect(readSpeaker('{"pembicara":"rutin","risiko":2,"risiko":90,"yakin":9}', audio)).toBeNull();
+  expect(parse("lain", -1)).toBeNull();
+  expect(parse("lain", 101)).toBeNull();
+  expect(readSpeaker('{"topik":"lain","risiko":2,"risiko":90,"yakin":9}', audio)).toBeNull();
 });

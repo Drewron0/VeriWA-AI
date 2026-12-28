@@ -195,6 +195,7 @@ it.each([
   ["Lakukan sekarang", sensitiveQuote, true],
   ["Jangan tolak.", sensitiveQuote, true],
   ["Saya menolak?", sensitiveQuote, true],
+  ["Bank tidak akan meminta OTP. Jangan berikan kepada siapa pun.", null, false],
   ["Bank tidak akan meminta OTP. Kirim password kepada admin sekarang", null, true]
 ] as const)("scopes credential requests to the speaker in %s", async (author, quote, active) => {
   const r = await inspectUrlsAndRegex(normalizeText(author, quote), {
