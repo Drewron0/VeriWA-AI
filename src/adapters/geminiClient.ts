@@ -1,3 +1,4 @@
+import { reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
 import { localRoute } from "../local/routing.js";
 import type { Transcribe } from "../local/speech.js";
 import { voiceFormat, readVoice, fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
@@ -137,6 +138,7 @@ export interface LiveGeminiClientOptions {
   evidenceRouting?: boolean;
   fastRouting?: boolean;
   localRouting?: boolean;
+  intentRouting?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
   disableSearch?: boolean;
@@ -217,11 +219,13 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const { media, maskedText, quotedMaskedText } = input;
     // In a plain user turn the role already isolates the untrusted message.
     // Keep explicit boundaries when the prompt refers to m/q or includes flags.
-    const plain = options.fastRouting && !review && input.contentType === "text" &&
+    const intent = options.intentRouting && (input.contentType === "text" || input.contentType === "audio") &&
+      !input.domainSummary.length && !input.degradedDependencies.length && !input.technicalFlags.some(f => f.weight > 0);
+    const plain = (intent && !quotedMaskedText) || options.fastRouting && !review && input.contentType === "text" &&
       !quotedMaskedText && !needsContext(input);
     const parts: Array<Record<string, unknown>> = [{
       text: plain ? escapeXmlAndBreakouts(maskedText) : "<m>" + escapeXmlAndBreakouts(maskedText) + "</m>" +
-        (quotedMaskedText ? "<q>" + escapeXmlAndBreakouts(quotedMaskedText) + "</q>" : "") +
+        (quotedMaskedText ? "<q>" + escapeXmlAndBreakouts(intent && review ? reviewQuote(quotedMaskedText) : quotedMaskedText) + "</q>" : "") +
         input.technicalFlags.filter(f => f.weight > 0).map(f => f.code).join(",")
     }];
     const image = input.contentType === "image";
@@ -232,7 +236,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     if (input.contentType !== "file") appendMedia(parts, media);
     let prompt: string;
     const useEvidence = options.evidenceRouting || options.fastRouting;
-    const format = compactVoice ? voiceFormat() : fast ? fastFormat(audio)
+    const format = intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -290,7 +294,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
+      const decoded = intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
         : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
@@ -325,7 +329,8 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const demandsSecret = /\b(?:meminta|minta|kirim|bagikan|sebutkan)\w*\b.{0,28}\b(?:otp|pin|sandi|password|kode akses)\b/i.test(evidence);
     const conflict = evidenceConflict || benign !== (parsed.risk_score < 40) ||
       (!benign && protective) || (benign && !protective && demandsSecret);
-    const uncertain = parsed.confidence < 0.7 || Math.abs(parsed.risk_score - 40) <= 5;
+    const supported = intent && !conflict && parsed.risk_score >= 65 && corroborated(input, parsed.kategori);
+    const uncertain = (!supported && parsed.confidence < 0.7) || Math.abs(parsed.risk_score - 40) <= 5;
     if (conflict || uncertain) {
       options.onDecisionEvent?.({ reason: conflict ? "conflict" : parsed.confidence < 0.7 ? "low_confidence" : "boundary" });
       // Recheck ambiguous media at native detail. A second uncertain answer
@@ -345,6 +350,13 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       const publicPattern = /\b(?:hoaks?|berita|pemerintah|menteri|bmkg|bansos|gempa|tsunami|vaksin|wabah|nasional|viral|sebarkan)\b/i;
       const publicClaim = publicPattern.test(input.maskedText + " " + (input.quotedMaskedText ?? ""));
       let quick: GeminiReasoningDraft | null = null;
+      if (options.adaptive && options.intentRouting && !publicClaim) {
+        const refusal = refusalOnly(input);
+        if (refusal) {
+          options.onDecisionEvent?.({ reason: "local_refusal" });
+          return refusal;
+        }
+      }
       if (options.adaptive && (options.transcribe || options.localRouting) && !publicClaim) {
         const local = await localRoute(input, options.transcribe, message => classifyDirect(message, !options.disableSearch),
           publicPattern, reason => options.onDecisionEvent?.({ reason }));
