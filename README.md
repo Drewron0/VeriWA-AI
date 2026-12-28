@@ -49,6 +49,8 @@ Optional local GOWA container setup is documented in `docker-compose.yml`.
 
 ## Evaluation
 
+[Two new live evaluations](docs/EvidenceEvaluation.md) compare constrained decisions, quote handling and audio checks with rules and naive Gemini. On the second set, Veriwa detected 30/30 threats with two false alarms and used 9.5% fewer tokens than naive Gemini. Mean latency remained higher (1028 vs 587 ms). The latest mode is opt-in via `EVIDENCE_ROUTING=true`. Recompute offline with `pnpm run report:holdout --evidence`.
+
 The [optimized trial](docs/OptimizedRouting.md) completed all 70 messages. It matched every default verdict and used 10% fewer tokens than the default, but missed one audio threat and used 6.4% more tokens than naive Gemini. It remains opt-in via `OPTIMIZED_ROUTING=true`.
 
 Recompute the [original trial](docs/EfficiencyEvaluation.md) with `pnpm run report:holdout --efficiency` and the optimized results with `pnpm run report:holdout --optimized`. Both use stored predictions. The live command `pnpm run eval:optimized` consumes API quota for missing predictions.
