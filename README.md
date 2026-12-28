@@ -2,6 +2,8 @@
 
 VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and hoax detector built for ALP Sem 5 AI. It pairs deterministic pre-AI security checks with adaptive Gemini routing (one compact response or grounded reasoning with structured extraction) and deterministic post-processing guardrails (`final_score = max(rule_floor, llm_score)`).
 
+[Optional local routing and live comparison](docs/LocalEvaluation.md) covers the text classifier, Whisper setup, privacy and measured CPU costs.
+
 ## Architecture (9 Stages)
 
 1. **Stage 1 (`src/pipeline/stage01_ingress.ts`):** HMAC-SHA256 raw-body webhook validation, `isFromMe` echo-loop drop, non-actionable event skip, group-mention policy, atomic `message_id` deduplication, and per-sender fixed-window rate limiting with single cooldown notice.
