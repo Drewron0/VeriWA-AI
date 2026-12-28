@@ -1,3 +1,4 @@
+import { credentialAdvisory, rejectsOnly } from "../local/context.js";
 import net from "node:net";
 import { buildFlag, LIMITS, RISK_TLDS } from "../config/thresholds.js";
 import { getCatalogs } from "../data/catalogs.js";
@@ -352,6 +353,7 @@ function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): vo
 }
 
 export interface InspectUrlsAndRegexOptions {
+  replyContext?: { author: string; quote: string | null };
   safeBrowsing: SafeBrowsingAdapter;
   shortlinkResolver: ShortlinkResolverAdapter;
   shortlinkTimeoutMs: number;
@@ -572,7 +574,18 @@ export async function inspectUrlsAndRegex(
   }
 
   // 7. Social engineering, OTP/PIN, and prompt-injection regex scanning on UTS #39 skeleton.
-  scanSocialEngineering(normalized.skeletonText, flags);
+  const context = options.replyContext;
+  const rejected = context?.quote && rejectsOnly(context.author);
+  const notice = context && !context.quote && credentialAdvisory(context.author);
+  const social: TechnicalFlag[] = [];
+  scanSocialEngineering(normalized.skeletonText, social);
+  for (const flag of social) {
+    // Only scope solicitation to its actual speaker. Preserve injection,
+    // links, urgency, file signals and every hard block across both messages.
+    if (!flag.hardBlock && (rejected || notice) && flag.code === "TEXT_OTP_SOLICITATION") {
+      flags.push(buildFlag("TEXT_NEGATED_SECURITY_ADVISORY", "Peringatan atau penolakan atas permintaan data rahasia."));
+    } else flags.push(flag);
+  }
 
   // 8. PII masking runs strictly BEFORE Gemini API calls and logging.
   const masked = maskPii(normalized.nfkcText);

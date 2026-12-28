@@ -1,4 +1,5 @@
-import { reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
+import { credentialAdvisory } from "../local/context.js";
+import { speakerFormat, readSpeaker, reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
 import { localRoute } from "../local/routing.js";
 import type { Transcribe } from "../local/speech.js";
 import { voiceFormat, readVoice, fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
@@ -157,6 +158,7 @@ export interface LiveGeminiClientOptions {
   fastRouting?: boolean;
   localRouting?: boolean;
   intentRouting?: boolean;
+  roleAware?: boolean;
   experimentalVoiceReview?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
@@ -255,7 +257,8 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     if (input.contentType !== "file") appendMedia(parts, media);
     let prompt: string;
     const useEvidence = options.evidenceRouting || options.fastRouting;
-    const format = intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
+    const speaker = options.roleAware && intent && fast && audio;
+    const format = speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -313,7 +316,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
+      const decoded = speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
         : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
@@ -362,6 +365,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
   }
 
   return {
+    roleAware: !!options.roleAware,
     adaptive: !!options.adaptive,
     isMockMode: false,
 
@@ -370,6 +374,15 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       const publicClaim = publicPattern.test(input.maskedText + " " + (input.quotedMaskedText ?? ""));
       let quick: GeminiReasoningDraft | null = null;
       if (options.adaptive && options.intentRouting && !publicClaim) {
+        if (options.roleAware && input.contentType === "text" && !input.media && !input.quotedMaskedText &&
+            !input.domainSummary.length && !input.degradedDependencies.length && !input.signal?.aborted &&
+            !input.technicalFlags.some(f => f.weight > 0) && credentialAdvisory(input.maskedText)) {
+          options.onDecisionEvent?.({ reason: "local_text" });
+          return { mockMode: false, directJson: true, groundingChunks: [],
+            tokenUsage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+            rawAnalysisText: JSON.stringify({ kategori: "aman", risk_score: 0, confidence: 1,
+              alasan: ["Pesan mengingatkan agar data rahasia tidak diberikan."], is_local_unindexed: false }) };
+        }
         const refusal = refusalOnly(input);
         if (refusal) {
           options.onDecisionEvent?.({ reason: "local_refusal" });

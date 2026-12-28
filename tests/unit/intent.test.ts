@@ -1,4 +1,4 @@
-import { reviewQuote } from "../../src/adapters/intent.js";
+import { readSpeaker, reviewQuote } from "../../src/adapters/intent.js";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, it, vi } from "vitest";
@@ -81,4 +81,15 @@ it("retains full analysis when the caption has other evidence", () => {
   expect(voiceReviewRequest(audio)?.contents[0]?.parts).toHaveLength(2);
   expect(voiceReviewRequest({ ...audio, quotedMaskedText: "Pesan awal" })).toBeNull();
   expect(voiceReviewRequest({ ...audio, degradedDependencies: ["search"] })).toBeNull();
+});
+
+it("distinguishes spoken advisories from demands and rejects uncertain roles", () => {
+  const audio = { ...input, contentType: "audio" as const, media };
+  const parse = (pembicara: string, risiko: number) => readSpeaker(JSON.stringify({ pembicara, risiko, yakin: 9 }), audio);
+  expect(parse("memperingatkan", 5)?.tuple[1]).toBe("aman");
+  expect(parse("minta_rahasia", 91)?.tuple[1]).toBe("phishing");
+  expect(parse("ragu", 5)).toBeNull();
+  expect(parse("rutin", -1)).toBeNull();
+  expect(parse("rutin", 101)).toBeNull();
+  expect(readSpeaker('{"pembicara":"rutin","risiko":2,"risiko":90,"yakin":9}', audio)).toBeNull();
 });

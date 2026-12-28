@@ -100,6 +100,8 @@ export async function runPipeline(
     const [fileSettled, urlSettled] = await Promise.allSettled([
       inspectFile(msg.media, deps.config.maxFileBytes),
       inspectUrlsAndRegex(normalized, {
+        ...(deps.gemini.roleAware && msg.contentType === "text" && !msg.media &&
+          { replyContext: { author: msg.rawText, quote: msg.quotedText ?? null } }),
         safeBrowsing: deps.safeBrowsing,
         shortlinkResolver: deps.shortlinkResolver,
         shortlinkTimeoutMs: deps.config.shortlinkTimeoutMs,
