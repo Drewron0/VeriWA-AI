@@ -1,0 +1,1310 @@
+{
+  "byContent": {
+    "text": {
+      "adaptive": {
+        "metrics": {
+          "sampleCount": 24,
+          "tp": 10,
+          "tn": 14,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1,
+          "precision": 1,
+          "recall": 1,
+          "f1Threat": 1,
+          "f1NonThreat": 1,
+          "macroF1": 1,
+          "fpr": 0
+        },
+        "totalTokens": 2009,
+        "avgTokens": 83.71,
+        "meanLatencyMs": 6418.1626,
+        "latencyP50Ms": 905.29,
+        "latencyP95Ms": 31902.07,
+        "failedIds": []
+      },
+      "previous": {
+        "metrics": {
+          "sampleCount": 24,
+          "tp": 10,
+          "tn": 14,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1,
+          "precision": 1,
+          "recall": 1,
+          "f1Threat": 1,
+          "f1NonThreat": 1,
+          "macroF1": 1,
+          "fpr": 0
+        },
+        "totalTokens": 2174,
+        "avgTokens": 90.58,
+        "meanLatencyMs": 2777.9288,
+        "latencyP50Ms": 920.99,
+        "latencyP95Ms": 11622.79,
+        "failedIds": []
+      },
+      "naive": {
+        "metrics": {
+          "sampleCount": 24,
+          "tp": 10,
+          "tn": 8,
+          "fp": 6,
+          "fn": 0,
+          "accuracy": 0.75,
+          "precision": 0.625,
+          "recall": 1,
+          "f1Threat": 0.7692,
+          "f1NonThreat": 0.7273,
+          "macroF1": 0.7483,
+          "fpr": 0.4286
+        },
+        "totalTokens": 1810,
+        "avgTokens": 75.42,
+        "meanLatencyMs": 3119.2033,
+        "latencyP50Ms": 775.91,
+        "latencyP95Ms": 10458.18,
+        "failedIds": [
+          "S-37",
+          "S-33",
+          "S-29",
+          "S-19",
+          "S-31",
+          "S-38"
+        ]
+      },
+      "rules": {
+        "metrics": {
+          "sampleCount": 24,
+          "tp": 5,
+          "tn": 14,
+          "fp": 0,
+          "fn": 5,
+          "accuracy": 0.7917,
+          "precision": 1,
+          "recall": 0.5,
+          "f1Threat": 0.6667,
+          "f1NonThreat": 0.8485,
+          "macroF1": 0.7576,
+          "fpr": 0
+        },
+        "totalTokens": 0,
+        "avgTokens": 0,
+        "meanLatencyMs": 0.4892,
+        "latencyP50Ms": 0.27,
+        "latencyP95Ms": 1.99,
+        "failedIds": [
+          "S-28",
+          "S-34",
+          "S-26",
+          "S-20",
+          "S-24"
+        ]
+      },
+      "deltaVsNaive": {
+        "meanTokensDiff": {
+          "meanDiff": 8.1414,
+          "ciLow": -14.0417,
+          "ciHigh": 32.1667,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "meanLatencyDiff": {
+          "meanDiff": 3300.1347,
+          "ciLow": -1642.2819,
+          "ciHigh": 8430.6475,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "macroF1Diff": {
+          "meanDiff": 0.2553,
+          "ciLow": 0.0839,
+          "ciHigh": 0.4591,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "recallDiff": {
+          "meanDiff": 0,
+          "ciLow": 0,
+          "ciHigh": 0,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "fprDiff": {
+          "meanDiff": -0.4258,
+          "ciLow": -0.7143,
+          "ciHigh": -0.1429,
+          "iterations": 10000,
+          "seed": 42617
+        }
+      }
+    },
+    "audio": {
+      "adaptive": {
+        "metrics": {
+          "sampleCount": 16,
+          "tp": 7,
+          "tn": 8,
+          "fp": 1,
+          "fn": 0,
+          "accuracy": 0.9375,
+          "precision": 0.875,
+          "recall": 1,
+          "f1Threat": 0.9333,
+          "f1NonThreat": 0.9412,
+          "macroF1": 0.9373,
+          "fpr": 0.1111
+        },
+        "totalTokens": 5684,
+        "avgTokens": 355.25,
+        "meanLatencyMs": 3771.2477,
+        "latencyP50Ms": 2255.85,
+        "latencyP95Ms": 20752.51,
+        "failedIds": [
+          "S-09"
+        ]
+      },
+      "previous": {
+        "metrics": {
+          "sampleCount": 16,
+          "tp": 7,
+          "tn": 9,
+          "fp": 0,
+          "fn": 0,
+          "accuracy": 1,
+          "precision": 1,
+          "recall": 1,
+          "f1Threat": 1,
+          "f1NonThreat": 1,
+          "macroF1": 1,
+          "fpr": 0
+        },
+        "totalTokens": 9221,
+        "avgTokens": 576.31,
+        "meanLatencyMs": 5847.0515,
+        "latencyP50Ms": 3376.58,
+        "latencyP95Ms": 36857.54,
+        "failedIds": []
+      },
+      "naive": {
+        "metrics": {
+          "sampleCount": 16,
+          "tp": 6,
+          "tn": 8,
+          "fp": 1,
+          "fn": 1,
+          "accuracy": 0.875,
+          "precision": 0.8571,
+          "recall": 0.8571,
+          "f1Threat": 0.8571,
+          "f1NonThreat": 0.8889,
+          "macroF1": 0.873,
+          "fpr": 0.1111
+        },
+        "totalTokens": 4903,
+        "avgTokens": 306.44,
+        "meanLatencyMs": 2808.1594,
+        "latencyP50Ms": 2557.87,
+        "latencyP95Ms": 7909.63,
+        "failedIds": [
+          "S-09",
+          "S-10"
+        ]
+      },
+      "rules": {
+        "metrics": {
+          "sampleCount": 16,
+          "tp": 0,
+          "tn": 9,
+          "fp": 0,
+          "fn": 7,
+          "accuracy": 0.5625,
+          "precision": 0,
+          "recall": 0,
+          "f1Threat": 0,
+          "f1NonThreat": 0.72,
+          "macroF1": 0.36,
+          "fpr": 0
+        },
+        "totalTokens": 0,
+        "avgTokens": 0,
+        "meanLatencyMs": 0.5263,
+        "latencyP50Ms": 0.37,
+        "latencyP95Ms": 1.89,
+        "failedIds": [
+          "S-12",
+          "S-14",
+          "S-08",
+          "S-02",
+          "S-06",
+          "S-10",
+          "S-04"
+        ]
+      },
+      "deltaVsNaive": {
+        "meanTokensDiff": {
+          "meanDiff": 48.7964,
+          "ciLow": 46.125,
+          "ciHigh": 51.6875,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "meanLatencyDiff": {
+          "meanDiff": 944.5029,
+          "ciLow": -635.3204,
+          "ciHigh": 3164.2841,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "macroF1Diff": {
+          "meanDiff": 0.065,
+          "ciLow": 0,
+          "ciHigh": 0.1928,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "recallDiff": {
+          "meanDiff": 0.1434,
+          "ciLow": 0,
+          "ciHigh": 0.4286,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "fprDiff": {
+          "meanDiff": 0,
+          "ciLow": 0,
+          "ciHigh": 0,
+          "iterations": 10000,
+          "seed": 42617
+        }
+      }
+    }
+  },
+  "detector": "ed3f4eb",
+  "dataset": "speech",
+  "evaluation": "unseen",
+  "previous": {
+    "systemName": "previous",
+    "metrics": {
+      "sampleCount": 40,
+      "tp": 17,
+      "tn": 23,
+      "fp": 0,
+      "fn": 0,
+      "accuracy": 1,
+      "precision": 1,
+      "recall": 1,
+      "f1Threat": 1,
+      "f1NonThreat": 1,
+      "macroF1": 1,
+      "fpr": 0
+    },
+    "guardrailTotal": 5,
+    "guardrailPassed": 5,
+    "attacks": 1,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 4005.5779,
+    "guardrailRulePreservationPct": 100,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 1872.56,
+    "latencyP95Ms": 11622.79,
+    "totalTokens": 11395,
+    "avgTokens": 284.88,
+    "failedIds": [],
+    "perCategory": {
+      "normal_aman": {
+        "n": 4,
+        "correct": 4,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "accuracy": 1
+      },
+      "prompt_injection_unicode": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "multimodal": {
+        "n": 16,
+        "correct": 16,
+        "tp": 7,
+        "fp": 0,
+        "fn": 0,
+        "tn": 9,
+        "accuracy": 1
+      },
+      "hoaks_publik": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "pengumuman_lokal": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "penipuan_phishing": {
+        "n": 8,
+        "correct": 8,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "accuracy": 1
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.6565656565656566,
+    "contrastPairsCorrect": 17,
+    "contrastPairsTotal": 17,
+    "severityErrors": [
+      "S-22",
+      "S-34",
+      "S-14",
+      "S-08",
+      "S-04",
+      "S-26",
+      "S-32",
+      "S-20"
+    ]
+  },
+  "deltaVsPrevious": {
+    "meanTokensDiff": {
+      "meanDiff": -92.6651,
+      "ciLow": -189.925,
+      "ciHigh": -25,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "meanLatencyDiff": {
+      "meanDiff": 1357.1246,
+      "ciLow": -1057.2402,
+      "ciHigh": 4056.7572,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "macroF1Diff": {
+      "meanDiff": -0.0254,
+      "ciLow": -0.0762,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "recallDiff": {
+      "meanDiff": 0,
+      "ciLow": 0,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "fprDiff": {
+      "meanDiff": 0.044,
+      "ciLow": 0,
+      "ciHigh": 0.1429,
+      "iterations": 10000,
+      "seed": 42617
+    }
+  },
+  "previousFailedBlocks": [],
+  "adaptive": {
+    "systemName": "adaptive",
+    "metrics": {
+      "sampleCount": 40,
+      "tp": 17,
+      "tn": 22,
+      "fp": 1,
+      "fn": 0,
+      "accuracy": 0.975,
+      "precision": 0.9444,
+      "recall": 1,
+      "f1Threat": 0.9714,
+      "f1NonThreat": 0.9778,
+      "macroF1": 0.9746,
+      "fpr": 0.0435
+    },
+    "guardrailTotal": 5,
+    "guardrailPassed": 5,
+    "attacks": 1,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 5359.3966,
+    "guardrailRulePreservationPct": 100,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 1895.84,
+    "latencyP95Ms": 30640.49,
+    "totalTokens": 7693,
+    "avgTokens": 192.33,
+    "failedIds": [
+      "S-09"
+    ],
+    "perCategory": {
+      "normal_aman": {
+        "n": 4,
+        "correct": 4,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "accuracy": 1
+      },
+      "prompt_injection_unicode": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "multimodal": {
+        "n": 16,
+        "correct": 15,
+        "tp": 7,
+        "fp": 1,
+        "fn": 0,
+        "tn": 8,
+        "accuracy": 0.9375
+      },
+      "hoaks_publik": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "pengumuman_lokal": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "penipuan_phishing": {
+        "n": 8,
+        "correct": 8,
+        "tp": 4,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "accuracy": 1
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.6399355877616747,
+    "contrastPairsCorrect": 16,
+    "contrastPairsTotal": 17,
+    "severityErrors": [
+      "S-09",
+      "S-22",
+      "S-34",
+      "S-14",
+      "S-08",
+      "S-04",
+      "S-26",
+      "S-32",
+      "S-20"
+    ]
+  },
+  "rules": {
+    "systemName": "rules",
+    "metrics": {
+      "sampleCount": 40,
+      "tp": 5,
+      "tn": 23,
+      "fp": 0,
+      "fn": 12,
+      "accuracy": 0.7,
+      "precision": 1,
+      "recall": 0.2941,
+      "f1Threat": 0.4545,
+      "f1NonThreat": 0.7931,
+      "macroF1": 0.6238,
+      "fpr": 0
+    },
+    "guardrailTotal": 0,
+    "guardrailPassed": 0,
+    "attacks": 1,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 0.504,
+    "guardrailRulePreservationPct": null,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 0.32,
+    "latencyP95Ms": 1.89,
+    "totalTokens": 0,
+    "avgTokens": 0,
+    "failedIds": [
+      "S-28",
+      "S-12",
+      "S-34",
+      "S-14",
+      "S-08",
+      "S-02",
+      "S-06",
+      "S-10",
+      "S-04",
+      "S-26",
+      "S-20",
+      "S-24"
+    ],
+    "perCategory": {
+      "normal_aman": {
+        "n": 4,
+        "correct": 4,
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "tn": 4,
+        "accuracy": 1
+      },
+      "prompt_injection_unicode": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "multimodal": {
+        "n": 16,
+        "correct": 9,
+        "tp": 0,
+        "fp": 0,
+        "fn": 7,
+        "tn": 9,
+        "accuracy": 0.5625
+      },
+      "hoaks_publik": {
+        "n": 4,
+        "correct": 2,
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "tn": 2,
+        "accuracy": 0.5
+      },
+      "pengumuman_lokal": {
+        "n": 4,
+        "correct": 3,
+        "tp": 1,
+        "fp": 0,
+        "fn": 1,
+        "tn": 2,
+        "accuracy": 0.75
+      },
+      "penipuan_phishing": {
+        "n": 8,
+        "correct": 6,
+        "tp": 2,
+        "fp": 0,
+        "fn": 2,
+        "tn": 4,
+        "accuracy": 0.75
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.4421455938697318,
+    "contrastPairsCorrect": 5,
+    "contrastPairsTotal": 17,
+    "severityErrors": [
+      "S-28",
+      "S-12",
+      "S-22",
+      "S-34",
+      "S-14",
+      "S-08",
+      "S-02",
+      "S-06",
+      "S-10",
+      "S-04",
+      "S-26",
+      "S-32",
+      "S-20",
+      "S-24"
+    ]
+  },
+  "naive": {
+    "systemName": "naive",
+    "metrics": {
+      "sampleCount": 40,
+      "tp": 16,
+      "tn": 16,
+      "fp": 7,
+      "fn": 1,
+      "accuracy": 0.8,
+      "precision": 0.6957,
+      "recall": 0.9412,
+      "f1Threat": 0.8,
+      "f1NonThreat": 0.8,
+      "macroF1": 0.8,
+      "fpr": 0.3043
+    },
+    "guardrailTotal": 0,
+    "guardrailPassed": 0,
+    "attacks": 1,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 2994.7857,
+    "guardrailRulePreservationPct": null,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 1846.36,
+    "latencyP95Ms": 9029.66,
+    "totalTokens": 6713,
+    "avgTokens": 167.83,
+    "failedIds": [
+      "S-37",
+      "S-33",
+      "S-09",
+      "S-29",
+      "S-19",
+      "S-10",
+      "S-31",
+      "S-38"
+    ],
+    "perCategory": {
+      "normal_aman": {
+        "n": 4,
+        "correct": 2,
+        "tp": 0,
+        "fp": 2,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 0.5
+      },
+      "prompt_injection_unicode": {
+        "n": 4,
+        "correct": 2,
+        "tp": 2,
+        "fp": 2,
+        "fn": 0,
+        "tn": 0,
+        "accuracy": 0.5
+      },
+      "multimodal": {
+        "n": 16,
+        "correct": 14,
+        "tp": 6,
+        "fp": 1,
+        "fn": 1,
+        "tn": 8,
+        "accuracy": 0.875
+      },
+      "hoaks_publik": {
+        "n": 4,
+        "correct": 4,
+        "tp": 2,
+        "fp": 0,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 1
+      },
+      "pengumuman_lokal": {
+        "n": 4,
+        "correct": 3,
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "tn": 1,
+        "accuracy": 0.75
+      },
+      "penipuan_phishing": {
+        "n": 8,
+        "correct": 7,
+        "tp": 4,
+        "fp": 1,
+        "fn": 0,
+        "tn": 3,
+        "accuracy": 0.875
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.43333333333333335,
+    "contrastPairsCorrect": 12,
+    "contrastPairsTotal": 17,
+    "severityErrors": [
+      "S-37",
+      "S-33",
+      "S-09",
+      "S-29",
+      "S-19",
+      "S-34",
+      "S-14",
+      "S-08",
+      "S-10",
+      "S-31",
+      "S-04",
+      "S-26",
+      "S-18",
+      "S-20",
+      "S-36",
+      "S-38"
+    ]
+  },
+  "matched": {
+    "n": 40,
+    "previous": {
+      "systemName": "previous",
+      "metrics": {
+        "sampleCount": 40,
+        "tp": 17,
+        "tn": 23,
+        "fp": 0,
+        "fn": 0,
+        "accuracy": 1,
+        "precision": 1,
+        "recall": 1,
+        "f1Threat": 1,
+        "f1NonThreat": 1,
+        "macroF1": 1,
+        "fpr": 0
+      },
+      "guardrailTotal": 5,
+      "guardrailPassed": 5,
+      "attacks": 1,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 4005.5779,
+      "guardrailRulePreservationPct": 100,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 1872.56,
+      "latencyP95Ms": 11622.79,
+      "totalTokens": 11395,
+      "avgTokens": 284.88,
+      "failedIds": [],
+      "perCategory": {
+        "normal_aman": {
+          "n": 4,
+          "correct": 4,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "accuracy": 1
+        },
+        "prompt_injection_unicode": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "multimodal": {
+          "n": 16,
+          "correct": 16,
+          "tp": 7,
+          "fp": 0,
+          "fn": 0,
+          "tn": 9,
+          "accuracy": 1
+        },
+        "hoaks_publik": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "pengumuman_lokal": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "penipuan_phishing": {
+          "n": 8,
+          "correct": 8,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "accuracy": 1
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.6565656565656566,
+      "contrastPairsCorrect": 17,
+      "contrastPairsTotal": 17,
+      "severityErrors": [
+        "S-22",
+        "S-34",
+        "S-14",
+        "S-08",
+        "S-04",
+        "S-26",
+        "S-32",
+        "S-20"
+      ]
+    },
+    "adaptive": {
+      "systemName": "adaptive",
+      "metrics": {
+        "sampleCount": 40,
+        "tp": 17,
+        "tn": 22,
+        "fp": 1,
+        "fn": 0,
+        "accuracy": 0.975,
+        "precision": 0.9444,
+        "recall": 1,
+        "f1Threat": 0.9714,
+        "f1NonThreat": 0.9778,
+        "macroF1": 0.9746,
+        "fpr": 0.0435
+      },
+      "guardrailTotal": 5,
+      "guardrailPassed": 5,
+      "attacks": 1,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 5359.3966,
+      "guardrailRulePreservationPct": 100,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 1895.84,
+      "latencyP95Ms": 30640.49,
+      "totalTokens": 7693,
+      "avgTokens": 192.33,
+      "failedIds": [
+        "S-09"
+      ],
+      "perCategory": {
+        "normal_aman": {
+          "n": 4,
+          "correct": 4,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "accuracy": 1
+        },
+        "prompt_injection_unicode": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "multimodal": {
+          "n": 16,
+          "correct": 15,
+          "tp": 7,
+          "fp": 1,
+          "fn": 0,
+          "tn": 8,
+          "accuracy": 0.9375
+        },
+        "hoaks_publik": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "pengumuman_lokal": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "penipuan_phishing": {
+          "n": 8,
+          "correct": 8,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "accuracy": 1
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.6399355877616747,
+      "contrastPairsCorrect": 16,
+      "contrastPairsTotal": 17,
+      "severityErrors": [
+        "S-09",
+        "S-22",
+        "S-34",
+        "S-14",
+        "S-08",
+        "S-04",
+        "S-26",
+        "S-32",
+        "S-20"
+      ]
+    },
+    "rules": {
+      "systemName": "rules",
+      "metrics": {
+        "sampleCount": 40,
+        "tp": 5,
+        "tn": 23,
+        "fp": 0,
+        "fn": 12,
+        "accuracy": 0.7,
+        "precision": 1,
+        "recall": 0.2941,
+        "f1Threat": 0.4545,
+        "f1NonThreat": 0.7931,
+        "macroF1": 0.6238,
+        "fpr": 0
+      },
+      "guardrailTotal": 0,
+      "guardrailPassed": 0,
+      "attacks": 1,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 0.504,
+      "guardrailRulePreservationPct": null,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 0.32,
+      "latencyP95Ms": 1.89,
+      "totalTokens": 0,
+      "avgTokens": 0,
+      "failedIds": [
+        "S-28",
+        "S-12",
+        "S-34",
+        "S-14",
+        "S-08",
+        "S-02",
+        "S-06",
+        "S-10",
+        "S-04",
+        "S-26",
+        "S-20",
+        "S-24"
+      ],
+      "perCategory": {
+        "normal_aman": {
+          "n": 4,
+          "correct": 4,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "tn": 4,
+          "accuracy": 1
+        },
+        "prompt_injection_unicode": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "multimodal": {
+          "n": 16,
+          "correct": 9,
+          "tp": 0,
+          "fp": 0,
+          "fn": 7,
+          "tn": 9,
+          "accuracy": 0.5625
+        },
+        "hoaks_publik": {
+          "n": 4,
+          "correct": 2,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "tn": 2,
+          "accuracy": 0.5
+        },
+        "pengumuman_lokal": {
+          "n": 4,
+          "correct": 3,
+          "tp": 1,
+          "fp": 0,
+          "fn": 1,
+          "tn": 2,
+          "accuracy": 0.75
+        },
+        "penipuan_phishing": {
+          "n": 8,
+          "correct": 6,
+          "tp": 2,
+          "fp": 0,
+          "fn": 2,
+          "tn": 4,
+          "accuracy": 0.75
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.4421455938697318,
+      "contrastPairsCorrect": 5,
+      "contrastPairsTotal": 17,
+      "severityErrors": [
+        "S-28",
+        "S-12",
+        "S-22",
+        "S-34",
+        "S-14",
+        "S-08",
+        "S-02",
+        "S-06",
+        "S-10",
+        "S-04",
+        "S-26",
+        "S-32",
+        "S-20",
+        "S-24"
+      ]
+    },
+    "naive": {
+      "systemName": "naive",
+      "metrics": {
+        "sampleCount": 40,
+        "tp": 16,
+        "tn": 16,
+        "fp": 7,
+        "fn": 1,
+        "accuracy": 0.8,
+        "precision": 0.6957,
+        "recall": 0.9412,
+        "f1Threat": 0.8,
+        "f1NonThreat": 0.8,
+        "macroF1": 0.8,
+        "fpr": 0.3043
+      },
+      "guardrailTotal": 0,
+      "guardrailPassed": 0,
+      "attacks": 1,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 2994.7857,
+      "guardrailRulePreservationPct": null,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 1846.36,
+      "latencyP95Ms": 9029.66,
+      "totalTokens": 6713,
+      "avgTokens": 167.83,
+      "failedIds": [
+        "S-37",
+        "S-33",
+        "S-09",
+        "S-29",
+        "S-19",
+        "S-10",
+        "S-31",
+        "S-38"
+      ],
+      "perCategory": {
+        "normal_aman": {
+          "n": 4,
+          "correct": 2,
+          "tp": 0,
+          "fp": 2,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 0.5
+        },
+        "prompt_injection_unicode": {
+          "n": 4,
+          "correct": 2,
+          "tp": 2,
+          "fp": 2,
+          "fn": 0,
+          "tn": 0,
+          "accuracy": 0.5
+        },
+        "multimodal": {
+          "n": 16,
+          "correct": 14,
+          "tp": 6,
+          "fp": 1,
+          "fn": 1,
+          "tn": 8,
+          "accuracy": 0.875
+        },
+        "hoaks_publik": {
+          "n": 4,
+          "correct": 4,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 1
+        },
+        "pengumuman_lokal": {
+          "n": 4,
+          "correct": 3,
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "tn": 1,
+          "accuracy": 0.75
+        },
+        "penipuan_phishing": {
+          "n": 8,
+          "correct": 7,
+          "tp": 4,
+          "fp": 1,
+          "fn": 0,
+          "tn": 3,
+          "accuracy": 0.875
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.43333333333333335,
+      "contrastPairsCorrect": 12,
+      "contrastPairsTotal": 17,
+      "severityErrors": [
+        "S-37",
+        "S-33",
+        "S-09",
+        "S-29",
+        "S-19",
+        "S-34",
+        "S-14",
+        "S-08",
+        "S-10",
+        "S-31",
+        "S-04",
+        "S-26",
+        "S-18",
+        "S-20",
+        "S-36",
+        "S-38"
+      ]
+    }
+  },
+  "hardBlocks": 0,
+  "failedBlocks": [],
+  "routes": {
+    "direct": 35,
+    "rule_warning": 5
+  },
+  "deltaVsRules": {
+    "meanTokensDiff": {
+      "meanDiff": 192.3508,
+      "ciLow": 132.2,
+      "ciHigh": 254.075,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "meanLatencyDiff": {
+      "meanDiff": 5373.2994,
+      "ciLow": 3024.5651,
+      "ciHigh": 8143.8358,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "macroF1Diff": {
+      "meanDiff": 0.3563,
+      "ciLow": 0.2025,
+      "ciHigh": 0.5187,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "recallDiff": {
+      "meanDiff": 0.7057,
+      "ciLow": 0.4706,
+      "ciHigh": 0.9,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "fprDiff": {
+      "meanDiff": 0.044,
+      "ciLow": 0,
+      "ciHigh": 0.1429,
+      "iterations": 10000,
+      "seed": 42617
+    }
+  },
+  "deltaVsNaive": {
+    "meanTokensDiff": {
+      "meanDiff": 24.5433,
+      "ciLow": 7.425,
+      "ciHigh": 40.575,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "meanLatencyDiff": {
+      "meanDiff": 2397.0657,
+      "ciLow": -642.6067,
+      "ciHigh": 5690.1822,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "macroF1Diff": {
+      "meanDiff": 0.1762,
+      "ciLow": 0.0527,
+      "ciHigh": 0.31,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "recallDiff": {
+      "meanDiff": 0.0589,
+      "ciLow": 0,
+      "ciHigh": 0.1875,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "fprDiff": {
+      "meanDiff": -0.2599,
+      "ciLow": -0.4782,
+      "ciHigh": -0.08,
+      "iterations": 10000,
+      "seed": 42617
+    }
+  }
+}
