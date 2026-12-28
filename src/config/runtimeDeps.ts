@@ -67,15 +67,17 @@ export function createRuntimeDependencies(config: AppConfig): {
     defaultMaxHops: config.shortlinkMaxHops
   });
 
+  const optimized = config.optimizedRouting || config.verifiedRouting || config.evidenceRouting || config.fastRouting;
   const gemini =
     config.appMode === "live" && config.geminiApiKey.length > 0
       ? createLiveGeminiClient({
           adaptive: true,
-          optimized: config.optimizedRouting || config.verifiedRouting || config.evidenceRouting,
+          optimized,
+          fastRouting: config.fastRouting,
           evidenceRouting: config.evidenceRouting,
           verifiedRouting: config.verifiedRouting,
           onDecisionEvent(event) {
-            if (config.optimizedRouting || config.verifiedRouting || config.evidenceRouting) logger.info("gemini_decision", { ...event });
+            if (optimized) logger.info("gemini_decision", { ...event });
           },
           allowSearchFallback: true,
           apiKey: config.geminiApiKey,

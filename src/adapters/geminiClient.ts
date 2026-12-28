@@ -1,4 +1,5 @@
-import { evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
+import { prepareVoice } from "./voice.js";
+import { fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
 import { parseStructuredGeminiJson } from "../pipeline/stage07_structuredOutput.js";
 import { getCatalogs } from "../data/catalogs.js";
 import { LIMITS } from "../config/thresholds.js";
@@ -133,6 +134,7 @@ export interface LiveGeminiClientOptions {
   optimized?: boolean;
   verifiedRouting?: boolean;
   evidenceRouting?: boolean;
+  fastRouting?: boolean;
   onDecisionEvent?: (event: DecisionEvent) => void;
   disableSearch?: boolean;
   allowSearchFallback?: boolean;
@@ -215,11 +217,17 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
         (quotedMaskedText ? "<q>" + escapeXmlAndBreakouts(quotedMaskedText) + "</q>" : "") +
         input.technicalFlags.filter(f => f.weight > 0).map(f => f.code).join(",")
     }];
-    if (input.contentType !== "file") appendMedia(parts, media);
     const image = input.contentType === "image";
     const audio = input.contentType === "audio";
+    const fast = options.fastRouting && !review && !image && !quotedMaskedText;
+    const selected = fast && audio ? await prepareVoice(media, input.signal) : media;
+    if (fast && audio) options.onDecisionEvent?.({ reason: selected === media ? "voice_original" : "voice_accelerated" });
+    if (input.contentType !== "file") appendMedia(parts, selected);
     let prompt: string;
-    const format = options.evidenceRouting ? evidenceFormat(input, review) : options.verifiedRouting ? decisionFormat(input, review) : null;
+    const useEvidence = options.evidenceRouting || options.fastRouting;
+    const format = fast ? fastFormat(audio)
+      : useEvidence ? evidenceFormat(input, review)
+      : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
     if (format) {
       prompt = format.prompt;
@@ -272,7 +280,8 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = options.evidenceRouting ? readEvidence(raw, input) : readDecision(raw, input);
+      const decoded = fast ? readFast(raw, audio)
+        : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
       evidenceConflict = decoded.conflict;
@@ -357,7 +366,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
 
       // Without grounding there are no search links to reconcile. Request the
       // final schema with the original evidence instead of re-sending prose.
-      const structured = (!!options.verifiedRouting || !!options.optimized || !!options.compactDecision) && !!options.adaptive && !!options.disableSearch;
+      const structured = (!!options.fastRouting || !!options.verifiedRouting || !!options.optimized || !!options.compactDecision) && !!options.adaptive && !!options.disableSearch;
       const analyze = (search: boolean) => callGenerateContent("analysis", {
         systemInstruction: { parts: [{ text: STAGE6_SYSTEM_INSTRUCTION + "\n" + (search
           ? "Gunakan Google Search bila perlu untuk memverifikasi klaim berita/hoaks publik."
