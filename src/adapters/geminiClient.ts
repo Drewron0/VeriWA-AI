@@ -1,3 +1,5 @@
+import { localRoute } from "../local/routing.js";
+import type { Transcribe } from "../local/speech.js";
 import { fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
 import { parseStructuredGeminiJson } from "../pipeline/stage07_structuredOutput.js";
 import { getCatalogs } from "../data/catalogs.js";
@@ -134,6 +136,7 @@ export interface LiveGeminiClientOptions {
   verifiedRouting?: boolean;
   evidenceRouting?: boolean;
   fastRouting?: boolean;
+  transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
   disableSearch?: boolean;
   allowSearchFallback?: boolean;
@@ -334,11 +337,24 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     isMockMode: false,
 
     async reasonWithGrounding(input: GeminiReasonInput): Promise<GeminiReasoningDraft> {
-      const publicClaim = /\b(?:hoaks?|berita|pemerintah|menteri|bmkg|bansos|gempa|tsunami|vaksin|wabah|nasional|viral|sebarkan)\b/i
-        .test(input.maskedText + " " + (input.quotedMaskedText ?? ""));
+      const publicPattern = /\b(?:hoaks?|berita|pemerintah|menteri|bmkg|bansos|gempa|tsunami|vaksin|wabah|nasional|viral|sebarkan)\b/i;
+      const publicClaim = publicPattern.test(input.maskedText + " " + (input.quotedMaskedText ?? ""));
+      let quick: GeminiReasoningDraft | null = null;
+      if (options.adaptive && options.transcribe && !publicClaim) {
+        const local = await localRoute(input, options.transcribe, message => classifyDirect(message, !options.disableSearch),
+          publicPattern, reason => options.onDecisionEvent?.({ reason }));
+        if (local?.directJson || local?.degraded) return local;
+        if (local) {
+          const original = await classifyDirect(input, !options.disableSearch);
+          for (const k of ["inputTokens", "outputTokens", "totalTokens"] as const)
+            original.tokenUsage[k] += local.tokenUsage[k];
+          if (original.directJson || original.degraded) return original;
+          quick = original;
+        }
+      }
       if (options.optimized && publicClaim && !options.disableSearch) options.onDecisionEvent?.({ reason: "search" });
       else if (options.optimized && needsContext(input)) options.onDecisionEvent?.({ reason: "context_required" });
-      let quick = options.adaptive && (options.disableSearch || !publicClaim)
+      quick ??= options.adaptive && (options.disableSearch || !publicClaim)
         ? await classifyDirect(input, !options.disableSearch) : null;
       if (quick?.directJson || quick?.degraded) return quick;
       const parts: Array<Record<string, unknown>> = [];

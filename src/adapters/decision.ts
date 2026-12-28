@@ -49,7 +49,7 @@ export function decodeDecision(raw: string) {
 export type CallStage = "code" | "context" | "review" | "analysis" | "extraction" | "naive";
 export type DecisionEvent =
   | { stage: CallStage; attempt: number; elapsedMs: number; tokens: number | null; status: number }
-  | { reason: "voice_original" | "context_required" | "local_repair" | "invalid_format" | "conflict" | "low_confidence" | "boundary" | "search" };
+  | { reason: "local_text" | "local_voice" | "stt_text" | "stt_fallback" | "voice_original" | "context_required" | "local_repair" | "invalid_format" | "conflict" | "low_confidence" | "boundary" | "search" };
 
 // Constrain the wire format at generation time. Validate the meaning separately.
 export function decisionFormat(input: GeminiReasonInput, review: boolean) {

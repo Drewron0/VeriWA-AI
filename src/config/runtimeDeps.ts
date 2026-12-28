@@ -1,3 +1,4 @@
+import { LocalSpeech } from "../local/speech.js";
 import fs from "node:fs";
 import path from "node:path";
 import type { AppConfig } from "./env.js";
@@ -67,13 +68,15 @@ export function createRuntimeDependencies(config: AppConfig): {
     defaultMaxHops: config.shortlinkMaxHops
   });
 
-  const optimized = config.optimizedRouting || config.verifiedRouting || config.evidenceRouting || config.fastRouting;
+  const speech = config.localRouting && config.appMode === "live" ? new LocalSpeech() : null;
+  const optimized = !!speech || config.optimizedRouting || config.verifiedRouting || config.evidenceRouting || config.fastRouting;
   const gemini =
     config.appMode === "live" && config.geminiApiKey.length > 0
       ? createLiveGeminiClient({
           adaptive: true,
           optimized,
-          fastRouting: config.fastRouting,
+          fastRouting: !!speech || config.fastRouting,
+          ...(speech && { transcribe: speech.transcribe }),
           evidenceRouting: config.evidenceRouting,
           verifiedRouting: config.verifiedRouting,
           onDecisionEvent(event) {
@@ -112,6 +115,7 @@ export function createRuntimeDependencies(config: AppConfig): {
     deps,
     gowa,
     dispose: () => {
+      speech?.dispose();
       dedupStore.dispose();
       rateLimitStore.dispose();
       cooldownNoticeStore.dispose();

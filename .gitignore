@@ -15,3 +15,7 @@ tmp/
 # Live reports may contain search results and reviewer notes.
 data/eval/live_report.*
 data/eval/review-*.csv
+
+.venv/
+.local-models/
+__pycache__/
