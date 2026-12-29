@@ -10,6 +10,8 @@ VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and ho
 
 [Speaker and reply evaluation](docs/SpeakerEvaluation.md) separates the development replay from the completed independent benchmark.
 
+[Direct voice scoring](docs/DirectEvaluation.md) covers three live benchmarks, the retained version and the remaining false alarm.
+
 ## Architecture (9 Stages)
 
 1. **Stage 1 (`src/pipeline/stage01_ingress.ts`):** HMAC-SHA256 raw-body webhook validation, `isFromMe` echo-loop drop, non-actionable event skip, group-mention policy, atomic `message_id` deduplication, and per-sender fixed-window rate limiting with single cooldown notice.
