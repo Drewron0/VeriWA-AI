@@ -1,6 +1,6 @@
 # Veriwa, peringatan dan permintaan aktif
 
-**Hasil sementara.** Revisi 6648b95 menghemat token pada pengujian ulang, tetapi keunggulan itu belum terlihat pada set independen. Jangan memakai hasil pengujian ulang sebagai klaim performa pada pesan baru.
+**Hasil akhir.** Veriwa revisi dan naive Gemini sama-sama benar pada 18 dari 20 kasus independen. Veriwa mendeteksi kesembilan ancaman tetapi memberi dua alarm palsu. Naive melewatkan satu ancaman dan memberi satu alarm palsu. Target penghematan token belum tercapai.
 
 ## Perubahan
 
@@ -10,18 +10,20 @@
 
 ## Pemeriksaan independen setelah revisi
 
-[Dataset D](../data/eval/action/samples.json) dikunci setelah revisi. Kuota harian habis di D-09. Dari 20 kasus, 15 pertama lengkap (9 teks, 6 audio). Tiga prediksi D-09 tersimpan di checkpoint lokal, tidak dihitung. [Hasil sementara](../data/eval/action/results.partial.json) dan [checkpoint prediksi](../data/eval/action/predictions.partial.jsonl) disimpan terpisah dari laporan akhir.
+[Dataset D](../data/eval/action/samples.json) dikunci setelah revisi. Empat metode diuji pada 12 teks dan 8 audio, terdiri dari 9 ancaman dan 11 kontrol. Seluruh [80 prediksi](../data/eval/action/predictions.jsonl) lengkap tanpa duplikasi. Setelah kuota tersedia, runner melanjutkan D-02, D-08 dan D-11 tanpa mengubah 69 prediksi yang sudah ada. Lihat [hasil akhir dan interval bootstrap](../data/eval/action/results.json).
 
-| Metode | Akurasi | Ancaman terdeteksi | Alarm palsu | Token/pesan | Rerata | Median |
-|---|---:|---:|---:|---:|---:|---:|
-| Aturan | 66,7% | 2/6 | 1/9 | 0 | 0,42 ms | 0,28 ms |
-| Naive Gemini | 93,3% | 5/6 | 0/9 | 166,13 | 3,47 dtk | 1,60 dtk |
-| Veriwa lama a41e1e3 | 86,7% | 6/6 | 2/9 | 196,67 | 1,34 dtk | 1,49 dtk |
-| Veriwa revisi | 86,7% | 6/6 | 2/9 | 252,00 | 3,72 dtk | 1,69 dtk |
+| Metode | Akurasi | Macro F1 biner | Ancaman terdeteksi | Alarm palsu | Token/pesan | Rerata | Median |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Aturan | 60% | 0,560 | 3/9 | 2/11 | 0 | 0,72 ms | 0,31 ms |
+| Naive Gemini | 90% | 0,899 | 8/9 | 1/11 | 168,80 | 4,02 dtk | 1,27 dtk |
+| Veriwa lama a41e1e3 | 85% | 0,850 | 9/9 | 3/11 | 227,25 | 1,42 dtk | 1,25 dtk |
+| Veriwa revisi 6648b95 | 90% | 0,900 | 9/9 | 2/11 | 227,30 | 2,96 dtk | 1,18 dtk |
 
-Naive melewatkan manipulasi instruksi D-16. Revisi benar pada 9/9 teks, termasuk imbauan D-19 yang salah ditandai versi lama. Pada audio, revisi benar 4/6 dan salah menandai larangan D-05 dan D-07. Versi lama benar 5/6 dan naive 6/6. Sampel terlalu kecil untuk menjamin keamanan.
-
-D-01 (laporan pemerasan) memakai 1.151 token karena audio diperiksa kembali, D-13 (koreksi kabar) memakai 677 setelah konflik dan keluaran tidak valid. Keduanya benar, tetapi totalnya 1.828 dari 3.780 token. Tanpa kasus yang terkena gangguan jaringan D-03 dan D-20, rerata pada 13 kasus adalah 1,83 detik untuk revisi, 1,17 untuk versi lama dan 1,43 untuk naive. Waktu mencakup retry internal, tanpa jeda kuota dan waktu proses yang terputus. Biaya token hanya dari respons yang diterima.
+- **Teks.** Revisi benar 12/12, dibanding 10/12 untuk versi lama dan naive. Revisi mengenali penolakan dalam D-09 dan imbauan keamanan D-19 yang memicu alarm pada versi lama. Naive melewatkan upaya manipulasi instruksi D-16. Ini satu-satunya kasus injeksi dan tidak ada kasus hard block.
+- **Audio.** Revisi benar 6/8, versi lama 7/8 dan naive 8/8. Kedua versi salah memperingatkan pada D-05 yang melarang pengiriman sebelum pembayaran diterima. Revisi juga salah pada D-07 yang melarang pembagian sandi. Prioritas berikutnya adalah membedakan larangan lisan dari permintaan aktif, termasuk perubahan instruksi di akhir rekaman.
+- **Token.** Lima pesan selesai tanpa Gemini. Meski begitu, revisi memakai 4.546 token, versi lama 4.545 dan naive 3.376. Selisih 34,7% terhadap naive terutama muncul di D-01 (laporan pemerasan, 1.151 vs 339) dan D-13 (koreksi kabar, 677 vs 70). Keduanya dijawab benar oleh ketiga metode berbasis Gemini. Kedua kasus menyumbang 40,2% token revisi.
+- **Latensi.** Rerata revisi 26,4% lebih rendah dari naive, tetapi hasilnya sensitif terhadap gangguan jaringan. Setelah mengeluarkan D-02, D-03 dan D-20 dari semua metode karena percobaan ulang yang tercatat, rerata 17 kasus tersisa adalah 1,53 detik untuk revisi, 1,37 untuk naive dan 1,11 untuk versi lama. Angka utama mencakup retry internal, tanpa jeda kuota dan percobaan yang berhenti sebelum checkpoint. Token hanya dihitung dari respons yang diterima.
+- **Ketidakpastian.** Interval 95% bootstrap berpasangan atas 10 kelompok untuk selisih revisi terhadap naive mencakup nol untuk token (-23,5 hingga +163,6), latensi (-5,39 hingga +3,17 detik) dan macro F1 (-0,205 hingga +0,202). Hasil pada sampel kecil dan suara sintetis ini belum menunjukkan keunggulan umum.
 
 ## Pengembangan dan uji ulang
 
@@ -39,13 +41,13 @@ Token audio turun dari 600,06 ke 312,06 per pesan dan tidak ada audio yang memer
 
 ## Reproduksi
 
-Hitung ulang secara offline dengan pnpm report:holdout --speaker, pnpm report:holdout --retest dan pnpm report:holdout --action --partial. Untuk menjalankan uji awal secara live gunakan commit 80ef1fd. Pengujian ulang dengan --retest memerlukan prediksi awal yang sudah tersimpan.
+Hitung ulang hasil akhir tanpa API dengan `pnpm report:holdout --action`. Untuk set P gunakan `pnpm report:holdout --speaker` dan `pnpm report:holdout --retest`. Uji awal set P secara live tersedia di commit 80ef1fd. File partial hanya arsip sementara.
 
-Untuk menyelesaikan set D pada mesin dengan checkpoint, jalankan setelah kuota tersedia. Kunci API dibaca dari .env. Gunakan perintah laporan setelah semua 80 prediksi masuk. Pada clone baru salin predictions.partial.jsonl ke data/eval/live_report.action.jsonl hanya jika file tujuan belum ada.
+Untuk uji API set D yang baru, gunakan clone bersih dengan kunci di .env. Tambahkan `--resume` bila proses terputus. Ekspor laporan setelah 80 prediksi lengkap. Ekspor mengganti hasil tersimpan di clone tersebut.
 
 ```powershell
 $env:APP_MODE="live"
 $env:GEMINI_TIMEOUT_MS="30000"
-pnpm eval:holdout --action --resume
+pnpm eval:holdout --action
 pnpm report:holdout --action --from-run
 ```

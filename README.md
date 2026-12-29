@@ -8,7 +8,7 @@ VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and ho
 
 [Intent routing evaluation](docs/IntentEvaluation.md) compares refusals, negation and selective verification against the prior version and both baselines.
 
-[Speaker and reply evaluation](docs/SpeakerEvaluation.md) separates the development replay from the partial independent benchmark.
+[Speaker and reply evaluation](docs/SpeakerEvaluation.md) separates the development replay from the completed independent benchmark.
 
 ## Architecture (9 Stages)
 
