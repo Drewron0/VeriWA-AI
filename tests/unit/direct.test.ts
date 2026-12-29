@@ -68,3 +68,21 @@ it("does not generalize a low-risk correction to a new demand", async () => {
   expect(changed.calls).toHaveLength(2);
   expect(JSON.parse(changed.result.rawAnalysisText).risk_score).toBe(80);
 });
+
+it("bounds small first attempts but keeps the full retry and same evidence", async () => {
+  const timeouts = vi.spyOn(AbortSignal, "timeout");
+  try {
+    const fetchFn = vi.fn<typeof fetch>().mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValueOnce(Response.json({ candidates: [{ finishReason: "STOP",
+        content: { parts: [{ text: JSON.stringify(clean) }] } }] }));
+    const client = createLiveGeminiClient({ model: "test", apiKey: "fake", timeoutMs: 8000,
+      adaptive: true, fastRouting: true, localRouting: true, intentRouting: true, roleAware: true,
+      directRouting: true, shortFirstAttempt: true, optimized: true, disableSearch: true, fetchFn });
+    const result = await client.reasonWithGrounding(note);
+    expect(result.directJson).toBe(true);
+    expect(timeouts.mock.calls.map(x => x[0])).toEqual([6000, 8000]);
+    expect(fetchFn.mock.calls[0]?.[1]?.body).toBe(fetchFn.mock.calls[1]?.[1]?.body);
+    await client.reasonWithGrounding({ ...note, signal: AbortSignal.abort() });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  } finally { timeouts.mockRestore(); }
+});

@@ -160,6 +160,7 @@ export interface LiveGeminiClientOptions {
   intentRouting?: boolean;
   roleAware?: boolean;
   directRouting?: boolean;
+  shortFirstAttempt?: boolean;
   experimentalVoiceReview?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
@@ -178,11 +179,17 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     parentSignal?: AbortSignal
   ): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status?: number; errorCode: string }> {
     const maxAttempts = 2;
+    const payload = JSON.stringify(body);
+    // Small classification requests usually finish within six seconds.
+    // A timeout retires the first request before a single full-budget retry.
+    const brief = options.shortFirstAttempt && ["code", "context", "naive"].includes(stage) &&
+      Buffer.byteLength(payload) <= 128 * 1024;
     for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
       await options.beforeRequest?.();
       const started = performance.now();
       let status = 0, tokens: number | null = null;
-      const timeoutSignal = AbortSignal.timeout(options.timeoutMs);
+      if (parentSignal?.aborted) return { ok: false, errorCode: "GEMINI_TIMEOUT_OR_NETWORK" };
+      const timeoutSignal = AbortSignal.timeout(brief && attempt === 0 ? Math.min(6000, options.timeoutMs) : options.timeoutMs);
       const signal = parentSignal ? AbortSignal.any([parentSignal, timeoutSignal]) : timeoutSignal;
       try {
         const res = await fetchFn(baseUrl, {
@@ -191,7 +198,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
             "Content-Type": "application/json",
             "x-goog-api-key": options.apiKey
           },
-          body: JSON.stringify(body),
+          body: payload,
           signal
         });
 
