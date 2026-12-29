@@ -9,7 +9,6 @@ services:
       - .env
     environment:
       - PORT=3000
-    # No host port mapping needed: GOWA (gowa:3000) and Nginx Proxy Manager reach veriwa:3000 on npm_default.
     networks:
       - npm_default
 
