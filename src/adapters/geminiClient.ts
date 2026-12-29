@@ -1,5 +1,5 @@
 import { credentialAdvisory } from "../local/context.js";
-import { speakerFormat, readSpeaker, reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
+import { directFormat, readDirect, clearCorrection, speakerFormat, readSpeaker, reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
 import { localRoute } from "../local/routing.js";
 import type { Transcribe } from "../local/speech.js";
 import { voiceFormat, readVoice, fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
@@ -159,6 +159,7 @@ export interface LiveGeminiClientOptions {
   localRouting?: boolean;
   intentRouting?: boolean;
   roleAware?: boolean;
+  directRouting?: boolean;
   experimentalVoiceReview?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
@@ -258,7 +259,8 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let prompt: string;
     const useEvidence = options.evidenceRouting || options.fastRouting;
     const speaker = options.roleAware && intent && fast && audio;
-    const format = speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
+    const direct = options.directRouting && intent && (speaker || (review && !audio));
+    const format = direct ? directFormat(audio) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -316,7 +318,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
+      const decoded = direct ? readDirect(raw, input) : speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
         : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
@@ -335,9 +337,11 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     }
     if (!Array.isArray(tuple) || tuple.length !== 4 || typeof tuple[1] !== "string") return invalid();
     const [score, category, confidence, reason] = tuple;
+    const correction = options.directRouting && intent && !searchEnabled && !evidenceConflict &&
+      category === "hoaks" && Number(score) < 35 && Number(confidence) >= .8 && clearCorrection(input);
     const parsed = parseStructuredGeminiJson(JSON.stringify({
-      kategori: categories[category], risk_score: score, confidence,
-      alasan: [reason], is_local_unindexed: category === "lokal" && score < 40
+      kategori: correction ? "aman" : categories[category], risk_score: score, confidence,
+      alasan: [correction ? "Penulis membantah kabar. Konfirmasi melalui sumber resmi." : reason], is_local_unindexed: category === "lokal" && score < 40
     }));
     if (!parsed) return invalid();
     if (parsed.kategori === "hoaks_publik" && searchEnabled) {
