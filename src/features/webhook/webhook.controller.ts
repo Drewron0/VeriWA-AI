@@ -10,6 +10,7 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     res.status(400).json({ ok: false, error: "INVALID_JSON_OBJECT" });
     return;
   }
+  console.log(JSON.stringify(req.body, null, 2));
 
   const receivedAt = new Date().toISOString();
   const keys = Object.keys(body);
