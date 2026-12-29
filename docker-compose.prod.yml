@@ -1,0 +1,18 @@
+# Production compose file for VPS deployment (Option A: GOWA runs separately on npm_default).
+# Always invoke explicitly with: docker compose -f docker-compose.prod.yml <command>
+services:
+  veriwa:
+    image: ghcr.io/drewron0/veriwa-ai:simply
+    container_name: veriwa
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+    # No host port mapping needed: GOWA (gowa:3000) and Nginx Proxy Manager reach veriwa:3000 on npm_default.
+    networks:
+      - npm_default
+
+networks:
+  npm_default:
+    external: true
