@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { app } from "./app.js";
 
+// Gowa Secret Check
 const webhookSecret = process.env.GOWA_WEBHOOK_SECRET?.trim() ?? "";
 if (webhookSecret.length === 0) {
   console.error(
@@ -12,6 +13,7 @@ if (webhookSecret.length === 0) {
   process.exit(1);
 }
 
+// Start the server
 const parsedPort = Number(process.env.PORT ?? "3000");
 const port =
   Number.isInteger(parsedPort) && parsedPort >= 1 && parsedPort <= 65535
@@ -22,6 +24,7 @@ const server = app.listen(port, () => {
   console.log(JSON.stringify({ event: "server_started", port }));
 });
 
+// Shutdown server function
 let shuttingDown = false;
 function shutdown(signal: string): void {
   if (shuttingDown) return;
@@ -40,5 +43,6 @@ function shutdown(signal: string): void {
   });
 }
 
+// Trigger shutdown function
 process.on("SIGINT", () => shutdown("SIGINT"));
 process.on("SIGTERM", () => shutdown("SIGTERM"));
