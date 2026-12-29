@@ -14,7 +14,8 @@ import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
 const retest = process.argv.includes("--retest");
-const quick = process.argv.includes("--quick");
+const check = process.argv.includes("--check");
+const quick = check || process.argv.includes("--quick");
 const direct = quick || process.argv.includes("--direct");
 const action = direct || process.argv.includes("--action");
 if (action && retest) throw new Error("Select one mode");
@@ -27,7 +28,7 @@ const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = check ? "check" : quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -73,7 +74,7 @@ async function run() {
   const worker = local && !intent ? new LocalSpeech() : null;
   const events: DecisionEvent[] = [];
   deps.gemini = createLiveGeminiClient({
-    ...options, directRouting: direct, roleAware: speaker, intentRouting: intent, localRouting: audio, ...(worker && !audio && { transcribe: worker.transcribe }), fastRouting: voice, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
+    ...options, actionCheck: check, directRouting: direct, roleAware: speaker, intentRouting: intent, localRouting: audio, ...(worker && !audio && { transcribe: worker.transcribe }), fastRouting: voice, evidenceRouting: evidence, verifiedRouting: verified, optimized: verified || optimized, compactDecision: suite === "efficiency" && !optimized,
     onDecisionEvent(event) { if (optimized || verified) events.push(event); }
   });
   const reference = (voice || suite === "efficiency" && !optimized) ? createRuntimeDependencies(config) : null;
