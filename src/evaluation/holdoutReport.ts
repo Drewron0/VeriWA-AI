@@ -9,7 +9,8 @@ import type { SystemPrediction } from "./baselines.js";
 
 const optimized = process.argv.includes("--optimized");
 const retest = process.argv.includes("--retest");
-const direct = process.argv.includes("--direct");
+const quick = process.argv.includes("--quick");
+const direct = quick || process.argv.includes("--direct");
 const action = direct || process.argv.includes("--action");
 if (action && retest) throw new Error("Select one mode");
 const speaker = action || retest || process.argv.includes("--speaker");
@@ -21,7 +22,7 @@ const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
