@@ -7,6 +7,7 @@ import { processContent } from "../src/features/webhook/webhook.processor.js";
 const TEST_SECRET = "test-webhook-secret-value-123456";
 const TEST_USER = "gowa-admin";
 const TEST_PASS = "s3cret-pass";
+const TEST_DEVICE_ID = "4683de32-7ba7-436e-87a5-d82a1bc175ca";
 
 function signPayload(rawBody: string): string {
   return `sha256=${crypto.createHmac("sha256", TEST_SECRET).update(rawBody).digest("hex")}`;
@@ -19,7 +20,7 @@ describe("processContent", () => {
       chatId: "628123456789@s.whatsapp.net",
       from: "628123456789@s.whatsapp.net",
       body: "cek pesan ini",
-      deviceId: "device-1"
+      deviceId: TEST_DEVICE_ID
     });
     expect(result).toBe("Hello");
   });
@@ -65,15 +66,25 @@ describe("POST /webhook/gowa auto-reply", () => {
 
   it("replies Hello with Basic Auth and X-Device-Id for private @s.whatsapp.net chat", async () => {
     const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
+      device_jid: "6285183340030@s.whatsapp.net",
       event: "message",
-      device_id: "dev-abc",
       payload: {
-        id: "MSG123",
-        chat_id: "628123456789@s.whatsapp.net",
-        from: "628123456789@s.whatsapp.net",
+        body: "we",
+        chat_id: "6289604920030@s.whatsapp.net",
+        chat_lid: "90366229401610@lid",
+        from: "6289604920030@s.whatsapp.net",
+        from_lid: "90366229401610@lid",
+        from_name: "sender",
+        id: "3EB0F0049D5F927ABCB888",
+        is_business: true,
         is_from_me: false,
-        body: "hi bot"
-      }
+        sender_display_name: "Sender",
+        timestamp: "2026-12-29T14:30:50Z",
+        verified_level: "unknown",
+        verified_name: "sender"
+      },
+      timestamp: "2026-12-29T14:30:50Z"
     });
 
     const res = await request(app)
@@ -92,25 +103,25 @@ describe("POST /webhook/gowa auto-reply", () => {
     const expectedAuth = `Basic ${Buffer.from(`${TEST_USER}:${TEST_PASS}`).toString("base64")}`;
     expect(init?.headers).toEqual({
       "Content-Type": "application/json",
-      "X-Device-Id": "dev-abc",
+      "X-Device-Id": TEST_DEVICE_ID,
       Authorization: expectedAuth
     });
     expect(JSON.parse(String(init?.body))).toEqual({
-      phone: "628123456789@s.whatsapp.net",
+      phone: "6289604920030@s.whatsapp.net",
       message: "Hello",
-      reply_message_id: "MSG123"
+      reply_message_id: "3EB0F0049D5F927ABCB888"
     });
   });
 
-  it("replies Hello for private @lid chat", async () => {
+  it("replies Hello for private @lid chat and defaults omitted body to empty string", async () => {
     const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
       event: "message",
       payload: {
         id: "MSG456",
         chat_id: "90366229401610@lid",
         from: "90366229401610@lid",
-        is_from_me: false,
-        body: "halo"
+        is_from_me: false
       }
     });
 
@@ -132,6 +143,7 @@ describe("POST /webhook/gowa auto-reply", () => {
 
   it("skips group chats (@g.us)", async () => {
     const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
       event: "message",
       payload: {
         id: "GRP1",
@@ -155,6 +167,7 @@ describe("POST /webhook/gowa auto-reply", () => {
   it("skips status broadcasts and channels", async () => {
     for (const chatId of ["status@broadcast", "120363123456789012@newsletter"]) {
       const rawBody = JSON.stringify({
+        device_id: TEST_DEVICE_ID,
         event: "message",
         payload: {
           id: "BRD1",
@@ -177,33 +190,32 @@ describe("POST /webhook/gowa auto-reply", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("skips outgoing/self messages (is_from_me and from_me)", async () => {
-    for (const flag of [{ is_from_me: true }, { from_me: true }]) {
-      const rawBody = JSON.stringify({
-        event: "message",
-        payload: {
-          id: "SELF1",
-          chat_id: "628123456789@s.whatsapp.net",
-          from: "628123456789@s.whatsapp.net",
-          ...flag,
-          body: "Hello"
-        }
-      });
+  it("skips outgoing/self messages (is_from_me: true)", async () => {
+    const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
+      event: "message",
+      payload: {
+        id: "SELF1",
+        chat_id: "628123456789@s.whatsapp.net",
+        from: "628123456789@s.whatsapp.net",
+        is_from_me: true,
+        body: "Hello"
+      }
+    });
 
-      const res = await request(app)
-        .post("/webhook/gowa")
-        .set("Content-Type", "application/json")
-        .set("X-Hub-Signature-256", signPayload(rawBody))
-        .send(rawBody);
+    const res = await request(app)
+      .post("/webhook/gowa")
+      .set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", signPayload(rawBody))
+      .send(rawBody);
 
-      expect(res.status).toBe(200);
-    }
-
+    expect(res.status).toBe(200);
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("skips non-message events such as message.ack", async () => {
     const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
       event: "message.ack",
       payload: {
         chat_id: "628123456789@s.whatsapp.net",
@@ -221,9 +233,48 @@ describe("POST /webhook/gowa auto-reply", () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it("skips message payloads that fail zod schema validation", async () => {
+    const invalidBodies = [
+      {
+        event: "message",
+        payload: {
+          id: "NO_DEV",
+          chat_id: "628123456789@s.whatsapp.net",
+          from: "628123456789@s.whatsapp.net",
+          is_from_me: false,
+          body: "missing device_id"
+        }
+      },
+      {
+        device_id: TEST_DEVICE_ID,
+        event: "message",
+        payload: {
+          id: "NO_CHAT",
+          from: "628123456789@s.whatsapp.net",
+          is_from_me: false,
+          body: "missing chat_id"
+        }
+      }
+    ];
+
+    for (const payload of invalidBodies) {
+      const rawBody = JSON.stringify(payload);
+      const res = await request(app)
+        .post("/webhook/gowa")
+        .set("Content-Type", "application/json")
+        .set("X-Hub-Signature-256", signPayload(rawBody))
+        .send(rawBody);
+
+      expect(res.status).toBe(200);
+    }
+
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it("still returns 200 when outbound GOWA request fails", async () => {
     fetchSpy.mockResolvedValueOnce(new Response("error", { status: 500 }));
     const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
       event: "message",
       payload: {
         id: "ERR1",

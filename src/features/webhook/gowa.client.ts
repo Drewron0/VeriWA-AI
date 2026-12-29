@@ -4,12 +4,9 @@ export async function sendGowaReply(input: GowaReplyInput): Promise<void> {
   const baseUrl = (process.env.GOWA_BASE_URL?.trim() || "http://gowa:3000").replace(/\/+$/, "");
 
   const headers: Record<string, string> = {
-    "Content-Type": "application/json"
+    "Content-Type": "application/json",
+    "X-Device-Id": input.deviceId
   };
-
-  if (input.deviceId) {
-    headers["X-Device-Id"] = input.deviceId;
-  }
 
   const basicUser = process.env.GOWA_BASIC_USER?.trim() ?? "";
   const basicPass = process.env.GOWA_BASIC_PASS ?? "";
@@ -17,13 +14,11 @@ export async function sendGowaReply(input: GowaReplyInput): Promise<void> {
     headers["Authorization"] = `Basic ${Buffer.from(`${basicUser}:${basicPass}`).toString("base64")}`;
   }
 
-  const payload: Record<string, string> = {
+  const payload = {
     phone: input.chatId,
-    message: input.message
+    message: input.message,
+    reply_message_id: input.replyMessageId
   };
-  if (input.replyMessageId) {
-    payload.reply_message_id = input.replyMessageId;
-  }
 
   const res = await fetch(`${baseUrl}/send/message`, {
     method: "POST",
