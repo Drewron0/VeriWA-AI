@@ -161,6 +161,7 @@ export interface LiveGeminiClientOptions {
   roleAware?: boolean;
   directRouting?: boolean;
   shortFirstAttempt?: boolean;
+  actionCheck?: boolean;
   experimentalVoiceReview?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
@@ -267,7 +268,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const useEvidence = options.evidenceRouting || options.fastRouting;
     const speaker = options.roleAware && intent && fast && audio;
     const direct = options.directRouting && intent && (speaker || (review && !audio));
-    const format = direct ? directFormat(audio) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
+    const format = direct ? directFormat(audio, options.actionCheck) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -376,6 +377,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
   }
 
   return {
+    actionCheck: !!options.actionCheck,
     roleAware: !!options.roleAware,
     adaptive: !!options.adaptive,
     isMockMode: false,

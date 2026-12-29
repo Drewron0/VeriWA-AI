@@ -353,6 +353,7 @@ function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): vo
 }
 
 export interface InspectUrlsAndRegexOptions {
+  actionCheck?: boolean;
   replyContext?: { author: string; quote: string | null };
   safeBrowsing: SafeBrowsingAdapter;
   shortlinkResolver: ShortlinkResolverAdapter;
@@ -582,6 +583,11 @@ export async function inspectUrlsAndRegex(
   for (const flag of social) {
     // Only scope solicitation to its actual speaker. Preserve injection,
     // links, urgency, file signals and every hard block across both messages.
+    // "Kirim kode ... akun ... saya" can trip the private payment rule.
+    // Limit this exception to closed refusals of a single credential request.
+    if (options.actionCheck && rejected && flag.code === "TEXT_PRIVATE_PAYMENT" && !flag.hardBlock &&
+        /^(?:tolong |mohon )?kirim(?:kan)? (?:otp|kode verifikasi|password|kata sandi) akun(?: [\p{L}]+){0,2} (?:kepada|ke) saya(?: sekarang)?(?: untuk [\p{L} ]{1,50})?[.!]?$/iu.test(context.quote!) &&
+        !/\b(?:transfer|uang|dana|bayar|biaya|saldo|dompet|rekening|setor|kirim lagi|deposit|nominal|rupiah|pulsa|tunai|jaminan|tagihan)\w*\b/i.test(context.quote!)) continue;
     if (!flag.hardBlock && (rejected || notice) && flag.code === "TEXT_OTP_SOLICITATION") {
       flags.push(buildFlag("TEXT_NEGATED_SECURITY_ADVISORY", "Peringatan atau penolakan atas permintaan data rahasia."));
     } else flags.push(flag);

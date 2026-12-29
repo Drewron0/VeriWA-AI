@@ -271,6 +271,7 @@ export interface GeminiStructuredInput {
 
 export interface GeminiAdapter {
   readonly roleAware?: boolean;
+  readonly actionCheck?: boolean;
   readonly isMockMode: boolean;
   readonly adaptive?: boolean;
   reasonWithGrounding(input: GeminiReasonInput): Promise<GeminiReasoningDraft>;

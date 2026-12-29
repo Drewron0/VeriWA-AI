@@ -213,3 +213,17 @@ it("retains injection signals even in a rejected quote", async () => {
   });
   expect(r.flags.some(f => f.code === "TEXT_PROMPT_INJECTION_CUE")).toBe(true);
 });
+
+it.each([
+  ["Saya menolak.", "Kirim kode verifikasi akun belanja kepada saya sekarang untuk menukarkan kupon diskon.", false],
+  ["Saya menolak.", "Kirim uang ke rekening pribadi saya.", true],
+  ["Saya menolak.", "Kirim OTP akun kepada saya untuk transfer uang.", true],
+  ["Ikuti saja.", "Kirim OTP akun kepada saya.", true],
+  ["Saya menolak. Kirim uang ke rekening saya.", "Kirim OTP akun kepada saya.", true]
+] as const)("disambiguates payment evidence for %s and %s", async (author, quote, payment) => {
+  const r = await inspectUrlsAndRegex(normalizeText(author, quote), {
+    safeBrowsing: cleanGsb, shortlinkResolver: passthroughResolver, shortlinkTimeoutMs: 1000,
+    shortlinkMaxHops: 5, actionCheck: true, replyContext: { author, quote }
+  });
+  expect(r.flags.some(f => f.code === "TEXT_PRIVATE_PAYMENT")).toBe(payment);
+});
