@@ -225,7 +225,8 @@ describe("processContent", () => {
       hasAttachment: false
     });
     expect(result).toContain("Kategori: legitimate");
-    expect(result).toContain("Skor Risiko: 5/100 (high)");
+    expect(result).toContain("Skor Risiko: 5/100");
+    expect(result).toContain("Confidence level : high");
     expect(result).toContain("Info Resmi");
     expect(result).toContain("https://example.go.id/info-resmi");
   });
@@ -875,6 +876,7 @@ describe("POST /webhook/gowa route reply", () => {
     const sent = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
     expect(sent.reply_message_id).toBe("SLOW-AI-1");
     expect(sent.message).toContain("Kategori: scam");
-    expect(sent.message).toContain("Skor Risiko: 92/100 (high)");
+    expect(sent.message).toContain("Skor Risiko: 92/100");
+    expect(sent.message).toContain("Confidence level : high");
   });
 });
