@@ -113,6 +113,8 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
     replyText = RATE_LIMIT_COOLDOWN_MESSAGE;
   } else {
+
+    // Process Content
     replyText = await processContent(message);
   }
 

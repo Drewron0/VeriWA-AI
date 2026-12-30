@@ -15,6 +15,8 @@ function maskPiiSegment(segment: string): string {
     .replace(EMAIL_REGEX, "[REDACTED_EMAIL]");
 }
 
+
+// hide sensitive personal data such as email, phone number, OTP, NIK
 export function maskPii(normalizedText: string): string {
   // Mask PII outside URL spans so URLs stay intact for inspection and downstream context.
   let sanitizedText = "";

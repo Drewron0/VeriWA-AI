@@ -7,7 +7,7 @@ import { inspectUrls } from "./urlInspector.js";
 
 export async function runPreProcess(input: PreProcessInput): Promise<PreProcessOutput> {
   const normalizedText = normalizeText(input.text);
-  const sanitizedText = maskPii(normalizedText);
+  const sanitizedText = maskPii(normalizedText); // hide sensitive/personal data
 
   const [fileResult, urlResult] = await Promise.all([
     inspectAttachment(input.attachment, input.attachmentFilename),
