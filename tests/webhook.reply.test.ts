@@ -154,9 +154,11 @@ describe("POST /webhook/gowa route reply", () => {
         from: "6289604920030@s.whatsapp.net",
         is_from_me: false,
         body: "",
-        document: "storages/docs/invoice.pdf.exe",
+        document: "statics/media/1798633667-invoice.pdf.exe",
         media_info: {
+          file_length: peBytes.length,
           file_name: "invoice.pdf.exe",
+          file_sha256: peBytes.length > 0 ? "iGT7vL5Nl4zWpQezuEJ8XKLYvWVIdqGjXeld52BzkkU=" : "",
           mime_type: "application/pdf"
         }
       }
@@ -177,6 +179,162 @@ describe("POST /webhook/gowa route reply", () => {
       message: "HARD_BLOCK",
       reply_message_id: "DOC1"
     });
+  });
+
+  it("handles live-shaped captioned PDF, captioned .jfif image, audio, and captioned video payloads", async () => {
+    const jpegHeader = Buffer.from([
+      0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46, 0x00, 0x01
+    ]);
+    const pdfHeader = Buffer.from("%PDF-1.7\n%synthetic\n", "ascii");
+    const mp3Header = Buffer.from([0x49, 0x44, 0x33, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    const mp4Header = Buffer.from([
+      0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d,
+      0x00, 0x00, 0x02, 0x00, 0x69, 0x73, 0x6f, 0x6d, 0x69, 0x73, 0x6f, 0x32
+    ]);
+
+    const cases: Array<{ id: string; bytes: Buffer; mime: string; body: Record<string, unknown> }> = [
+      {
+        id: "PDF-CAP",
+        bytes: pdfHeader,
+        mime: "application/pdf",
+        body: {
+          device_id: TEST_DEVICE_ID,
+          device_jid: "6285183340030@s.whatsapp.net",
+          event: "message",
+          payload: {
+            id: "PDF-CAP",
+            body: "this is the caption of pdf file",
+            chat_id: "6289604920030@s.whatsapp.net",
+            from: "6289604920030@s.whatsapp.net",
+            is_from_me: false,
+            document: {
+              caption: "this is the caption of pdf file",
+              path: "statics/media/1798633732-ALP_Proposal-AI.pdf"
+            },
+            media_info: {
+              file_length: 673164,
+              file_name: "ALP_Proposal-AI.pdf",
+              file_sha256: "iGT7vL5Nl4zWpQezuEJ8XKLYvWVIdqGjXeld52BzkkU=",
+              mime_type: "application/pdf"
+            }
+          },
+          timestamp: "2026-12-30T12:28:51Z"
+        }
+      },
+      {
+        id: "IMG-CAP",
+        bytes: jpegHeader,
+        mime: "image/jpeg",
+        body: {
+          device_id: TEST_DEVICE_ID,
+          device_jid: "6285183340030@s.whatsapp.net",
+          event: "message",
+          payload: {
+            id: "IMG-CAP",
+            body: "this is image with caption",
+            chat_id: "6289604920030@s.whatsapp.net",
+            from: "6289604920030@s.whatsapp.net",
+            is_from_me: false,
+            image: {
+              caption: "this is image with caption",
+              path: "statics/media/1798633935-image_20261230_123215_this_is_image_with_caption.jfif"
+            },
+            media_info: {
+              file_length: 38210,
+              file_sha256: "nfdPjDdsAZWYtFOTrLI+UOUhUtrvWkwdGgLu27loAnA=",
+              height: 700,
+              mime_type: "image/jpeg",
+              width: 700
+            }
+          },
+          timestamp: "2026-12-30T12:32:14Z"
+        }
+      },
+      {
+        id: "AUD-1",
+        bytes: mp3Header,
+        mime: "audio/mpeg",
+        body: {
+          device_id: TEST_DEVICE_ID,
+          device_jid: "6285183340030@s.whatsapp.net",
+          event: "message",
+          payload: {
+            id: "AUD-1",
+            chat_id: "6289604920030@s.whatsapp.net",
+            from: "6289604920030@s.whatsapp.net",
+            is_from_me: false,
+            audio: "statics/media/1798633296-audio_20261230_122136.mp3",
+            media_info: {
+              file_length: 166629,
+              file_sha256: "wU3eTt1pszg4J+XSACPA8I0+BeolIWAdtgSytYyphhM=",
+              mime_type: "audio/mpeg",
+              seconds: 26
+            }
+          },
+          timestamp: "2026-12-30T12:21:36Z"
+        }
+      },
+      {
+        id: "VID-CAP",
+        bytes: mp4Header,
+        mime: "video/mp4",
+        body: {
+          device_id: TEST_DEVICE_ID,
+          device_jid: "6285183340030@s.whatsapp.net",
+          event: "message",
+          payload: {
+            id: "VID-CAP",
+            body: "this is the caption of the video",
+            chat_id: "6289604920030@s.whatsapp.net",
+            from: "6289604920030@s.whatsapp.net",
+            is_from_me: false,
+            video: {
+              caption: "this is the caption of the video",
+              path: "statics/media/1798634041-video_20261230_123401.mp4"
+            },
+            media_info: {
+              file_length: 2876960,
+              file_sha256: "wt8MOpP0qSvqRxLc7G2DuZS2VX1TXVS0MxZtqcKdWSw=",
+              height: 1080,
+              mime_type: "video/mp4",
+              seconds: 53,
+              width: 1920
+            }
+          },
+          timestamp: "2026-12-30T12:34:01Z"
+        }
+      }
+    ];
+
+    for (const c of cases) {
+      senderRateLimiter.clear();
+      fetchSpy.mockClear();
+      fetchSpy.mockImplementation(async (input) => {
+        const url = String(input);
+        if (url.endsWith(`/message/${c.id}/download`)) {
+          return new Response(new Uint8Array(c.bytes), {
+            status: 200,
+            headers: { "Content-Type": c.mime }
+          });
+        }
+        return new Response(JSON.stringify({ code: "SUCCESS" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" }
+        });
+      });
+
+      const rawBody = JSON.stringify(c.body);
+      const res = await request(app)
+        .post("/webhook/gowa")
+        .set("Content-Type", "application/json")
+        .set("X-Hub-Signature-256", signPayload(rawBody))
+        .send(rawBody);
+
+      expect(res.status).toBe(200);
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      const sentReply = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
+      expect(sentReply.message).toBe("AI_ANALYSIS");
+    }
   });
 
   it("replies TOO_BRIEF for private @lid chat and defaults omitted body to empty string", async () => {

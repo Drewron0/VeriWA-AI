@@ -71,24 +71,28 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
-  const hasAttachment = Boolean(
-    payload.document !== undefined ||
-      payload.image !== undefined ||
-      payload.audio !== undefined ||
-      payload.video !== undefined
-  );
-  const mediaFallbackName =
-    typeof payload.document === "string"
-      ? payload.document
-      : typeof payload.image === "string"
-        ? payload.image
-        : typeof payload.audio === "string"
-          ? payload.audio
-          : typeof payload.video === "string"
-            ? payload.video
-            : undefined;
-  const attachmentFilename = payload.media_info?.file_name ?? mediaFallbackName;
+  let attachmentType: IncomingMessage["attachmentType"];
+  let rawMediaField: string | { path: string; caption: string } | undefined;
+  if (payload.document !== undefined) {
+    attachmentType = "document";
+    rawMediaField = payload.document;
+  } else if (payload.image !== undefined) {
+    attachmentType = "image";
+    rawMediaField = payload.image;
+  } else if (payload.video !== undefined) {
+    attachmentType = "video";
+    rawMediaField = payload.video;
+  } else if (payload.audio !== undefined) {
+    attachmentType = "audio";
+    rawMediaField = payload.audio;
+  }
+
+  const attachmentPath =
+    typeof rawMediaField === "string" ? rawMediaField : rawMediaField?.path;
+  const attachmentFilename = payload.media_info?.file_name ?? attachmentPath;
   const attachmentMime = payload.media_info?.mime_type;
+  const attachmentSha256Base64 = payload.media_info?.file_sha256;
+  const attachmentFileLength = payload.media_info?.file_length;
 
   const message: IncomingMessage = {
     id: payload.id,
@@ -96,9 +100,13 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     from: payload.from,
     body: payload.body,
     deviceId,
-    hasAttachment,
+    hasAttachment: attachmentPath !== undefined,
+    attachmentType,
+    attachmentPath,
     attachmentFilename,
-    attachmentMime
+    attachmentMime,
+    attachmentSha256Base64,
+    attachmentFileLength
   };
 
   // Rate Limit Alert (6th message)

@@ -37,7 +37,7 @@ const EXECUTABLE_EXTS = new Set([
 ]);
 
 const PLAIN_TEXT_EXTS = new Set(["txt", "csv", "json", "md", "xml", "log", "tsv", "ini", "cfg"]);
-const IMAGE_EXTS = new Set(["jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif"]);
+const IMAGE_EXTS = new Set(["jpg", "jpeg", "jfif", "png", "webp", "gif", "bmp", "heic", "heif"]);
 const AUDIO_VIDEO_EXTS = new Set(["ogg", "opus", "mp3", "m4a", "wav", "aac", "mp4", "mov", "webm", "3gp", "mkv"]);
 const OFFICE_ZIP_EXTS = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
 const ARCHIVE_ZIP_EXTS = new Set(["zip", "apk", "jar", ...OFFICE_ZIP_EXTS]);
