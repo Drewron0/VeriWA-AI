@@ -8,7 +8,7 @@ import {
 } from "./aiVerification.types.js";
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
-const DEFAULT_GEMINI_TIMEOUT_MS = 15_000;
+const DEFAULT_GEMINI_TIMEOUT_MS = 60_000;
 const DEFAULT_GEMINI_TEMPERATURE = 0.1;
 
 export class GeminiAiClient implements AiClient {

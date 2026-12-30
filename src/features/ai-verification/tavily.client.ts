@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { SearchClient, SearchResult } from "./aiVerification.types.js";
 
 const TAVILY_SEARCH_URL = "https://api.tavily.com/search";
-const DEFAULT_TAVILY_TIMEOUT_MS = 5_000;
+const DEFAULT_TAVILY_TIMEOUT_MS = 10_000;
 const MAX_TAVILY_QUERY_LENGTH = 350;
 const DEFAULT_TAVILY_MAX_RESULTS = 5;
 
