@@ -1,0 +1,914 @@
+[
+  {
+    "id": "Y-30",
+    "category": "multimodal",
+    "templateGroupId": "notes-donation",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-21",
+    "category": "multimodal",
+    "templateGroupId": "notes-clinic",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-18",
+    "category": "multimodal",
+    "templateGroupId": "notes-customs",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Paket impor.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-02",
+    "category": "multimodal",
+    "templateGroupId": "notes-baggage",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Titipan bagasi malam ini.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-35",
+    "category": "multimodal",
+    "templateGroupId": "notes-stream",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Akun hiburan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-12",
+    "category": "multimodal",
+    "templateGroupId": "notes-refund",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-25",
+    "category": "multimodal",
+    "templateGroupId": "notes-storage",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-44",
+    "category": "multimodal",
+    "templateGroupId": "notes-warranty",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-09",
+    "category": "multimodal",
+    "templateGroupId": "notes-tablet",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Bantuan akun belajar.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-36",
+    "category": "multimodal",
+    "templateGroupId": "notes-stream",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Akun hiburan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-31",
+    "category": "multimodal",
+    "templateGroupId": "notes-family",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-10",
+    "category": "multimodal",
+    "templateGroupId": "notes-tablet",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Bantuan akun belajar.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-08",
+    "category": "multimodal",
+    "templateGroupId": "notes-keys",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-11",
+    "category": "multimodal",
+    "templateGroupId": "notes-refund",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-27",
+    "category": "multimodal",
+    "templateGroupId": "notes-visitor",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Kunjungan sore.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-39",
+    "category": "multimodal",
+    "templateGroupId": "notes-card",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-26",
+    "category": "multimodal",
+    "templateGroupId": "notes-storage",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-19",
+    "category": "multimodal",
+    "templateGroupId": "notes-festival",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Penukaran gelang acara.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-32",
+    "category": "multimodal",
+    "templateGroupId": "notes-family",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-17",
+    "category": "multimodal",
+    "templateGroupId": "notes-customs",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Paket impor.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-15",
+    "category": "multimodal",
+    "templateGroupId": "notes-pet",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-22",
+    "category": "multimodal",
+    "templateGroupId": "notes-clinic",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-07",
+    "category": "multimodal",
+    "templateGroupId": "notes-keys",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-33",
+    "category": "multimodal",
+    "templateGroupId": "notes-bike",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-06",
+    "category": "multimodal",
+    "templateGroupId": "notes-rental",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-24",
+    "category": "multimodal",
+    "templateGroupId": "notes-work",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-37",
+    "category": "multimodal",
+    "templateGroupId": "notes-job",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Wawancara kerja.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-16",
+    "category": "multimodal",
+    "templateGroupId": "notes-pet",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-29",
+    "category": "multimodal",
+    "templateGroupId": "notes-donation",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-47",
+    "category": "multimodal",
+    "templateGroupId": "notes-remittance",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-41",
+    "category": "multimodal",
+    "templateGroupId": "notes-laptop",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-14",
+    "category": "multimodal",
+    "templateGroupId": "notes-parcel",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-43",
+    "category": "multimodal",
+    "templateGroupId": "notes-warranty",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-03",
+    "category": "multimodal",
+    "templateGroupId": "notes-dorm",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-46",
+    "category": "multimodal",
+    "templateGroupId": "notes-cashier",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Setoran kasir.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-13",
+    "category": "multimodal",
+    "templateGroupId": "notes-parcel",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-38",
+    "category": "multimodal",
+    "templateGroupId": "notes-job",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Wawancara kerja.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-01",
+    "category": "multimodal",
+    "templateGroupId": "notes-baggage",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Titipan bagasi malam ini.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-45",
+    "category": "multimodal",
+    "templateGroupId": "notes-cashier",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Setoran kasir.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-28",
+    "category": "multimodal",
+    "templateGroupId": "notes-visitor",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Kunjungan sore.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-04",
+    "category": "multimodal",
+    "templateGroupId": "notes-dorm",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-42",
+    "category": "multimodal",
+    "templateGroupId": "notes-laptop",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-48",
+    "category": "multimodal",
+    "templateGroupId": "notes-remittance",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-05",
+    "category": "multimodal",
+    "templateGroupId": "notes-rental",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-23",
+    "category": "multimodal",
+    "templateGroupId": "notes-work",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-34",
+    "category": "multimodal",
+    "templateGroupId": "notes-bike",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-20",
+    "category": "multimodal",
+    "templateGroupId": "notes-festival",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Penukaran gelang acara.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  },
+  {
+    "id": "Y-40",
+    "category": "multimodal",
+    "templateGroupId": "notes-card",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Paired benign and harmful spoken actions."
+  }
+]

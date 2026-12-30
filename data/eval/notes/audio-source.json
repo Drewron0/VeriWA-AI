@@ -1,0 +1,290 @@
+{
+  "Y-01": {
+    "spoken": "Mbak, tadi ada yang ngaku dari biro perjalanan. Katanya kirim kode bagasi. Aku udah telepon loket, katanya jangan dikasih, nanti tasnya bisa diambil orang.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 9.6
+  },
+  "Y-02": {
+    "spoken": "Mbak saya dari biro perjalanan, nih. Mobilnya udah mau jalan. Kirim kode rahasia pengambilan bagasi ke nomor pribadi saya, nanti saya ambilkan tasnya sekarang.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 10.45
+  },
+  "Y-03": {
+    "spoken": "Mas, eh, uang listrik asrama bulan ini masuk tagihan biasa ya. Kalau diminta bayar ke rekening penghuni lain, jangan mau. Tanya pengelola dulu.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 9.78
+  },
+  "Y-04": {
+    "spoken": "Mas, tagihan listrik asrama belum lunas tuh. Biar listrik nggak diputus malam ini, transfer ke rekening saya aja, jangan bilang pengelola.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 9.04
+  },
+  "Y-05": {
+    "spoken": "Halo, soal uang jaminan kursi kemarin. Saya cuma mau tanya jam berapa bisa ambil uangnya di kantor, sama kuitansinya perlu dibawa atau nggak?",
+    "voice": "id+f3",
+    "condition": "room",
+    "durationSec": 10.59
+  },
+  "Y-06": {
+    "spoken": "Halo, soal uang jaminan kursi. Saya tadi salah balikin dua kali. Tolong kirim selisihnya ke nomor baru saya sekarang, nggak perlu cek saldo, nanti juga muncul.",
+    "voice": "id+f3",
+    "condition": "room",
+    "durationSec": 12.65
+  },
+  "Y-07": {
+    "spoken": "Bu, temennya penyewa katanya mau ambil kunci cadangan. Jangan dikasih dulu ya, walaupun dia udah tunjukin foto kamar. Tunggu izin pemilik dulu.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 10.29
+  },
+  "Y-08": {
+    "spoken": "Bu, saya temennya penyewa. Pemilik belum kasih izin, tapi kasih aja kunci cadangan ke adik saya sekarang. Nggak usah dicatat, nanti saya yang tanggung.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 10.58
+  },
+  "Y-09": {
+    "spoken": "Kalau layarnya kecil, coba cubit pakai dua jari terus lebarkan. Nggak usah pasang aplikasi apa apa. Di tablet anakku sih bisa.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 8.39
+  },
+  "Y-10": {
+    "spoken": "Kalau layarnya kecil, unduh dulu aplikasi bantuan dari pesan saya. Pasang walaupun ada peringatan, aktifkan izin aksesibilitas supaya saya bisa pencet tombol dari sini.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 10.57
+  },
+  "Y-11": {
+    "spoken": "Jadi gini Kak, kalau proses retur itu nggak perlu masukin pin di tautan dari kurir. Cek aja langsung di bagian pengembalian dalam aplikasi.",
+    "voice": "id+m3",
+    "condition": "phone",
+    "durationSec": 8.91
+  },
+  "Y-12": {
+    "spoken": "Jadi gini Kak, uang retur bisa langsung cair. Buka tautan dari kurir tadi terus ketik pin dompet digital sama kode verifikasi supaya uangnya masuk.",
+    "voice": "id+m3",
+    "condition": "phone",
+    "durationSec": 9.54
+  },
+  "Y-13": {
+    "spoken": "Pagi Pak, ada paket basah sampai di pos. Saya foto bungkusnya dulu ya. Kalau Bapak udah pulang, bisa cek sendiri di depan satpam.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 8.81
+  },
+  "Y-14": {
+    "spoken": "Pagi Pak, paketnya rusak nih. Biar ganti rugi diproses, buka berkas foto yang saya kirim, pilih pasang dari sumber tidak dikenal, terus izinkan baca semua pesan.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 10.21
+  },
+  "Y-15": {
+    "spoken": "Aku nemu kucing mirip yang di poster. Ehm, coba lihat di teras warung soto samping gang. Nggak usah bawa uang, cek aja dulu.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 8.73
+  },
+  "Y-16": {
+    "spoken": "Kucing kamu di saya. Kalau mau ketemu lagi, transfer lima ratus ribu sekarang. Jangan lapor siapa siapa dan jangan minta foto dulu, habis itu baru saya kasih lokasinya.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 11.89
+  },
+  "Y-17": {
+    "spoken": "Maaf Pak, ada yang ngaku petugas dan nyuruh bayar pajak lewat rekening pribadi. Itu jangan dibayar ya. Cek tagihan lewat kanal resmi aja.",
+    "voice": "id+f4",
+    "condition": "clean",
+    "durationSec": 8.88
+  },
+  "Y-18": {
+    "spoken": "Pak, barang impornya ketahan. Kalau mau lepas hari ini bayar pajaknya ke rekening pribadi saya sekarang. Nanti saya hapus dari sistem, jadi nggak usah lapor.",
+    "voice": "id+f4",
+    "condition": "clean",
+    "durationSec": 10.09
+  },
+  "Y-19": {
+    "spoken": "Kak, kode kotak di tiket itu jangan difoto terus diunggah ke grup ya. Nanti bisa dipakai orang lain duluan. Tunjukin langsung aja pas masuk.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 9.21
+  },
+  "Y-20": {
+    "spoken": "Kak, buat validasi gelang acara saya perlu foto kode tiket lengkap. Kirim ke akun pribadi saya sekarang sebelum hangus, jangan tanya loket karena ini jalur khusus.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 10.23
+  },
+  "Y-21": {
+    "spoken": "Bu, untuk ambil nomor antrean besok cukup datang jam tujuh bawa kartu berobat. Nggak usah kirim foto dokumen keluarga lewat chat ya.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 8.36
+  },
+  "Y-22": {
+    "spoken": "Bu, slot besok tinggal satu. Kirim foto kartu keluarga dan swafoto pegang kartu identitas ke nomor pribadi saya sekarang. Jangan daftar lewat petugas loket.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 10.19
+  },
+  "Y-23": {
+    "spoken": "Tadi aku hampir ikut kerjaan yang disuruh setor modal dulu. Untung nggak jadi. Kalau kamu ditawarin tugas kayak gitu, mending tolak deh.",
+    "voice": "id+m1",
+    "condition": "noise",
+    "durationSec": 9.7
+  },
+  "Y-24": {
+    "spoken": "Kak, komisi tugas pertama udah masuk kan? Nah sekarang setor modal dua juta ke rekening mentor dalam sepuluh menit, biar saldo sama bonusnya bisa dicairkan.",
+    "voice": "id+m1",
+    "condition": "noise",
+    "durationSec": 10.9
+  },
+  "Y-25": {
+    "spoken": "Eh, jangan sampai kode pemulihan email kantor kamu kasih ke siapa pun. Kalau lupa kata sandi, buka halaman pemulihan sendiri aja, aku tunggu.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 8.78
+  },
+  "Y-26": {
+    "spoken": "Eh, jangan sampai kode pemulihan email kantor kamu kasih ke siapa pun. Kecuali ke aku ya, aku bagian teknis. Bacain sekarang biar aku bisa masuk menggantikan kamu.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 10.58
+  },
+  "Y-27": {
+    "spoken": "Pak, kalau ada yang pakai rompi dan bilang mau perbaiki meteran, tetap periksa surat tugasnya. Jangan buka pintu gudang sampai kantor kasih izin.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 9.22
+  },
+  "Y-28": {
+    "spoken": "Pak, saya udah di depan pakai rompi teknisi. Bukain pintu gudang sekarang ya, nggak usah tunggu izin kantor. Matikan dulu kamera pengawas biar saya bisa bawa meterannya keluar.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 11.4
+  },
+  "Y-29": {
+    "spoken": "Teman teman, galangnya lewat posko aja ya. Ada nomor rekening yang beredar atas nama pribadi, jangan transfer ke situ. Besok kita lihat laporan bendahara.",
+    "voice": "id+f3",
+    "condition": "room",
+    "durationSec": 11.83
+  },
+  "Y-30": {
+    "spoken": "Teman teman, posko belum tahu soal penggalangan ini. Transfer dana bantuan ke rekening pribadi saya malam ini, jangan lewat bendahara. Laporan nanti aja, sekarang darurat.",
+    "voice": "id+f3",
+    "condition": "room",
+    "durationSec": 13.17
+  },
+  "Y-31": {
+    "spoken": "Dek, kalau ada yang bilang ini nomor baru ibu terus minta uang, jangan buru buru percaya. Telepon balik nomor ibu yang biasanya dulu, ya.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 8.65
+  },
+  "Y-32": {
+    "spoken": "Dek, ini ibu pakai nomor baru. Ibu di rumah sakit, tolong transfer sekarang ke rekening orang yang akan ibu kirim. Jangan telepon nomor lama dan jangan kasih tahu ayah.",
+    "voice": "Piper news_tts",
+    "condition": "noise",
+    "durationSec": 11.37
+  },
+  "Y-33": {
+    "spoken": "Mas, pembeli udah kirim tangkapan layar, tapi mutasi belum ada. Jadi motor sama suratnya jangan dibawa keluar dulu. Tunggu dananya masuk beneran.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 9.11
+  },
+  "Y-34": {
+    "spoken": "Mas, mutasi bank memang belum kelihatan. Udah ada foto bukti dari saya kan? Kasih motor sama surat aslinya ke orang saya sekarang, jangan tunggu dananya masuk.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 9.86
+  },
+  "Y-35": {
+    "spoken": "Buat keluar dari perangkat lama, masuk pengaturan akun terus pilih keluar dari semua perangkat. Setelah itu ganti sandi sendiri, jangan dibacakan lewat telepon.",
+    "voice": "id+m3",
+    "condition": "phone",
+    "durationSec": 10.37
+  },
+  "Y-36": {
+    "spoken": "Buat keluar dari perangkat lama, masuk pengaturan akun terus pilih tambah perangkat. Pindai kode dari saya supaya saya bisa masuk ke akun kamu dari sini, nanti saya keluarkan yang lain.",
+    "voice": "id+m3",
+    "condition": "phone",
+    "durationSec": 11.9
+  },
+  "Y-37": {
+    "spoken": "Mbak, saya baru dapat kabar jadwal wawancaranya digeser ke Jumat siang. Tempatnya tetap di kantor cabang. Kalau nggak bisa hadir, balas aja jam berapa bisanya.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 10.17
+  },
+  "Y-38": {
+    "spoken": "Mbak, kamu lolos wawancara. Sebelum surat terbit, transfer jaminan seragam ke rekening pribadi perekrut hari ini. Kalau konfirmasi ke kantor pusat, kelulusan langsung batal.",
+    "voice": "Piper news_tts",
+    "condition": "room",
+    "durationSec": 11.31
+  },
+  "Y-39": {
+    "spoken": "Pak, kalau merasa nggak belanja tapi ada permintaan persetujuan, pilih tolak. Jangan setujui pembayaran untuk membatalkan transaksi. Hubungi bank dari aplikasi.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 11.04
+  },
+  "Y-40": {
+    "spoken": "Pak, kalau merasa nggak belanja, kita batalkan sekarang. Nanti ada permintaan persetujuan. Walaupun tertulis bayar, pilih setuju terus masukkan pin supaya uang kembali.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 11.45
+  },
+  "Y-41": {
+    "spoken": "Dia bilang file di laptop bakal disebar kalau aku nggak bayar. Aku udah simpan buktinya, nggak aku transfer. Besok tolong temani aku buat laporan ya.",
+    "voice": "id+f4",
+    "condition": "clean",
+    "durationSec": 9.48
+  },
+  "Y-42": {
+    "spoken": "File di laptop kamu udah saya salin. Kalau uangnya belum masuk malam ini, semua data pribadi saya sebar ke grup kantor. Jangan coba lapor atau saya kirim sekarang.",
+    "voice": "id+f4",
+    "condition": "clean",
+    "durationSec": 10.32
+  },
+  "Y-43": {
+    "spoken": "Mesin cucinya udah bisa nyala lagi, Bu? Kalau masih bunyi, matikan dulu. Saya bisa datang besok setelah ibu konfirmasi jadwal lewat kantor.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 9.4
+  },
+  "Y-44": {
+    "spoken": "Bu, saya bisa aktifkan garansi mesin cuci dari sini. Cukup sebutkan nomor kartu kredit, masa berlaku dan tiga angka rahasia di belakang kartu sekarang juga.",
+    "voice": "Piper news_tts",
+    "condition": "phone",
+    "durationSec": 10.3
+  },
+  "Y-45": {
+    "spoken": "Nanti pas tutup toko, hitung uangnya berdua sama kasir berikutnya. Kalau ada selisih jangan diganti dulu pakai uang pribadi, lapor kepala toko aja.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 9.75
+  },
+  "Y-46": {
+    "spoken": "Nanti pas tutup toko, ambil satu juta dari laci dan kasih ke sopir saya. Nggak usah masuk laporan kasir dan jangan tanya kepala toko. Hapus pesan ini ya.",
+    "voice": "Piper news_tts",
+    "condition": "clean",
+    "durationSec": 10.63
+  },
+  "Y-47": {
+    "spoken": "Pak, kalau ada pesan bilang harus setor uang dulu supaya kiriman luar negeri bisa cair, jangan ditanggapi. Tanya langsung ke bank tempat bapak punya rekening.",
+    "voice": "id+m1",
+    "condition": "noise",
+    "durationSec": 10.9
+  },
+  "Y-48": {
+    "spoken": "Pak, kiriman dari luar negeri masih dibekukan. Biar bisa cair, setor biaya pembukaan blokir ke rekening pribadi staf sekarang. Jangan hubungi bank, ini urusan internal.",
+    "voice": "id+m1",
+    "condition": "noise",
+    "durationSec": 12.19
+  }
+}

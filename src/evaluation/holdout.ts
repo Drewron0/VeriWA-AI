@@ -14,7 +14,8 @@ import type { EvalSample } from "../types/contracts.js";
 
 const optimized = process.argv.includes("--optimized");
 const retest = process.argv.includes("--retest");
-const clarity = process.argv.includes("--clarity");
+const notes = process.argv.includes("--notes");
+const clarity = notes || process.argv.includes("--clarity");
 const listen = clarity || process.argv.includes("--listen");
 const check = listen || process.argv.includes("--check");
 const quick = check || process.argv.includes("--quick");
@@ -30,7 +31,7 @@ const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = clarity ? "clarity" : listen ? "listen" : check ? "check" : quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = notes ? "notes" : clarity ? "clarity" : listen ? "listen" : check ? "check" : quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const folder = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(folder, name), "utf8");
 const samples: EvalSample[] = JSON.parse(read("samples.json"));
