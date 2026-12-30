@@ -42,20 +42,32 @@ export function createWebhookRouter(deps: PipelineDependencies, gowa: GowaAdapte
       });
 
       // Download media strictly from configured GOWA origin when no inline buffer exists.
-      if (normalizedMsg.media && !normalizedMsg.media.bufferRef && normalizedMsg.media.downloadUrl) {
-        try {
-          const downloaded = await gowa.downloadMedia(normalizedMsg.media.downloadUrl, deps.config.maxFileBytes);
-          normalizedMsg.media.bufferRef = downloaded;
-          normalizedMsg.media.byteLength = downloaded.length;
-        } catch {
-          deps.logger.warn("webhook_media_download_failed", { requestId: normalizedMsg.requestId });
+      if (normalizedMsg.media && !normalizedMsg.media.bufferRef) {
+        const downloadTarget =
+          normalizedMsg.media.downloadUrl ||
+          (normalizedMsg.messageId ? `/message/${encodeURIComponent(normalizedMsg.messageId)}/download` : "");
+        if (downloadTarget) {
+          try {
+            const downloaded = await gowa.downloadMedia(
+              downloadTarget,
+              deps.config.maxFileBytes,
+              normalizedMsg.deviceId
+            );
+            normalizedMsg.media.bufferRef = downloaded;
+            normalizedMsg.media.byteLength = downloaded.length;
+          } catch {
+            deps.logger.warn("webhook_media_download_failed", { requestId: normalizedMsg.requestId });
+          }
         }
       }
 
       const result = await runPipeline(normalizedMsg, deps);
 
       if (result.whatsappReply.length > 0 && normalizedMsg.replyToJid) {
-        const delivery = await gowa.sendMessage(normalizedMsg.replyToJid, result.whatsappReply);
+        const delivery = await gowa.sendMessage(normalizedMsg.replyToJid, result.whatsappReply, {
+          replyMessageId: normalizedMsg.messageId,
+          ...(normalizedMsg.deviceId ? { deviceId: normalizedMsg.deviceId } : {})
+        });
         deps.logger.info("webhook_to_gowa", {
           ok: delivery.ok,
           route: result.route?.path ?? result.ingress.action,

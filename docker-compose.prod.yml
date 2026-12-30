@@ -1,0 +1,18 @@
+# Production compose file for VPS deployment (GOWA runs separately on npm_default).
+# Always invoke explicitly with: docker compose -f docker-compose.prod.yml <command>
+services:
+  veriwa:
+    image: ghcr.io/drewron0/veriwa-ai:main-simply-integration
+    container_name: veriwa
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - PORT=3000
+      - GOWA_BASE_URL=http://gowa:3000
+    networks:
+      - npm_default
+
+networks:
+  npm_default:
+    external: true

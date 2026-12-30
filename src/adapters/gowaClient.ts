@@ -18,14 +18,15 @@ export function createGowaClient(options: GowaClientOptions): GowaAdapter {
   const downloadTimeoutMs = options.downloadTimeoutMs ?? 5000;
   const allowedOrigin = new URL(options.config.gowaBaseUrl).origin;
 
-  const authHeaders = (): Record<string, string> => {
+  const authHeaders = (deviceId?: string): Record<string, string> => {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (options.config.gowaBasicUser || options.config.gowaBasicPass) {
       const encoded = Buffer.from(`${options.config.gowaBasicUser}:${options.config.gowaBasicPass}`).toString("base64");
       headers["Authorization"] = `Basic ${encoded}`;
     }
-    if (options.config.gowaDeviceId) {
-      headers["X-Device-Id"] = options.config.gowaDeviceId;
+    const resolvedDeviceId = deviceId || options.config.gowaDeviceId;
+    if (resolvedDeviceId) {
+      headers["X-Device-Id"] = resolvedDeviceId;
     }
     return headers;
   };
@@ -37,14 +38,18 @@ export function createGowaClient(options: GowaClientOptions): GowaAdapter {
     });
 
   return {
-    async sendMessage(toJid, text) {
+    async sendMessage(toJid, text, meta) {
       const endpoint = `${options.config.gowaBaseUrl}/send/message`;
+      const bodyPayload: Record<string, string> = { phone: toJid, message: text };
+      if (meta?.replyMessageId) {
+        bodyPayload["reply_message_id"] = meta.replyMessageId;
+      }
       for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
         try {
           const res = await fetchFn(endpoint, {
             method: "POST",
-            headers: authHeaders(),
-            body: JSON.stringify({ phone: toJid, message: text }),
+            headers: authHeaders(meta?.deviceId),
+            body: JSON.stringify(bodyPayload),
             signal: AbortSignal.timeout(5000)
           });
 
@@ -76,12 +81,14 @@ export function createGowaClient(options: GowaClientOptions): GowaAdapter {
       return { ok: false, errorCode: "GOWA_UNKNOWN" };
     },
 
-    async downloadMedia(downloadUrl, maxBytes) {
+    async downloadMedia(downloadUrl, maxBytes, deviceId) {
       let target: URL;
       try {
-        target = /^\/?statics\/media\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(downloadUrl)
-          ? new URL(downloadUrl, allowedOrigin)
-          : new URL(downloadUrl);
+        target =
+          (!downloadUrl.includes("..") && /^\/?statics\/media\/[a-zA-Z0-9_.-]+$/.test(downloadUrl)) ||
+          /^\/message\/[a-zA-Z0-9_-]+\/download$/.test(downloadUrl)
+            ? new URL(downloadUrl, allowedOrigin)
+            : new URL(downloadUrl);
       } catch {
         throw new SsrfBlockedError("Invalid media download URL");
       }
@@ -90,7 +97,7 @@ export function createGowaClient(options: GowaClientOptions): GowaAdapter {
         throw new SsrfBlockedError("Media download origin does not match GOWA_BASE_URL");
       }
 
-      const headers = authHeaders();
+      const headers = authHeaders(deviceId);
       delete headers["Content-Type"];
 
       const res = await fetchFn(target.toString(), {

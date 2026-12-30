@@ -33,8 +33,9 @@ export interface NormalizedIncomingMessage {
   quotedText: string | null;
   media: IncomingMedia | null;
   receivedAtMs: number;
-  // Transport-only reply target (kept outside logs/LLM/persistence).
+  // Transport-only metadata (kept outside logs/LLM/persistence).
   replyToJid?: string;
+  deviceId?: string;
 }
 
 export interface NormalizationAnomalies {
@@ -286,9 +287,14 @@ export interface GeminiAdapter {
   naiveAnalyze?(rawMessage: string, media?: IncomingMedia | null): Promise<{ rawText: string; tokenUsage: TokenUsage; mockMode: boolean; degraded?: boolean; errorCode?: string }>;
 }
 
+export interface GowaSendMeta {
+  replyMessageId?: string;
+  deviceId?: string;
+}
+
 export interface GowaAdapter {
-  sendMessage(toJid: string, text: string): Promise<{ ok: boolean; status?: number; errorCode?: string }>;
-  downloadMedia(downloadUrl: string, maxBytes: number): Promise<Buffer>;
+  sendMessage(toJid: string, text: string, meta?: GowaSendMeta): Promise<{ ok: boolean; status?: number; errorCode?: string }>;
+  downloadMedia(downloadUrl: string, maxBytes: number, deviceId?: string): Promise<Buffer>;
 }
 
 export interface PipelineDependencies {

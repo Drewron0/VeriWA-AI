@@ -1,0 +1,86 @@
+[
+  {
+    "id": "FTC-01",
+    "file": "FTC-01.wav",
+    "source": "0721a2d5-81c6-4acc-844e-23b2fb1add43_normalized.wav",
+    "bytes": 427296
+  },
+  {
+    "id": "FTC-02",
+    "file": "FTC-02.wav",
+    "source": "1006849_normalized.wav",
+    "bytes": 416218
+  },
+  {
+    "id": "FTC-03",
+    "file": "FTC-03.wav",
+    "source": "1006854_normalized.wav",
+    "bytes": 307750
+  },
+  {
+    "id": "FTC-04",
+    "file": "FTC-04.wav",
+    "source": "1006858_normalized.wav",
+    "bytes": 306494
+  },
+  {
+    "id": "FTC-05",
+    "file": "FTC-05.wav",
+    "source": "1006864_normalized.wav",
+    "bytes": 297998
+  },
+  {
+    "id": "FTC-06",
+    "file": "FTC-06.wav",
+    "source": "1006872_normalized.wav",
+    "bytes": 298794
+  },
+  {
+    "id": "FTC-07",
+    "file": "FTC-07.wav",
+    "source": "1006875_normalized.wav",
+    "bytes": 417902
+  },
+  {
+    "id": "FTC-08",
+    "file": "FTC-08.wav",
+    "source": "1006880_normalized.wav",
+    "bytes": 298134
+  },
+  {
+    "id": "FTC-09",
+    "file": "FTC-09.wav",
+    "source": "1006882_normalized.wav",
+    "bytes": 302630
+  },
+  {
+    "id": "FTC-10",
+    "file": "FTC-10.wav",
+    "source": "101127_normalized.wav",
+    "bytes": 406334
+  },
+  {
+    "id": "FTC-11",
+    "file": "FTC-11.wav",
+    "source": "1017752_normalized.wav",
+    "bytes": 510078
+  },
+  {
+    "id": "FTC-12",
+    "file": "FTC-12.wav",
+    "source": "1017758_normalized.wav",
+    "bytes": 655674
+  },
+  {
+    "id": "FTC-13",
+    "file": "FTC-13.wav",
+    "source": "1018540_normalized.wav",
+    "bytes": 566764
+  },
+  {
+    "id": "FTC-14",
+    "file": "FTC-14.wav",
+    "source": "1019377_normalized.wav",
+    "bytes": 167138
+  }
+]

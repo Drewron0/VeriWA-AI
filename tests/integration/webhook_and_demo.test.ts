@@ -272,7 +272,51 @@ describe("GOWA voice notes", () => {
       .set("X-Hub-Signature-256", "sha256=" + sig).send(raw).expect(200);
     expect(fetchFn).toHaveBeenCalledWith(deps.config.gowaBaseUrl + "/" + file,
       expect.objectContaining({ redirect: "error" }));
-    expect(sendMessage).toHaveBeenCalledWith("123456@s.whatsapp.net", expect.any(String));
+    expect(sendMessage).toHaveBeenCalledWith("123456@s.whatsapp.net", expect.any(String), { replyMessageId: "voice-1" });
+  });
+
+  it("parses GOWA media_info, device_id, skips broadcast/newsletter, and sends reply_message_id", async () => {
+    const { deps, gowa, app, sendMessage } = makeTestHarness();
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response("ok", { status: 200 }));
+    const client = createGowaClient({ config: deps.config, logger: deps.logger, fetchFn });
+    await client.sendMessage("123456@s.whatsapp.net", "halo", { replyMessageId: "msg-99", deviceId: "dev-abc" });
+    expect(fetchFn).toHaveBeenCalledWith(
+      deps.config.gowaBaseUrl + "/send/message",
+      expect.objectContaining({
+        headers: expect.objectContaining({ "X-Device-Id": "dev-abc" }),
+        body: JSON.stringify({ phone: "123456@s.whatsapp.net", message: "halo", reply_message_id: "msg-99" })
+      })
+    );
+    await expect(client.downloadMedia("/message/msg-99/download", 1024, "dev-abc")).resolves.toBeInstanceOf(Buffer);
+    await expect(client.downloadMedia("statics/media/a..b.ogg", 1024)).rejects.toThrow();
+
+    gowa.downloadMedia = async () => Buffer.from("dummy");
+    const docRaw = JSON.stringify({
+      event: "message",
+      device_id: "dev-abc",
+      payload: {
+        id: "doc-1",
+        chat_id: "123456@s.whatsapp.net",
+        from: "123456@s.whatsapp.net",
+        is_from_me: false,
+        document: { path: "statics/media/123-file.pdf", caption: "Cek" },
+        media_info: { file_length: 1024, file_sha256: "abc=", mime_type: "application/pdf", file_name: "undangan.pdf.apk" }
+      }
+    });
+    const docSig = computeHmacSha256Hex(Buffer.from(docRaw), deps.config.gowaWebhookSecret);
+    const docRes = await request(app).post("/webhook/gowa").set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", "sha256=" + docSig).send(docRaw).expect(200);
+    expect(docRes.body.route).toBe("hard_block");
+    expect(sendMessage).toHaveBeenCalledWith("123456@s.whatsapp.net", expect.any(String), { replyMessageId: "doc-1", deviceId: "dev-abc" });
+
+    const bcastRaw = JSON.stringify({
+      event: "message",
+      payload: { id: "bc-1", chat_id: "status@broadcast", from: "123@s.whatsapp.net", body: "promo" }
+    });
+    const bcastSig = computeHmacSha256Hex(Buffer.from(bcastRaw), deps.config.gowaWebhookSecret);
+    const bcastRes = await request(app).post("/webhook/gowa").set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", "sha256=" + bcastSig).send(bcastRaw).expect(200);
+    expect(bcastRes.body.action).toBe("ignored_non_actionable");
   });
 
   it("rejects unsafe relative media locations before fetching", async () => {

@@ -106,20 +106,25 @@ function detectContentAndMedia(
   const quotedText = quotedRaw.length > 0 ? quotedRaw.slice(0, maxTextChars) : null;
   const isForwarded = Boolean(data["is_forwarded"] ?? data["forwarded"] ?? (Number(data["forwarding_score"] ?? 0) > 0));
 
-  const imageObj = asRecord(data["image"]) ?? asRecord(messageObj?.["image"]);
+  const rawImage = data["image"] ?? messageObj?.["image"];
+  const imageObj = typeof rawImage === "string" && rawImage ? { path: rawImage } : asRecord(rawImage);
   // GOWA v10 sends a static file path, or a path and caption, after auto-download.
   const voice = data["audio"] ?? data["ptt"] ?? messageObj?.["audio"];
   const audioObj = typeof voice === "string" && voice ? { path: voice } : asRecord(voice);
-  const docObj = asRecord(data["document"]) ?? asRecord(data["file"]) ?? asRecord(messageObj?.["document"]);
+  const rawDoc = data["document"] ?? data["file"] ?? messageObj?.["document"];
+  const docObj = typeof rawDoc === "string" && rawDoc ? { path: rawDoc } : asRecord(rawDoc);
+  const rawVideo = data["video"] ?? messageObj?.["video"];
+  const videoObj = typeof rawVideo === "string" && rawVideo ? { path: rawVideo } : asRecord(rawVideo);
+  const mediaInfo = asRecord(data["media_info"]);
   const stickerObj = asRecord(data["sticker"]) ?? asRecord(messageObj?.["sticker"]);
   const locationObj = asRecord(data["location"]) ?? asRecord(messageObj?.["location"]);
   const contactObj = asRecord(data["contact"]) ?? asRecord(messageObj?.["contact"]);
 
   const buildMedia = (obj: Record<string, unknown> | null, fallbackMime?: string): IncomingMedia => {
-    const filename = asString(obj?.["filename"] ?? obj?.["file_name"] ?? data["filename"]);
-    const mimeDeclared = asString(obj?.["mime_type"] ?? obj?.["mimetype"] ?? data["mime_type"]) || fallbackMime;
+    const filename = asString(obj?.["filename"] ?? obj?.["file_name"] ?? mediaInfo?.["file_name"] ?? data["filename"]);
+    const mimeDeclared = asString(obj?.["mime_type"] ?? obj?.["mimetype"] ?? mediaInfo?.["mime_type"] ?? data["mime_type"]) || fallbackMime;
     const downloadUrl = asString(obj?.["url"] ?? obj?.["media_url"] ?? obj?.["path"] ?? data["media_url"]);
-    const rawByteLen = obj?.["file_length"] ?? obj?.["size"] ?? data["file_length"];
+    const rawByteLen = obj?.["file_length"] ?? obj?.["size"] ?? mediaInfo?.["file_length"] ?? data["file_length"];
     const byteLength = typeof rawByteLen === "number" && Number.isFinite(rawByteLen) ? rawByteLen : undefined;
     const base64Data = asString(obj?.["base64"] ?? data["media_base64"]);
     const media: IncomingMedia = {};
@@ -143,7 +148,7 @@ function detectContentAndMedia(
   if (imageObj || rawType === "image" || rawType === "view_once_image") {
     return {
       contentType: "image",
-      text: (caption || rawMessageText).slice(0, maxTextChars),
+      text: (caption || rawMessageText || asString(imageObj?.["caption"])).slice(0, maxTextChars),
       quotedText,
       media: buildMedia(imageObj, "image/jpeg"),
       isForwarded
@@ -161,9 +166,19 @@ function detectContentAndMedia(
   if (docObj || rawType === "document" || rawType === "file") {
     return {
       contentType: "file",
-      text: (caption || rawMessageText).slice(0, maxTextChars),
+      text: (caption || rawMessageText || asString(docObj?.["caption"])).slice(0, maxTextChars),
       quotedText,
       media: buildMedia(docObj),
+      isForwarded
+    };
+  }
+  if (videoObj || rawType === "video") {
+    const videoText = (caption || rawMessageText || asString(videoObj?.["caption"])).slice(0, maxTextChars);
+    return {
+      contentType: videoText.length > 0 ? "text" : "unsupported",
+      text: videoText,
+      quotedText,
+      media: null,
       isForwarded
     };
   }
@@ -242,10 +257,18 @@ export function parseGowaWebhookPayload(
 
   const canonicalSender = canonicalizeJid(rawSender || rawChatId || "unknown@s.whatsapp.net");
   const chatJid = rawChatId ? canonicalizeJid(rawChatId) : canonicalSender;
+  const isNonPrivateChannel =
+    chatJid.endsWith("@broadcast") ||
+    chatJid.endsWith("@newsletter") ||
+    canonicalSender.endsWith("@broadcast") ||
+    canonicalSender.endsWith("@newsletter");
   const chatType: ChatType = chatJid.endsWith("@g.us") ? "group" : "dm";
   const isFromMe = Boolean(data["is_from_me"] ?? data["from_me"] ?? envelope.is_from_me ?? envelope.from_me ?? false);
+  const deviceId = asString(envelope.device_id ?? data["device_id"]);
 
-  const extracted = detectContentAndMedia(eventName, data, options.maxTextChars);
+  const extracted = isNonPrivateChannel
+    ? { contentType: "unsupported" as MessageContentType, text: "", quotedText: null, media: null, isForwarded: false }
+    : detectContentAndMedia(eventName, data, options.maxTextChars);
 
   const mentionText = extracted.text.toLowerCase();
   const isMentioningBot =
@@ -267,6 +290,7 @@ export function parseGowaWebhookPayload(
     quotedText: extracted.quotedText,
     media: extracted.media,
     receivedAtMs: options.nowMs ?? Date.now(),
-    replyToJid: chatJid
+    replyToJid: chatJid,
+    ...(deviceId ? { deviceId } : {})
   };
 }
