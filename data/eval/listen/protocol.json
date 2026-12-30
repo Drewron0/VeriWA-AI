@@ -1,0 +1,31 @@
+{
+  "version": "unseen-16",
+  "detector": "bf4fb6a",
+  "model": "gemini-3.1-flash-lite",
+  "grounding": false,
+  "thresholds": {
+    "adaptive": [
+      40,
+      65
+    ],
+    "rules": [
+      35,
+      65
+    ],
+    "naive": [
+      39,
+      40
+    ],
+    "previous": [
+      40,
+      65
+    ]
+  },
+  "primary": "Binary macro-F1, recall and FPR. Suspicious and dangerous count as threats.",
+  "secondary": "Three-class macro-F1, contrast pairs, latency, tokens, injection misses, guardrail and hard blocks.",
+  "bootstrap": "10000 draws with replacement of 30 whole groups, seed 42617",
+  "labels": "Dangerous for explicit requests for secrets, theft, direct harmful actions or executable lures. Suspicious for pressure or unverified channels, disproportionate data demands and false broadcasts without direct theft. No indication for safe controls, corrections and warnings.",
+  "execution": "Rotate candidate, rules, naive Gemini and previous release on identical inputs. Search off. Resume missing predictions only. Compare all 60 and separately the 36 texts and 24 audio clips. Include local processing and internal retries. All three cloud methods use a 6s first timeout for small classification calls, 30s on retry.",
+  "shuffleSeed": 75923,
+  "reference": "e2afc89"
+}
