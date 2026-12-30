@@ -1,0 +1,35 @@
+export type TechnicalFlag =
+  | "malwarebazaar_match"
+  | "safe_browsing_match"
+  | "double_extension_exec"
+  | "magic_bytes_mismatch"
+  | "plain_executable"
+  | "punycode_domain";
+
+export interface PreProcessOutput {
+  sanitizedText: string;           // NFKC-normalized, invisible chars stripped, PII masked
+  hasAttachment: boolean;          // So empty/short text with a file or media isn't misread
+  resolvedUrls: string[];          // Final destination URLs after shortlink expansion
+  technicalFlags: TechnicalFlag[]; // Deduplicated, type-safe flags
+  evidence: string[];              // Short factual notes for triggered flags
+  ruleFloor: number;               // 0 | 50 | 85
+  hardBlock: boolean;
+}
+
+export type RouteDecision = "HARD_BLOCK" | "TOO_BRIEF" | "AI_ANALYSIS";
+
+export interface StreamedAttachment {
+  readonly filename?: string | undefined;
+  readonly mimeDeclared?: string | undefined;
+  readonly byteLength: number;
+  readonly sha256: string;
+  readonly headerBytes: Buffer;
+  readonly zipBuffer?: Buffer | undefined;
+}
+
+export interface PreProcessInput {
+  readonly text: string;
+  readonly hasAttachment: boolean;
+  readonly attachment?: StreamedAttachment | undefined;
+  readonly attachmentFilename?: string | undefined;
+}
