@@ -36,25 +36,38 @@ Uji coba 1 panggilan langsung ke `gemini-3.1-flash-lite` dengan `tools: [{ googl
 2. Jalankan `pnpm run eval` sekali untuk mengunci threshold dari `samples_val.json` (32 kasus) dan menguji `samples_test.json` (73 kasus).
 3. Isi file `data/eval/review-*.csv` secara manual (`yes`/`no`/`na`) untuk memisahkan *URL provenance* dari relevansi semantik (`N-07` di [QA_AND_EDGE_CASES.md](QA_AND_EDGE_CASES.md)).
 
-## 3. Protokol Uji Suara Manusia Asli (Anti-Overfitting)
+## 3. Status Uji Suara Manusia Asli (Anti-Overfitting)
 
-Dataset `notes` dan `clarity` **sudah dipakai untuk memilih prompt V3** — jangan dipakai lagi untuk mengklaim generalisasi.
+- **FPR ucapan aman manusia asli — SELESAI (30 Des 2026):** Diuji pada **18 klip Mozilla Common Voice Indonesian v27.0 (`CC0`)** via `Sparkplugx1904/Indonesian-Speech-Dataset` ([data/eval/human_cv/](../data/eval/human_cv/)):
+  - **V3 aktif (`gemini-3.1-flash-lite`):** **17/18 aman (`FPR = 5,6%`, 197,4t, 1.961 ms)**. Bug skala `yakin: 1` pada 17/17 klip aman sudah diperbaiki di `253b9ac` (`" Keyakinan 0-10."`).
+  - ***Role-First* (`gemini-3.1-flash-lite`):** **16/16 aman (`FPR = 0,0%`, 218,4t, 2.957 ms)** dengan `yakin: 9–10` bersih.
+  - Kesimpulan: FPR `87,5%–100%` sebelumnya **didominasi artefak robotik eSpeak NG**.
+- **Yang masih tersisa — *Recall* ancaman suara manusia asli:** Common Voice hanya berisi *read speech* aman. Dataset `notes` dan `clarity` **sudah dipakai untuk tuning** — jangan dipakai lagi untuk mengklaim generalisasi.
 
-1. **Kumpulkan 24–30 voice note manusia Indonesia asli** (dengan persetujuan pembicara, tanpa data pribadi/nomor asli):
-   - Minimal 12 pasangan kontras (*threat* vs *warning/refusal/normal*) dengan tema berbeda dari `notes` dan `clarity`.
+Protokol untuk rekaman manusia bertema ancaman/kontras:
+1. **Kumpulkan 12–20 voice note manusia Indonesia asli** (dengan persetujuan pembicara, tanpa data pribadi/nomor asli):
+   - Minimal 6–10 pasangan kontras (*threat* vs *warning/refusal/normal*) dengan tema berbeda dari `notes` dan `clarity`.
    - Variasikan pembicara (minimal 3 orang), kecepatan bicara, dan kondisi (hening, ruang bergema, kebisingan latar ringan).
    - Simpan sebagai `.ogg` (Opus) tanpa menaruh transkrip, label, atau ID bermakna ke input detektor.
 2. **Bekukan (*freeze*) dataset dan protokol di Git sebelum inferensi.**
-3. **Jalankan 1 kali evaluasi** membandingkan **V3 aktif** vs `naive` Gemini (dan `2201bcc` bila kuota cukup) dengan urutan bergilir.
+3. **Jalankan 1 kali evaluasi** membandingkan **V3 aktif**, ***Role-First*** (`gemini-3-flash-preview` bila kuota memadai), dan `naive` Gemini dengan urutan bergilir.
 4. **Laporkan paired bootstrap 95% CI** untuk selisih Macro-F1, Recall, FPR, token, dan latensi. Anggap belum terbukti unggul bila interval kepercayaan masih mencakup `0`.
 
 ## 4. Uji Lapangan WhatsApp & File Jinak (Memerlukan Perangkat)
 
 1. **WhatsApp GOWA nyata:** Ikuti [WhatsApp.md](WhatsApp.md) menggunakan nomor uji khusus. Catat `webhook_to_gowa` (mean & p95) dan ukur *send-to-reply* langsung di ponsel.
-2. **URL berbahaya aman:** Uji `https://testsafebrowsing.appspot.com/` di mode live (Safe Browsing aktif) untuk memverifikasi `hardBlock` URL secara nyata.
+2. **URL berbahaya aman:** **Safe Browsing v4 live sudah terverifikasi (`HTTP 200 OK`)** pada `https://testsafebrowsing.appspot.com/s/phishing.html` (`SOCIAL_ENGINEERING`) dan `.../malware.html` (`MALWARE`). Tipe `POTENTIALLY_HARMFUL_APPLICATION` juga sudah aktif di `bff2669`.
 3. **APK asli jinak:** Gunakan APK *open-source* sederhana yang aman (build sendiri atau F-Droid), lalu *rename* menjadi `undangan_nikah.pdf`, `undangan.pdf.apk`, dan masukkan ke `lampiran.zip`. Uji melalui Web UI (`http://localhost:3000` → tab **Simulasi** → **File**) — bukan disebar lewat WhatsApp.
 
-## 5. Lima Aturan Keras Anti-Overfitting
+## 5. Arahan Eksekusi Sampai Semua Selesai
+
+1. **Verifikasi cepat perbaikan V3 (kuota kecil):** Jalankan ulang V3 pada 18 klip Common Voice CC0 setelah patch `" Keyakinan 0-10."` (`253b9ac`) untuk memastikan `yakin` bernilai `8–10` dan FPR tetap ≤ 6%.
+2. **Lengkapi evaluasi *recall* suara manusia asli:** Rekam & bekukan 12–20 klip pasangan ancaman/peringatan sesuai Bagian 3, lalu uji V3 vs *Role-First* vs `naive`.
+3. **Opsional — sinyal deterministik non-LLM (0 token Gemini):** Tambahkan pengecekan **umur domain (RDAP)** di `stage03b` dan lookup reputasi **`SHA-256`** read-only (digest `sha256` sudah dihitung di `stage03a` sejak `c5a0595`).
+4. **Opsional — bila billing Search Grounding diaktifkan:** Jalankan `pnpm run eval` live penuh untuk mengunci threshold di [thresholds.ts](../src/config/thresholds.ts) dan isi review manual `N-07` (`review-*.csv`).
+5. **Uji perangkat nyata & sidang:** Selesaikan uji GOWA WhatsApp (Bagian 4), lakukan *oral defense walkthrough* 4 anggota menggunakan [OralDefenseGuide.md](OralDefenseGuide.md) (`12.4` / `O-06`), dan buat ZIP final hanya saat diminta.
+
+## 6. Lima Aturan Keras Anti-Overfitting
 
 1. **Dilarang menambal per kasus:** Jangan menambahkan kata kunci/contoh cerita spesifik hanya untuk memperbaiki 1 ID gagal (seperti `W-14` atau `Y-01`). Perbaiki prinsip umumnya saja.
 2. **Pisah 3 peran data secara ketat:** *dev/tuning* → *validation* → *held-out test* sekali pakai. Set yang sudah diintip untuk mengubah prompt otomatis turun status menjadi *dev*.

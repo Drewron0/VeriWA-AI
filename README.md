@@ -10,7 +10,7 @@ VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and ho
 
 [Speaker and reply evaluation](docs/SpeakerEvaluation.md) separates the development replay from the completed independent benchmark.
 
-[Voice action evaluation](docs/ListenEvaluation.md) covers 60 new cases, the subsequent audio revision, a completed 24-clip validation and a 48-clip Indonesian acoustic benchmark.
+[Voice action evaluation](docs/ListenEvaluation.md) covers 60 new cases, the subsequent audio revision, a 24-clip validation, a 48-clip acoustic benchmark, V3/Role-First experiments, and an 18-clip CC0 human-voice FPR check (Mozilla Common Voice Indonesian).
 
 [Direct voice scoring](docs/DirectEvaluation.md) covers three live benchmarks, the retained version and the remaining false alarm.
 
