@@ -68,3 +68,40 @@ export interface GowaReplyInput {
   readonly replyMessageId: string;
   readonly deviceId: string;
 }
+
+/*
+Contoh Payload
+{
+  device_id: '4683de32-7ba7-436e-87a5-d82a1bc175ca',
+  device_jid: '6285183340030@s.whatsapp.net',
+  event: 'message',
+  payload: {
+    body: 'this is the caption of the video',
+    chat_id: '6289604920030@s.whatsapp.net',
+    chat_lid: '90366229401610@lid',
+    from: '6289604920030@s.whatsapp.net',
+    from_lid: '90366229401610@lid',
+    from_name: 'felixx',
+    id: '3EB03CA65163EC3A45B752',
+    is_business: true,
+    is_from_me: false,
+    media_info: {
+      file_length: 2876960,
+      file_sha256: 'wt8MOpP0qSvqRxLc7G2DuZS2VX1TXVS0MxZtqcKdWSw=',
+      height: 1080,
+      mime_type: 'video/mp4',
+      seconds: 53,
+      width: 1920
+    },
+    sender_display_name: 'Felix ~ Me',
+    timestamp: '2026-12-30T12:34:01Z',
+    verified_level: 'unknown',
+    verified_name: 'felixx',
+    video: {
+      caption: 'this is the caption of the video',
+      path: 'statics/media/1798634041-8a74a15c-d254-4383-858a-66a753cb8a63-video_20261230_123401_this_is_the_caption_of_the_vid.mp4'
+    }
+  },
+  timestamp: '2026-12-30T12:34:01Z'
+}
+*/

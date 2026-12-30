@@ -27,10 +27,8 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     })
   );
 
-  console.log(body);
   const parsed = gowaMessageWebhookSchema.safeParse(body);
-  console.log("\n\nParsed\n" + parsed + "\n\n")
-  
+
   if (!parsed.success) {
     console.log(JSON.stringify({ event: "webhook_skipped", reason: "invalid_or_non_message_event" }));
     res.status(200).json({ ok: true, receivedAt });
