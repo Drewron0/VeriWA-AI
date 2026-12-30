@@ -161,7 +161,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(6);
     for (let i = 0; i < 5; i += 1) {
       const sent = JSON.parse(String(fetchSpy.mock.calls[i]?.[1]?.body));
-      expect(sent.message).toBe("Hello");
+      expect(sent.message).toBe("TOO_BRIEF");
     }
     const noticeSent = JSON.parse(String(fetchSpy.mock.calls[5]?.[1]?.body));
     expect(noticeSent.message).toBe(RATE_LIMIT_COOLDOWN_MESSAGE);
@@ -193,7 +193,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
     const sentB = JSON.parse(String(fetchSpy.mock.calls[6]?.[1]?.body));
     expect(sentB).toEqual({
       phone: senderB,
-      message: "Hello",
+      message: "TOO_BRIEF",
       reply_message_id: "B-1"
     });
   });
@@ -233,7 +233,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
     expect(fetchSpy).toHaveBeenCalledTimes(5);
     for (let i = 0; i < 5; i += 1) {
       const sent = JSON.parse(String(fetchSpy.mock.calls[i]?.[1]?.body));
-      expect(sent.message).toBe("Hello");
+      expect(sent.message).toBe("TOO_BRIEF");
     }
   });
 });

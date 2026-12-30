@@ -67,12 +67,34 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
+  const hasAttachment = Boolean(
+    payload.document !== undefined ||
+      payload.image !== undefined ||
+      payload.audio !== undefined ||
+      payload.video !== undefined
+  );
+  const mediaFallbackName =
+    typeof payload.document === "string"
+      ? payload.document
+      : typeof payload.image === "string"
+        ? payload.image
+        : typeof payload.audio === "string"
+          ? payload.audio
+          : typeof payload.video === "string"
+            ? payload.video
+            : undefined;
+  const attachmentFilename = payload.media_info?.file_name ?? mediaFallbackName;
+  const attachmentMime = payload.media_info?.mime_type;
+
   const message: IncomingMessage = {
     id: payload.id,
     chatId: payload.chat_id,
     from: payload.from,
     body: payload.body,
-    deviceId
+    deviceId,
+    hasAttachment,
+    attachmentFilename,
+    attachmentMime
   };
 
   // Rate Limit Alert (6th message)
@@ -81,7 +103,7 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
     replyText = RATE_LIMIT_COOLDOWN_MESSAGE;
   } else {
-    replyText = processContent(message);
+    replyText = await processContent(message);
   }
 
   try {

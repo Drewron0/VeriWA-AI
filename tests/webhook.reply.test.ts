@@ -15,19 +15,32 @@ function signPayload(rawBody: string): string {
 }
 
 describe("processContent", () => {
-  it("returns Hello for any incoming message", () => {
-    const result = processContent({
+  it("returns TOO_BRIEF for short plain messages", async () => {
+    const result = await processContent({
       id: "msg-1",
       chatId: "628123456789@s.whatsapp.net",
       from: "628123456789@s.whatsapp.net",
-      body: "cek pesan ini",
-      deviceId: TEST_DEVICE_ID
+      body: "cek ini",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
     });
-    expect(result).toBe("Hello");
+    expect(result).toBe("TOO_BRIEF");
+  });
+
+  it("returns AI_ANALYSIS for longer plain text claims", async () => {
+    const result = await processContent({
+      id: "msg-2",
+      chatId: "628123456789@s.whatsapp.net",
+      from: "628123456789@s.whatsapp.net",
+      body: "Warga RT 04 besok kerja bakti pukul 07.00 di balai warga.",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
+    });
+    expect(result).toBe("AI_ANALYSIS");
   });
 });
 
-describe("POST /webhook/gowa auto-reply", () => {
+describe("POST /webhook/gowa route reply", () => {
   let prevSecret: string | undefined;
   let prevBaseUrl: string | undefined;
   let prevUser: string | undefined;
@@ -67,7 +80,7 @@ describe("POST /webhook/gowa auto-reply", () => {
     else process.env.GOWA_BASIC_PASS = prevPass;
   });
 
-  it("replies Hello with Basic Auth and X-Device-Id for private @s.whatsapp.net chat", async () => {
+  it("replies TOO_BRIEF with Basic Auth and X-Device-Id for short @s.whatsapp.net chat", async () => {
     const rawBody = JSON.stringify({
       device_id: TEST_DEVICE_ID,
       device_jid: "6285183340030@s.whatsapp.net",
@@ -111,12 +124,62 @@ describe("POST /webhook/gowa auto-reply", () => {
     });
     expect(JSON.parse(String(init?.body))).toEqual({
       phone: "6289604920030@s.whatsapp.net",
-      message: "Hello",
+      message: "TOO_BRIEF",
       reply_message_id: "3EB0F0049D5F927ABCB888"
     });
   });
 
-  it("replies Hello for private @lid chat and defaults omitted body to empty string", async () => {
+  it("downloads document via streaming endpoint and replies HARD_BLOCK on disguised executable", async () => {
+    const peBytes = Buffer.from([0x4d, 0x5a, 0x90, 0x00, 0x03, 0x00]);
+    fetchSpy.mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.endsWith("/message/DOC1/download")) {
+        return new Response(new Uint8Array(peBytes), {
+          status: 200,
+          headers: { "Content-Type": "application/octet-stream" }
+        });
+      }
+      return new Response(JSON.stringify({ code: "SUCCESS" }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      });
+    });
+
+    const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
+      event: "message",
+      payload: {
+        id: "DOC1",
+        chat_id: "6289604920030@s.whatsapp.net",
+        from: "6289604920030@s.whatsapp.net",
+        is_from_me: false,
+        body: "",
+        document: "storages/docs/invoice.pdf.exe",
+        media_info: {
+          file_name: "invoice.pdf.exe",
+          mime_type: "application/pdf"
+        }
+      }
+    });
+
+    const res = await request(app)
+      .post("/webhook/gowa")
+      .set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", signPayload(rawBody))
+      .send(rawBody);
+
+    expect(res.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe("http://gowa:3000/message/DOC1/download");
+    const sentReply = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
+    expect(sentReply).toEqual({
+      phone: "6289604920030@s.whatsapp.net",
+      message: "HARD_BLOCK",
+      reply_message_id: "DOC1"
+    });
+  });
+
+  it("replies TOO_BRIEF for private @lid chat and defaults omitted body to empty string", async () => {
     const rawBody = JSON.stringify({
       device_id: TEST_DEVICE_ID,
       event: "message",
@@ -139,7 +202,7 @@ describe("POST /webhook/gowa auto-reply", () => {
     const [, init] = fetchSpy.mock.calls[0]!;
     expect(JSON.parse(String(init?.body))).toEqual({
       phone: "90366229401610@lid",
-      message: "Hello",
+      message: "TOO_BRIEF",
       reply_message_id: "MSG456"
     });
   });
