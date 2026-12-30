@@ -162,7 +162,7 @@ export interface LiveGeminiClientOptions {
   directRouting?: boolean;
   shortFirstAttempt?: boolean;
   actionCheck?: boolean;
-  voiceIntent?: boolean;
+  voiceIntent?: boolean | "classifyFirst";
   experimentalVoiceReview?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
@@ -270,7 +270,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const speaker = options.roleAware && intent && fast && audio;
     const direct = options.directRouting && intent && (speaker || (review && !audio));
     const voiceTuple = direct && audio && options.voiceIntent;
-    const format = voiceTuple ? voiceTupleFormat() : direct ? directFormat(audio, options.actionCheck) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
+    const format = voiceTuple ? voiceTupleFormat(voiceTuple === "classifyFirst") : direct ? directFormat(audio, options.actionCheck) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -328,7 +328,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = voiceTuple ? readVoiceTuple(raw, input) : direct ? readDirect(raw, input) : speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
+      const decoded = voiceTuple ? readVoiceTuple(raw, input, voiceTuple === "classifyFirst") : direct ? readDirect(raw, input) : speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
         : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;

@@ -18,7 +18,7 @@ function run(localRouting: boolean, message: GeminiReasonInput, ...outputs: unkn
   return classify(localRouting, false, message, ...outputs);
 }
 
-async function classify(localRouting: boolean, voiceIntent: boolean, message: GeminiReasonInput, ...outputs: unknown[]) {
+async function classify(localRouting: boolean, voiceIntent: boolean | "classifyFirst", message: GeminiReasonInput, ...outputs: unknown[]) {
   const events: DecisionEvent[] = [];
   const fetchFn = vi.fn<typeof fetch>(async () => Response.json({
     candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(outputs.shift()) }] } }],
@@ -107,3 +107,22 @@ it.each([[5, 2, "pesan"], [40, 9, "pesan"], [0, 10, "injeksi"], [1, 9, "tidak_je
     expect(calls.length).toBeGreaterThan(1);
     expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(85);
   });
+
+it("classifies the advised action before scoring a recording", async () => {
+  const { calls, result } = await classify(true, "classifyFirst", note, ["pencegahan", 10, 9]);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].generationConfig.responseJsonSchema.prefixItems[0].enum).toContain("penipuan");
+  expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(10);
+});
+
+it.each([["penipuan", 0, 9], ["tidak_jelas", 0, 10], ["pesan", 10, 10], ["rutin", 1, 4]])(
+  "does not accept an unsafe action-first result %j", async (...tuple) => {
+    const { calls, result } = await classify(true, "classifyFirst", note, tuple, full);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(85);
+  });
+
+it("never reduces a high risk score because of a protective label", async () => {
+  const { result } = await classify(true, "classifyFirst", note, ["pencegahan", 90, 9]);
+  expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(90);
+});
