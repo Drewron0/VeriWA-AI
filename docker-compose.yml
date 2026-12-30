@@ -8,8 +8,12 @@ services:
       - "127.0.0.1:3001:3000"
     environment:
       - APP_PORT=3000
+      - APP_BASIC_AUTH=${GOWA_BASIC_USER:?Set GOWA_BASIC_USER}:${GOWA_BASIC_PASS:?Set GOWA_BASIC_PASS}
+      - APP_STATICS_REQUIRE_AUTH=true
+      - WHATSAPP_AUTO_DOWNLOAD_MEDIA=true
+      - WHATSAPP_WEBHOOK_EVENTS=message
       - WHATSAPP_WEBHOOK=http://veriwa:3000/webhook/gowa
-      - WHATSAPP_WEBHOOK_SECRET=${GOWA_WEBHOOK_SECRET}
+      - WHATSAPP_WEBHOOK_SECRET=${GOWA_WEBHOOK_SECRET:?Set GOWA_WEBHOOK_SECRET}
     volumes:
       - ./gowa_data:/app/storages
 
@@ -24,6 +28,7 @@ services:
       - .env
     environment:
       - PORT=3000
+      - ALLOW_INSECURE_LOCAL_DEMO=false
       - GOWA_BASE_URL=http://gowa:3000
     volumes:
       - .:/app

@@ -255,3 +255,33 @@ describe("Signed media webhook to GOWA adapter", () => {
     expect(logs.filter(l => l.includes("webhook_to_gowa"))).toHaveLength(1);
   });
 });
+
+describe("GOWA voice notes", () => {
+  const file = "statics/media/1752404751-ad9e37ac.ogg";
+  it.each([file, { path: file, caption: "Pesan suara" }])("downloads signed audio %j and replies", async audio => {
+    const { deps, gowa, app, sendMessage } = makeTestHarness();
+    const bytes = fs.readFileSync(path.resolve("data/eval/listen/B-01.ogg"));
+    const fetchFn = vi.fn<typeof fetch>(async () => new Response(new Uint8Array(bytes)));
+    const client = createGowaClient({ config: deps.config, logger: deps.logger, fetchFn });
+    gowa.downloadMedia = client.downloadMedia;
+    const raw = JSON.stringify({ event: "message", payload: {
+      id: "voice-1", chat_id: "123456@s.whatsapp.net", from: "123456@s.whatsapp.net", audio
+    } });
+    const sig = computeHmacSha256Hex(Buffer.from(raw), deps.config.gowaWebhookSecret);
+    await request(app).post("/webhook/gowa").set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", "sha256=" + sig).send(raw).expect(200);
+    expect(fetchFn).toHaveBeenCalledWith(deps.config.gowaBaseUrl + "/" + file,
+      expect.objectContaining({ redirect: "error" }));
+    expect(sendMessage).toHaveBeenCalledWith("123456@s.whatsapp.net", expect.any(String));
+  });
+
+  it("rejects unsafe relative media locations before fetching", async () => {
+    const { deps } = makeTestHarness();
+    const fetchFn = vi.fn<typeof fetch>();
+    const client = createGowaClient({ config: deps.config, logger: deps.logger, fetchFn });
+    for (const location of ["//other.invalid/a.ogg", "statics/media/../../admin", "statics/media/%2e%2e/a.ogg"]) {
+      await expect(client.downloadMedia(location, 1024)).rejects.toThrow();
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+});

@@ -90,7 +90,7 @@ For accounts without Search quota, use `pnpm run eval --no-search` in live mode.
 
 The bot retries a quota-limited search without web access, discloses the limitation and omits citations. The full benchmark requires Search and stops on API errors.
 
-For WhatsApp, pair GOWA and forward a controlled message from a test device. The `webhook_to_gowa` log measures receipt through gateway acknowledgement. Measure send-to-reply separately on that device to include network delivery. Report mean and p95 with counts and failures. Signed local integration tests use a simulated gateway.
+For WhatsApp, follow the [bot setup guide](docs/WhatsApp.md) to pair GOWA and forward a controlled message from a test device. The `webhook_to_gowa` log measures receipt through gateway acknowledgement. Measure send-to-reply separately on that device to include network delivery. Report mean and p95 with counts and failures. Signed local integration tests use a simulated gateway.
 
 ## Project Documentation
 

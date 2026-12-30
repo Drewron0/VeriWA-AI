@@ -79,7 +79,9 @@ export function createGowaClient(options: GowaClientOptions): GowaAdapter {
     async downloadMedia(downloadUrl, maxBytes) {
       let target: URL;
       try {
-        target = new URL(downloadUrl);
+        target = /^\/?statics\/media\/[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(downloadUrl)
+          ? new URL(downloadUrl, allowedOrigin)
+          : new URL(downloadUrl);
       } catch {
         throw new SsrfBlockedError("Invalid media download URL");
       }

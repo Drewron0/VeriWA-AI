@@ -98,6 +98,7 @@ function detectContentAndMedia(
   const quotedObj = asRecord(data["quoted_message"]) ?? asRecord(data["replied_message"]) ?? asRecord(messageObj?.["quoted"]);
   const quotedRaw =
     asString(data["quoted_text"]) ||
+    asString(data["quoted_body"]) ||
     asString(data["replied_text"]) ||
     asString(quotedObj?.["text"]) ||
     asString(quotedObj?.["body"]) ||
@@ -106,7 +107,9 @@ function detectContentAndMedia(
   const isForwarded = Boolean(data["is_forwarded"] ?? data["forwarded"] ?? (Number(data["forwarding_score"] ?? 0) > 0));
 
   const imageObj = asRecord(data["image"]) ?? asRecord(messageObj?.["image"]);
-  const audioObj = asRecord(data["audio"]) ?? asRecord(data["ptt"]) ?? asRecord(messageObj?.["audio"]);
+  // GOWA v10 sends a static file path, or a path and caption, after auto-download.
+  const voice = data["audio"] ?? data["ptt"] ?? messageObj?.["audio"];
+  const audioObj = typeof voice === "string" && voice ? { path: voice } : asRecord(voice);
   const docObj = asRecord(data["document"]) ?? asRecord(data["file"]) ?? asRecord(messageObj?.["document"]);
   const stickerObj = asRecord(data["sticker"]) ?? asRecord(messageObj?.["sticker"]);
   const locationObj = asRecord(data["location"]) ?? asRecord(messageObj?.["location"]);
@@ -115,7 +118,7 @@ function detectContentAndMedia(
   const buildMedia = (obj: Record<string, unknown> | null, fallbackMime?: string): IncomingMedia => {
     const filename = asString(obj?.["filename"] ?? obj?.["file_name"] ?? data["filename"]);
     const mimeDeclared = asString(obj?.["mime_type"] ?? obj?.["mimetype"] ?? data["mime_type"]) || fallbackMime;
-    const downloadUrl = asString(obj?.["url"] ?? obj?.["media_url"] ?? data["media_url"]);
+    const downloadUrl = asString(obj?.["url"] ?? obj?.["media_url"] ?? obj?.["path"] ?? data["media_url"]);
     const rawByteLen = obj?.["file_length"] ?? obj?.["size"] ?? data["file_length"];
     const byteLength = typeof rawByteLen === "number" && Number.isFinite(rawByteLen) ? rawByteLen : undefined;
     const base64Data = asString(obj?.["base64"] ?? data["media_base64"]);
@@ -149,7 +152,7 @@ function detectContentAndMedia(
   if (audioObj || rawType === "audio" || rawType === "ptt" || rawType === "voice") {
     return {
       contentType: "audio",
-      text: (caption || rawMessageText).slice(0, maxTextChars),
+      text: (caption || rawMessageText || asString(audioObj?.["caption"])).slice(0, maxTextChars),
       quotedText,
       media: buildMedia(audioObj, "audio/ogg"),
       isForwarded
