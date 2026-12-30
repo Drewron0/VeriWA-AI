@@ -76,7 +76,8 @@ export async function processContent(message: IncomingMessage): Promise<string> 
 
     const lines = [
       `Kategori: ${verdict.kategori}`,
-      `Skor Risiko: ${verdict.riskScore}/100 (${verdict.confidence})`,
+      `Skor Risiko: ${verdict.riskScore}/100`,
+      `Confidence level : ${verdict.confidence}`,
       `Alasan: ${verdict.alasan}`
     ];
     if (verdict.verifiedSources.length > 0) {
