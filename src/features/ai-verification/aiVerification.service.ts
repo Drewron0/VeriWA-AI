@@ -4,6 +4,7 @@ import {
   type AiAttachment,
   type AiClient,
   type AiVerificationOutput,
+  type SearchClient,
   type VerifiedSource
 } from "./aiVerification.types.js";
 import { GeminiAiClient } from "./gemini.client.js";
@@ -13,20 +14,29 @@ import {
   STEP6_SYSTEM_INSTRUCTION,
   STEP7_SYSTEM_INSTRUCTION
 } from "./prompts.js";
+import { TavilySearchClient } from "./tavily.client.js";
 
-// Swap this single factory/instance (or call setAiClient) to change AI providers.
+// Swap these single instances (or call setAiClient / setSearchClient) to change providers.
 let defaultClient: AiClient | null = null;
+let defaultSearchClient: SearchClient | null = null;
 
 export function setAiClient(client: AiClient | null): void {
   defaultClient = client;
 }
 
+export function setSearchClient(client: SearchClient | null): void {
+  defaultSearchClient = client;
+}
+
 export async function runAiVerification(
   preProcess: PreProcessOutput,
   attachment?: AiAttachment,
-  client?: AiClient
+  client?: AiClient,
+  searchClient?: SearchClient
 ): Promise<AiVerificationOutput> {
   const aiClient = client ?? defaultClient ?? (defaultClient = new GeminiAiClient());
+  const activeSearchClient =
+    searchClient ?? defaultSearchClient ?? (defaultSearchClient = new TavilySearchClient());
 
   // Only forward image/* and audio/* buffers to Gemini; non-media binaries rely on technical_signals.
   const mime = attachment?.mimeType.trim().toLowerCase() ?? "";
@@ -35,19 +45,26 @@ export async function runAiVerification(
       ? { buffer: attachment.buffer, mimeType: mime }
       : undefined;
 
-  // Step 6 (C1): Multimodal reasoning + Google Search grounding.
-  const step6 = await aiClient.reasonWithGrounding({
-    systemInstruction: STEP6_SYSTEM_INSTRUCTION,
-    prompt: buildStep6UserPrompt(preProcess),
-    media: eligibleMedia
-  });
+  // Fail closed: run search grounding before Gemini so search errors abort before spending AI calls.
+  const searchQuery = preProcess.sanitizedText.trim();
+  const searchResults = searchQuery.length > 0 ? await activeSearchClient.search(searchQuery) : [];
 
-  // Deduplicate verified sources strictly from Step 6 groundingMetadata.
+  // Deduplicate verified sources strictly from SearchClient results.
   const seenUrls = new Set<string>();
   const verifiedSources: VerifiedSource[] = [];
-  for (const src of step6.verifiedSources) {
+  for (const src of searchResults) {
     const cleanUrl = src.url.trim();
     if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+
+    let isHttpUrl = false;
+    try {
+      const parsedUrl = new URL(cleanUrl);
+      isHttpUrl = parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:";
+    } catch {
+      isHttpUrl = false;
+    }
+    if (!isHttpUrl) continue;
+
     seenUrls.add(cleanUrl);
     verifiedSources.push({
       title: src.title.trim() || cleanUrl,
@@ -55,10 +72,17 @@ export async function runAiVerification(
     });
   }
 
-  // Step 7 (C2): Structured JSON classification (no media, no googleSearch).
+  // Step 6 (C1): Multimodal reasoning grounded with external search snippets.
+  const analysisText = await aiClient.reason({
+    systemInstruction: STEP6_SYSTEM_INSTRUCTION,
+    prompt: buildStep6UserPrompt(preProcess, searchResults),
+    media: eligibleMedia
+  });
+
+  // Step 7 (C2): Structured JSON classification (no media, no search tools).
   const rawVerdictText = await aiClient.extractStructuredVerdict({
     systemInstruction: STEP7_SYSTEM_INSTRUCTION,
-    prompt: buildStep7UserPrompt(step6.analysisText, preProcess.technicalFlags)
+    prompt: buildStep7UserPrompt(analysisText, preProcess.technicalFlags)
   });
 
   const strippedJson = rawVerdictText

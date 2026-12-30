@@ -32,15 +32,21 @@ export interface AiAttachment {
   mimeType: string;
 }
 
-export interface GroundedReasoningRequest {
+export interface SearchResult {
+  title: string;
+  url: string;
+  content: string;
+}
+
+// Provider-agnostic contract so Tavily can be swapped for any other search client.
+export interface SearchClient {
+  search(query: string): Promise<SearchResult[]>;
+}
+
+export interface ReasoningRequest {
   systemInstruction: string;
   prompt: string;
   media?: AiAttachment | undefined;
-}
-
-export interface GroundedReasoningResponse {
-  analysisText: string;
-  verifiedSources: VerifiedSource[];
 }
 
 export interface StructuredVerdictRequest {
@@ -50,7 +56,7 @@ export interface StructuredVerdictRequest {
 
 // Provider-agnostic contract so Gemini can be swapped for any other AI client.
 export interface AiClient {
-  reasonWithGrounding(request: GroundedReasoningRequest): Promise<GroundedReasoningResponse>;
+  reason(request: ReasoningRequest): Promise<string>;
   extractStructuredVerdict(request: StructuredVerdictRequest): Promise<string>;
 }
 

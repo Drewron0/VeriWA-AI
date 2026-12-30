@@ -3,10 +3,8 @@ import {
   AI_CATEGORIES,
   AI_CONFIDENCE_LEVELS,
   type AiClient,
-  type GroundedReasoningRequest,
-  type GroundedReasoningResponse,
-  type StructuredVerdictRequest,
-  type VerifiedSource
+  type ReasoningRequest,
+  type StructuredVerdictRequest
 } from "./aiVerification.types.js";
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
@@ -28,9 +26,7 @@ export class GeminiAiClient implements AiClient {
     this.timeoutMs = timeoutMs;
   }
 
-  async reasonWithGrounding(
-    request: GroundedReasoningRequest
-  ): Promise<GroundedReasoningResponse> {
+  async reason(request: ReasoningRequest): Promise<string> {
     const parts: Part[] = [{ text: request.prompt }];
     if (request.media) {
       parts.push({
@@ -47,27 +43,11 @@ export class GeminiAiClient implements AiClient {
       contents,
       config: {
         systemInstruction: request.systemInstruction,
-        tools: [{ googleSearch: {} }],
         abortSignal: AbortSignal.timeout(this.timeoutMs)
       }
     });
 
-    const analysisText = response.text?.trim() ?? "";
-    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-
-    const seenUrls = new Set<string>();
-    const verifiedSources: VerifiedSource[] = [];
-    for (const chunk of chunks) {
-      const uri = chunk.web?.uri?.trim();
-      if (!uri || seenUrls.has(uri)) continue;
-      seenUrls.add(uri);
-      verifiedSources.push({
-        title: chunk.web?.title?.trim() || uri,
-        url: uri
-      });
-    }
-
-    return { analysisText, verifiedSources };
+    return response.text?.trim() ?? "";
   }
 
   async extractStructuredVerdict(request: StructuredVerdictRequest): Promise<string> {

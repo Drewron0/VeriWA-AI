@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setAiClient } from "../src/features/ai-verification/aiVerification.service.js";
-import type { AiClient } from "../src/features/ai-verification/aiVerification.types.js";
+import { setAiClient, setSearchClient } from "../src/features/ai-verification/aiVerification.service.js";
+import type { AiClient, SearchClient } from "../src/features/ai-verification/aiVerification.types.js";
 import { app } from "../src/app.js";
 import { senderRateLimiter } from "../src/features/webhook/rateLimiter.js";
 import { processContent } from "../src/features/webhook/webhook.processor.js";
@@ -18,26 +18,34 @@ function signPayload(rawBody: string): string {
 
 describe("processContent", () => {
   let prevGeminiKey: string | undefined;
+  let prevTavilyKey: string | undefined;
 
   beforeEach(() => {
     prevGeminiKey = process.env.GEMINI_API_KEY;
+    prevTavilyKey = process.env.TAVILY_API_KEY;
     delete process.env.GEMINI_API_KEY;
+    delete process.env.TAVILY_API_KEY;
     setAiClient(null);
+    setSearchClient(null);
   });
 
   afterEach(() => {
     setAiClient(null);
+    setSearchClient(null);
     if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = prevGeminiKey;
+    if (prevTavilyKey === undefined) delete process.env.TAVILY_API_KEY;
+    else process.env.TAVILY_API_KEY = prevTavilyKey;
   });
 
   it("returns TOO_BRIEF for short plain messages without calling AI", async () => {
-    const spy = vi.fn<AiClient["reasonWithGrounding"]>();
+    const spy = vi.fn<AiClient["reason"]>();
     setAiClient({
-      reasonWithGrounding: spy,
+      reason: spy,
       extractStructuredVerdict: vi.fn()
     });
     process.env.GEMINI_API_KEY = "test-key";
+    process.env.TAVILY_API_KEY = "tvly-test-key";
 
     const result = await processContent({
       id: "msg-1",
@@ -63,14 +71,71 @@ describe("processContent", () => {
     expect(result).toBe("AI_ANALYSIS");
   });
 
-  it("runs ai_verification on AI_ANALYSIS when GEMINI_API_KEY is configured", async () => {
+  it("returns AI_ANALYSIS without calling Gemini when TAVILY_API_KEY is unset", async () => {
     process.env.GEMINI_API_KEY = "test-key";
+    delete process.env.TAVILY_API_KEY;
+    const reasonSpy = vi.fn<AiClient["reason"]>();
     setAiClient({
-      async reasonWithGrounding() {
-        return {
-          analysisText: "Pengumuman warga biasa.",
-          verifiedSources: [{ title: "Info Resmi", url: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/x" }]
-        };
+      reason: reasonSpy,
+      extractStructuredVerdict: vi.fn()
+    });
+
+    const result = await processContent({
+      id: "msg-no-tavily",
+      chatId: "628123456789@s.whatsapp.net",
+      from: "628123456789@s.whatsapp.net",
+      body: "Warga RT 04 besok kerja bakti pukul 07.00 di balai warga.",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
+    });
+    expect(result).toBe("AI_ANALYSIS");
+    expect(reasonSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns AI_ANALYSIS without calling Gemini when SearchClient throws", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.TAVILY_API_KEY = "tvly-test-key";
+    const reasonSpy = vi.fn<AiClient["reason"]>();
+    setAiClient({
+      reason: reasonSpy,
+      extractStructuredVerdict: vi.fn()
+    });
+    setSearchClient({
+      async search() {
+        throw new Error("Tavily 503");
+      }
+    });
+
+    const result = await processContent({
+      id: "msg-tavily-fail",
+      chatId: "628123456789@s.whatsapp.net",
+      from: "628123456789@s.whatsapp.net",
+      body: "Warga RT 04 besok kerja bakti pukul 07.00 di balai warga.",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
+    });
+    expect(result).toBe("AI_ANALYSIS");
+    expect(reasonSpy).not.toHaveBeenCalled();
+  });
+
+  it("runs ai_verification on AI_ANALYSIS when GEMINI_API_KEY and TAVILY_API_KEY are configured", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.TAVILY_API_KEY = "tvly-test-key";
+    const fakeSearchClient: SearchClient = {
+      async search() {
+        return [
+          {
+            title: "Info Resmi",
+            url: "https://example.go.id/info-resmi",
+            content: "Pengumuman warga biasa."
+          }
+        ];
+      }
+    };
+    setSearchClient(fakeSearchClient);
+    setAiClient({
+      async reason() {
+        return "Pengumuman warga biasa.";
       },
       async extractStructuredVerdict() {
         return JSON.stringify({
@@ -93,6 +158,7 @@ describe("processContent", () => {
     expect(result).toContain("Kategori: legitimate");
     expect(result).toContain("Skor Risiko: 5/100 (high)");
     expect(result).toContain("Info Resmi");
+    expect(result).toContain("https://example.go.id/info-resmi");
   });
 });
 
@@ -102,21 +168,26 @@ describe("POST /webhook/gowa route reply", () => {
   let prevUser: string | undefined;
   let prevPass: string | undefined;
   let prevGeminiKey: string | undefined;
+  let prevTavilyKey: string | undefined;
   let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
 
   beforeEach(() => {
     senderRateLimiter.clear();
+    setAiClient(null);
+    setSearchClient(null);
     prevSecret = process.env.GOWA_WEBHOOK_SECRET;
     prevBaseUrl = process.env.GOWA_BASE_URL;
     prevUser = process.env.GOWA_BASIC_USER;
     prevPass = process.env.GOWA_BASIC_PASS;
     prevGeminiKey = process.env.GEMINI_API_KEY;
+    prevTavilyKey = process.env.TAVILY_API_KEY;
 
     process.env.GOWA_WEBHOOK_SECRET = TEST_SECRET;
     process.env.GOWA_BASE_URL = "http://gowa:3000";
     process.env.GOWA_BASIC_USER = TEST_USER;
     process.env.GOWA_BASIC_PASS = TEST_PASS;
     delete process.env.GEMINI_API_KEY;
+    delete process.env.TAVILY_API_KEY;
 
     fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ code: "SUCCESS" }), {
@@ -128,6 +199,8 @@ describe("POST /webhook/gowa route reply", () => {
 
   afterEach(() => {
     senderRateLimiter.clear();
+    setAiClient(null);
+    setSearchClient(null);
     vi.restoreAllMocks();
     if (prevSecret === undefined) delete process.env.GOWA_WEBHOOK_SECRET;
     else process.env.GOWA_WEBHOOK_SECRET = prevSecret;
@@ -139,6 +212,8 @@ describe("POST /webhook/gowa route reply", () => {
     else process.env.GOWA_BASIC_PASS = prevPass;
     if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
     else process.env.GEMINI_API_KEY = prevGeminiKey;
+    if (prevTavilyKey === undefined) delete process.env.TAVILY_API_KEY;
+    else process.env.TAVILY_API_KEY = prevTavilyKey;
   });
 
   it("replies TOO_BRIEF with Basic Auth and X-Device-Id for short @s.whatsapp.net chat", async () => {

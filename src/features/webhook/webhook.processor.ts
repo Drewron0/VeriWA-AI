@@ -41,6 +41,13 @@ export async function processContent(message: IncomingMessage): Promise<string> 
     return route;
   }
 
+  if ((process.env.TAVILY_API_KEY ?? "").trim().length === 0) {
+    console.log(
+      JSON.stringify({ event: "ai_verification_skipped", reason: "tavily_api_key_not_configured" })
+    );
+    return route;
+  }
+
   const aiAttachment =
     attachment?.mediaBuffer && attachment.mimeDeclared
       ? { buffer: attachment.mediaBuffer, mimeType: attachment.mimeDeclared }
