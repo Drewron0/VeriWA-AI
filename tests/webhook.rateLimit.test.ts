@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
+import { messageDeduplicator } from "../src/features/webhook/messageDeduplicator.js";
 import {
   RATE_LIMIT_COOLDOWN_MESSAGE,
   RateLimiter,
@@ -111,6 +112,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
 
   beforeEach(() => {
     senderRateLimiter.clear();
+    messageDeduplicator.clear();
     prevSecret = process.env.GOWA_WEBHOOK_SECRET;
     prevBaseUrl = process.env.GOWA_BASE_URL;
     prevUser = process.env.GOWA_BASIC_USER;
@@ -131,6 +133,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
 
   afterEach(() => {
     senderRateLimiter.clear();
+    messageDeduplicator.clear();
     vi.restoreAllMocks();
 
     if (prevSecret === undefined) delete process.env.GOWA_WEBHOOK_SECRET;
@@ -158,13 +161,22 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
       expect(res.body).toEqual({ ok: true, receivedAt: expect.any(String) });
     }
 
-    expect(fetchSpy).toHaveBeenCalledTimes(6);
-    for (let i = 0; i < 5; i += 1) {
-      const sent = JSON.parse(String(fetchSpy.mock.calls[i]?.[1]?.body));
-      expect(sent.message).toBe("TOO_BRIEF");
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(6);
+    });
+    const repliesById = new Map<string, string>();
+    for (const call of fetchSpy.mock.calls) {
+      const sent = JSON.parse(String(call[1]?.body)) as {
+        reply_message_id: string;
+        message: string;
+      };
+      repliesById.set(sent.reply_message_id, sent.message);
     }
-    const noticeSent = JSON.parse(String(fetchSpy.mock.calls[5]?.[1]?.body));
-    expect(noticeSent.message).toBe(RATE_LIMIT_COOLDOWN_MESSAGE);
+    for (let i = 1; i <= 5; i += 1) {
+      expect(repliesById.get(`MSG-${i}`)).toBe("TOO_BRIEF");
+    }
+    expect(repliesById.get("MSG-6")).toBe(RATE_LIMIT_COOLDOWN_MESSAGE);
+    expect(repliesById.has("MSG-7")).toBe(false);
   });
 
   it("does not block a second sender when the first hits the limit", async () => {
@@ -189,8 +201,12 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
       .send(rawBodyB);
 
     expect(resB.status).toBe(200);
-    expect(fetchSpy).toHaveBeenCalledTimes(7);
-    const sentB = JSON.parse(String(fetchSpy.mock.calls[6]?.[1]?.body));
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(7);
+    });
+    const sentB = fetchSpy.mock.calls
+      .map((call) => JSON.parse(String(call[1]?.body)) as { phone: string; message: string; reply_message_id: string })
+      .find((sent) => sent.reply_message_id === "B-1");
     expect(sentB).toEqual({
       phone: senderB,
       message: "TOO_BRIEF",
@@ -230,9 +246,34 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
       expect(res.status).toBe(200);
     }
 
-    expect(fetchSpy).toHaveBeenCalledTimes(5);
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(5);
+    });
     for (let i = 0; i < 5; i += 1) {
       const sent = JSON.parse(String(fetchSpy.mock.calls[i]?.[1]?.body));
+      expect(sent.message).toBe("TOO_BRIEF");
+    }
+  });
+
+  it("does not consume sender quota for duplicate payload.id retries", async () => {
+    const sender = "628444444444@s.whatsapp.net";
+    const duplicateIds = ["DUP-1", "DUP-1", "DUP-1", "UNIQ-2", "UNIQ-3", "UNIQ-4", "UNIQ-5"];
+
+    for (const id of duplicateIds) {
+      const rawBody = buildMessageBody(sender, id);
+      const res = await request(app)
+        .post("/webhook/gowa")
+        .set("Content-Type", "application/json")
+        .set("X-Hub-Signature-256", signPayload(rawBody))
+        .send(rawBody);
+      expect(res.status).toBe(200);
+    }
+
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(5);
+    });
+    for (const call of fetchSpy.mock.calls) {
+      const sent = JSON.parse(String(call[1]?.body)) as { message: string };
       expect(sent.message).toBe("TOO_BRIEF");
     }
   });

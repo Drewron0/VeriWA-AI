@@ -1,11 +1,12 @@
 import type { Request, Response } from "express";
 import { sendGowaReply } from "./gowa.client.js";
+import { messageDeduplicator } from "./messageDeduplicator.js";
 import { RATE_LIMIT_COOLDOWN_MESSAGE, senderRateLimiter } from "./rateLimiter.js";
 import { processContent } from "./webhook.processor.js";
 import { gowaMessageWebhookSchema, type IncomingMessage } from "./webhook.types.js";
 
 // Single stateless webhook receiver for GOWA (protected by HMAC-SHA256 middleware).
-export async function handleGowaWebhook(req: Request, res: Response): Promise<void> {
+export function handleGowaWebhook(req: Request, res: Response): void {
   const body: unknown = req.body;
   if (typeof body !== "object" || body === null || Array.isArray(body)) {
     res.status(400).json({ ok: false, error: "INVALID_JSON_OBJECT" });
@@ -61,6 +62,13 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
+  // Claim message ID before rate limiting so GOWA retries neither re-run AI nor burn quota.
+  if (!messageDeduplicator.claim(payload.id)) {
+    console.log(JSON.stringify({ event: "webhook_skipped", reason: "duplicate_message_id" }));
+    res.status(200).json({ ok: true, receivedAt });
+    return;
+  }
+
   // Rate Limit Silent (7th, 8th,... message)
   const rateDecision = senderRateLimiter.check(payload.from);
   if (rateDecision === "limit_silent") {
@@ -107,34 +115,43 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     attachmentFileLength
   };
 
-  // Rate Limit Alert (6th message)
-  let replyText: string;
-  if (rateDecision === "limit_with_notice") {
-    console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
-    replyText = RATE_LIMIT_COOLDOWN_MESSAGE;
-  } else {
-
-    // Process Content
-    replyText = await processContent(message);
-  }
-
-  try {
-    await sendGowaReply({
-      chatId: message.chatId,
-      message: replyText,
-      replyMessageId: message.id,
-      deviceId: message.deviceId
-    });
-    console.log(JSON.stringify({ event: "webhook_replied", receivedAt }));
-  } catch (err) {
-    // Still return 200 so GOWA knows their webhook is received although error
-    console.error(
-      JSON.stringify({
-        event: "webhook_reply_failed",
-        error: err instanceof Error ? err.message : "unknown_error"
-      })
-    );
-  }
-
+  // Acknowledge immediately so slow AI/media calls never trigger GOWA retry storms.
   res.status(200).json({ ok: true, receivedAt });
+
+  void (async () => {
+    let replyText: string;
+    try {
+      if (rateDecision === "limit_with_notice") {
+        console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
+        replyText = RATE_LIMIT_COOLDOWN_MESSAGE;
+      } else {
+        replyText = await processContent(message);
+      }
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: "webhook_processing_failed",
+          error: err instanceof Error ? err.message : "unknown_error"
+        })
+      );
+      return;
+    }
+
+    try {
+      await sendGowaReply({
+        chatId: message.chatId,
+        message: replyText,
+        replyMessageId: message.id,
+        deviceId: message.deviceId
+      });
+      console.log(JSON.stringify({ event: "webhook_replied", receivedAt }));
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: "webhook_reply_failed",
+          error: err instanceof Error ? err.message : "unknown_error"
+        })
+      );
+    }
+  })();
 }

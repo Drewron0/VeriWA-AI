@@ -4,6 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setAiClient, setSearchClient } from "../src/features/ai-verification/aiVerification.service.js";
 import type { AiClient, SearchClient } from "../src/features/ai-verification/aiVerification.types.js";
 import { app } from "../src/app.js";
+import {
+  MessageDeduplicator,
+  messageDeduplicator
+} from "../src/features/webhook/messageDeduplicator.js";
 import { senderRateLimiter } from "../src/features/webhook/rateLimiter.js";
 import { processContent } from "../src/features/webhook/webhook.processor.js";
 
@@ -162,6 +166,44 @@ describe("processContent", () => {
   });
 });
 
+describe("MessageDeduplicator", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-30T00:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("claims a messageId once and rejects duplicates until TTL expires", () => {
+    const dedup = new MessageDeduplicator(60_000, 100);
+    try {
+      expect(dedup.claim("MSG-1")).toBe(true);
+      expect(dedup.claim("MSG-1")).toBe(false);
+      expect(dedup.claim("MSG-2")).toBe(true);
+
+      vi.advanceTimersByTime(60_000);
+      expect(dedup.claim("MSG-1")).toBe(true);
+    } finally {
+      dedup.dispose();
+    }
+  });
+
+  it("evicts the oldest entry when maxEntries is reached", () => {
+    const dedup = new MessageDeduplicator(60_000, 2);
+    try {
+      expect(dedup.claim("ID-1")).toBe(true);
+      expect(dedup.claim("ID-2")).toBe(true);
+      expect(dedup.claim("ID-3")).toBe(true);
+      // ID-1 was evicted as oldest, so it can be claimed again.
+      expect(dedup.claim("ID-1")).toBe(true);
+    } finally {
+      dedup.dispose();
+    }
+  });
+});
+
 describe("POST /webhook/gowa route reply", () => {
   let prevSecret: string | undefined;
   let prevBaseUrl: string | undefined;
@@ -173,6 +215,7 @@ describe("POST /webhook/gowa route reply", () => {
 
   beforeEach(() => {
     senderRateLimiter.clear();
+    messageDeduplicator.clear();
     setAiClient(null);
     setSearchClient(null);
     prevSecret = process.env.GOWA_WEBHOOK_SECRET;
@@ -199,6 +242,7 @@ describe("POST /webhook/gowa route reply", () => {
 
   afterEach(() => {
     senderRateLimiter.clear();
+    messageDeduplicator.clear();
     setAiClient(null);
     setSearchClient(null);
     vi.restoreAllMocks();
@@ -247,7 +291,9 @@ describe("POST /webhook/gowa route reply", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, receivedAt: expect.any(String) });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
 
     const [url, init] = fetchSpy.mock.calls[0]!;
     expect(url).toBe("http://gowa:3000/send/message");
@@ -307,7 +353,9 @@ describe("POST /webhook/gowa route reply", () => {
       .send(rawBody);
 
     expect(res.status).toBe(200);
-    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(2);
+    });
     expect(fetchSpy.mock.calls[0]?.[0]).toBe("http://gowa:3000/message/DOC1/download");
     const sentReply = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
     expect(sentReply).toEqual({
@@ -444,6 +492,7 @@ describe("POST /webhook/gowa route reply", () => {
 
     for (const c of cases) {
       senderRateLimiter.clear();
+      messageDeduplicator.clear();
       fetchSpy.mockClear();
       fetchSpy.mockImplementation(async (input) => {
         const url = String(input);
@@ -467,7 +516,9 @@ describe("POST /webhook/gowa route reply", () => {
         .send(rawBody);
 
       expect(res.status).toBe(200);
-      expect(fetchSpy).toHaveBeenCalledTimes(2);
+      await vi.waitFor(() => {
+        expect(fetchSpy).toHaveBeenCalledTimes(2);
+      });
       const sentReply = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
       expect(sentReply.message).toBe("AI_ANALYSIS");
     }
@@ -492,7 +543,9 @@ describe("POST /webhook/gowa route reply", () => {
       .send(rawBody);
 
     expect(res.status).toBe(200);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
     const [, init] = fetchSpy.mock.calls[0]!;
     expect(JSON.parse(String(init?.body))).toEqual({
       phone: "90366229401610@lid",
@@ -632,6 +685,7 @@ describe("POST /webhook/gowa route reply", () => {
   });
 
   it("still returns 200 when outbound GOWA request fails", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     fetchSpy.mockResolvedValueOnce(new Response("error", { status: 500 }));
     const rawBody = JSON.stringify({
       device_id: TEST_DEVICE_ID,
@@ -653,6 +707,109 @@ describe("POST /webhook/gowa route reply", () => {
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ ok: true, receivedAt: expect.any(String) });
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy).toHaveBeenCalled();
+    });
+  });
+
+  it("drops duplicate payload.id deliveries and replies only once", async () => {
+    const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
+      event: "message",
+      payload: {
+        id: "DUP-1",
+        chat_id: "628123456789@s.whatsapp.net",
+        from: "628123456789@s.whatsapp.net",
+        is_from_me: false,
+        body: "ping"
+      }
+    });
+
+    const res1 = await request(app)
+      .post("/webhook/gowa")
+      .set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", signPayload(rawBody))
+      .send(rawBody);
+    const res2 = await request(app)
+      .post("/webhook/gowa")
+      .set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", signPayload(rawBody))
+      .send(rawBody);
+
+    expect(res1.status).toBe(200);
+    expect(res2.status).toBe(200);
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("acknowledges 200 immediately before slow AI verification finishes", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.TAVILY_API_KEY = "tvly-test-key";
+
+    let resolveReason: ((value: string) => void) | undefined;
+    const reasonStarted = new Promise<void>((resolve) => {
+      setSearchClient({
+        async search() {
+          return [
+            {
+              title: "Sumber Resmi",
+              url: "https://example.go.id/klarifikasi",
+              content: "Penipuan berkedok bansos."
+            }
+          ];
+        }
+      });
+      setAiClient({
+        reason() {
+          resolve();
+          return new Promise<string>((r) => {
+            resolveReason = r;
+          });
+        },
+        async extractStructuredVerdict() {
+          return JSON.stringify({
+            kategori: "scam",
+            risk_score: 92,
+            alasan: "Penipuan bantuan sosial palsu.",
+            confidence: "high"
+          });
+        }
+      });
+    });
+
+    const rawBody = JSON.stringify({
+      device_id: TEST_DEVICE_ID,
+      event: "message",
+      payload: {
+        id: "SLOW-AI-1",
+        chat_id: "628123456789@s.whatsapp.net",
+        from: "628123456789@s.whatsapp.net",
+        is_from_me: false,
+        body: "Selamat anda mendapatkan bantuan sosial pemerintah segera klik tautan ini."
+      }
+    });
+
+    const res = await request(app)
+      .post("/webhook/gowa")
+      .set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", signPayload(rawBody))
+      .send(rawBody);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ ok: true, receivedAt: expect.any(String) });
+
+    await reasonStarted;
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    resolveReason?.("Analisis selesai.");
+    await vi.waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+    });
+    const sent = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(sent.reply_message_id).toBe("SLOW-AI-1");
+    expect(sent.message).toContain("Kategori: scam");
+    expect(sent.message).toContain("Skor Risiko: 92/100 (high)");
   });
 });
