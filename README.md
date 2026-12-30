@@ -55,6 +55,8 @@ Update `.env`:
 - `GOWA_BASE_URL=http://127.0.0.1:3001`
 - `GOWA_WEBHOOK_SECRET=<random >=16 char hex>`
 - `SENDER_HASH_PEPPER=<random >=32 byte secret>`
+- `ENABLE_RDAP_CHECK=false` *(optional read-only RDAP domain-age risk signal in live mode, 0 LLM tokens)*
+- `ROLE_FIRST_VOICE=false` *(optional pragmatic Role-First audio schema; pair with `GEMINI_MODEL=gemini-3-flash-preview` and optional `GEMINI_THINKING_BUDGET`)*
 - `ALLOW_INSECURE_LOCAL_DEMO=false`
 
 Optional local GOWA container setup is documented in `docker-compose.yml`.
