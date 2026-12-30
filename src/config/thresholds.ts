@@ -347,6 +347,14 @@ export const FLAG_RULES: Readonly<Record<string, FlagRuleConfig>> = Object.freez
     maxOccurrences: 1,
     summary: "Link memakai TLD murah yang sering disalahgunakan untuk phishing."
   },
+  URL_NEWLY_REGISTERED_DOMAIN: {
+    code: "URL_NEWLY_REGISTERED_DOMAIN",
+    severity: "medium",
+    weight: 25,
+    hardBlock: false,
+    maxOccurrences: 1,
+    summary: "Domain tujuan baru didaftarkan (< 30 hari) sehingga perlu kehati-hatian ekstra."
+  },
   URL_SHORTLINK_SUSPICIOUS_REDIRECT: {
     code: "URL_SHORTLINK_SUSPICIOUS_REDIRECT",
     severity: "medium",

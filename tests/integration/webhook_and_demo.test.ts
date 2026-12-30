@@ -22,6 +22,7 @@ function makeTestHarness(overrides?: { nodeEnv?: "test" | "production"; allowIns
     NODE_ENV: overrides?.nodeEnv ?? "test",
     APP_MODE: "demo_offline",
     GOWA_WEBHOOK_SECRET: overrides?.secret ?? "0123456789abcdef0123456789abcdef",
+    SENDER_HASH_PEPPER: "test-pepper-at-least-sixteen-chars",
     ALLOW_INSECURE_LOCAL_DEMO: String(overrides?.allowInsecure ?? false),
     RATE_LIMIT_MAX_REQUESTS: String(overrides?.maxReq ?? 3),
     RATE_LIMIT_WINDOW_MS: "60000",
@@ -317,6 +318,31 @@ describe("GOWA voice notes", () => {
     const bcastRes = await request(app).post("/webhook/gowa").set("Content-Type", "application/json")
       .set("X-Hub-Signature-256", "sha256=" + bcastSig).send(bcastRaw).expect(200);
     expect(bcastRes.body.action).toBe("ignored_non_actionable");
+
+    // Pre-check skips download when media_info.file_length already exceeds MAX_FILE_BYTES.
+    const spyDownload = vi.fn(async () => Buffer.from("should-not-download"));
+    gowa.downloadMedia = spyDownload;
+    const hugeRaw = JSON.stringify({
+      event: "message",
+      payload: {
+        id: "huge-1",
+        chat_id: "123456@s.whatsapp.net",
+        from: "123456@s.whatsapp.net",
+        document: { path: "statics/media/huge.pdf" },
+        media_info: { file_length: 99_000_000, mime_type: "application/pdf", file_name: "huge.pdf" }
+      }
+    });
+    const hugeSig = computeHmacSha256Hex(Buffer.from(hugeRaw), deps.config.gowaWebhookSecret);
+    await request(app).post("/webhook/gowa").set("Content-Type", "application/json")
+      .set("X-Hub-Signature-256", "sha256=" + hugeSig).send(hugeRaw).expect(200);
+    expect(spyDownload).not.toHaveBeenCalled();
+
+    // Reject hardcoded default SENDER_HASH_PEPPER in production.
+    expect(() => loadConfig({
+      NODE_ENV: "production",
+      APP_MODE: "demo_offline",
+      GOWA_WEBHOOK_SECRET: "0123456789abcdef0123456789abcdef"
+    })).toThrow(/SENDER_HASH_PEPPER/);
   });
 
   it("rejects unsafe relative media locations before fetching", async () => {

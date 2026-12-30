@@ -187,6 +187,24 @@ describe("Suites E (extraction), F (GSB/typosquat), G (regex/PII)", () => {
     });
     expect(res.flags.some((f) => f.code === "URL_SAFE_BROWSING_MALWARE" && f.hardBlock)).toBe(true);
   });
+
+  it("flags newly registered non-allowlisted domains via optional rdapCheck and skips legit brands", async () => {
+    const rdapCheck = async (host: string) => ({
+      domain: host,
+      registeredAt: "2026-12-25T00:00:00.000Z",
+      ageDays: 5,
+      newlyRegistered: true,
+      degraded: false
+    });
+    const res = await inspectUrlsAndRegex(
+      normalizeText("Cek https://www.bca.co.id/ dan https://promo-baru-sekali.example/klaim"),
+      { safeBrowsing: cleanGsb, shortlinkResolver: passthroughResolver, shortlinkTimeoutMs: 1000, shortlinkMaxHops: 5, rdapCheck }
+    );
+    const rdapFlags = res.flags.filter((f) => f.code === "URL_NEWLY_REGISTERED_DOMAIN");
+    expect(rdapFlags).toHaveLength(1);
+    expect(rdapFlags[0]?.hardBlock).toBe(false);
+    expect(rdapFlags[0]?.evidence).toContain("promo-baru-sekali.example");
+  });
 });
 
 it.each([

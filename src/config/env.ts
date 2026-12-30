@@ -102,6 +102,13 @@ export function loadConfig(rawEnv: Record<string, string | undefined> = process.
   if (data.NODE_ENV === "production" && data.ALLOW_INSECURE_LOCAL_DEMO) {
     throw new Error("Invalid environment configuration: ALLOW_INSECURE_LOCAL_DEMO cannot be true in production");
   }
+  if (
+    data.NODE_ENV === "production" &&
+    (data.SENDER_HASH_PEPPER.trim().length < 16 ||
+      data.SENDER_HASH_PEPPER === "veriwa-local-dev-pepper-change-in-production")
+  ) {
+    throw new Error("Invalid environment configuration: SENDER_HASH_PEPPER must be a custom secret >= 16 chars in production");
+  }
 
   const keywords = data.BOT_MENTION_KEYWORDS.split(",")
     .map((k) => k.trim().toLowerCase())

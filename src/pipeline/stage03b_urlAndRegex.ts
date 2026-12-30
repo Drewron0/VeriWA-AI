@@ -2,6 +2,7 @@ import { credentialAdvisory, rejectsOnly } from "../local/context.js";
 import net from "node:net";
 import { buildFlag, LIMITS, RISK_TLDS } from "../config/thresholds.js";
 import { getCatalogs } from "../data/catalogs.js";
+import type { RdapDomainAgeResult } from "../utils/rdapCheck.js";
 import type {
   NormalizationResult,
   ResolvedUrlInfo,
@@ -359,6 +360,7 @@ export interface InspectUrlsAndRegexOptions {
   shortlinkResolver: ShortlinkResolverAdapter;
   shortlinkTimeoutMs: number;
   shortlinkMaxHops: number;
+  rdapCheck?: (hostname: string) => Promise<RdapDomainAgeResult>;
   parentSignal?: AbortSignal;
 }
 
@@ -574,6 +576,26 @@ export async function inspectUrlsAndRegex(
         flags.push(buildFlag("URL_SAFE_BROWSING_MALWARE", `Safe Browsing menandai ${threat}.`));
       } else if (threat === "SOCIAL_ENGINEERING") {
         flags.push(buildFlag("URL_SAFE_BROWSING_PHISHING", `Safe Browsing menandai SOCIAL_ENGINEERING.`));
+      }
+    }
+  }
+
+  // 6b. Optional read-only RDAP domain-age check for non-allowlisted, non-shortlink, non-IP hosts.
+  if (options.rdapCheck && domainSummary.size > 0) {
+    const { legitDomains, shortlinkDomains: sld } = getCatalogs();
+    const rdapTargets = Array.from(domainSummary)
+      .filter((h) => !isLegitDomain(h, legitDomains) && !sld.has(h) && net.isIP(h.replace(/^\[|\]$/g, "")) === 0)
+      .slice(0, 3);
+    if (rdapTargets.length > 0) {
+      const rdapResults = await Promise.all(rdapTargets.map((h) => options.rdapCheck!(h)));
+      for (const rdap of rdapResults) {
+        if (rdap.newlyRegistered && rdap.ageDays !== null) {
+          flags.push(
+            buildFlag("URL_NEWLY_REGISTERED_DOMAIN", `Domain ${rdap.domain} baru berusia ${rdap.ageDays} hari.`)
+          );
+        } else if (rdap.degraded && !degradedDependencies.includes("rdap")) {
+          degradedDependencies.push("rdap");
+        }
       }
     }
   }

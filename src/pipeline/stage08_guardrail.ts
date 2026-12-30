@@ -252,6 +252,7 @@ export async function runStage08Guardrail(params: {
   const labelMap: Record<string, string> = {
     safe_browsing: "Google Safe Browsing",
     shortlink_resolver: "pelacak shortlink",
+    rdap: "pemeriksaan umur domain (RDAP)",
     google_search: "Google Search (klaim belum diverifikasi secara daring)",
     gemini_ai: "analisis AI"
   };

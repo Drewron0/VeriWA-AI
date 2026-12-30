@@ -27,7 +27,7 @@ RUN --mount=type=cache,id=pnpm-veriwa,target=/pnpm/store \
 
 COPY --from=builder /app/dist ./dist
 COPY web ./web
-COPY data/brand_allowlist.json data/shortlink_domains.json data/confusables_subset.json ./data/
+COPY data/brand_allowlist.json data/shortlink_domains.json data/confusables_subset.json data/mock_grounding_fixtures.json ./data/
 RUN chown -R node:node /app
 
 USER node

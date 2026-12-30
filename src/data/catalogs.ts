@@ -76,7 +76,10 @@ export function getCatalogs(): LoadedCatalogs {
   const brandFile = readJsonFile<BrandAllowlistFile>("brand_allowlist.json");
   const shortlinkFile = readJsonFile<ShortlinkDomainsFile>("shortlink_domains.json");
   const confusablesFile = readJsonFile<ConfusablesFile>("confusables_subset.json");
-  const fixturesFile = readJsonFile<MockGroundingFixturesFile>("mock_grounding_fixtures.json");
+  const fixturesPath = path.join(DATA_DIR, "mock_grounding_fixtures.json");
+  const fixturesFile = fs.existsSync(fixturesPath)
+    ? (JSON.parse(fs.readFileSync(fixturesPath, "utf8")) as MockGroundingFixturesFile)
+    : { version: "none", note: "Fixtures omitted in production runtime", fixtures: [] };
 
   const legitDomains = new Set<string>();
   for (const brand of brandFile.brands) {

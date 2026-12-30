@@ -43,10 +43,14 @@ export function createWebhookRouter(deps: PipelineDependencies, gowa: GowaAdapte
 
       // Download media strictly from configured GOWA origin when no inline buffer exists.
       if (normalizedMsg.media && !normalizedMsg.media.bufferRef) {
+        const declaredSize = normalizedMsg.media.byteLength;
+        const isOversized = declaredSize !== undefined && declaredSize > deps.config.maxFileBytes;
         const downloadTarget =
           normalizedMsg.media.downloadUrl ||
           (normalizedMsg.messageId ? `/message/${encodeURIComponent(normalizedMsg.messageId)}/download` : "");
-        if (downloadTarget) {
+        if (isOversized) {
+          deps.logger.warn("webhook_media_skipped_oversized", { requestId: normalizedMsg.requestId });
+        } else if (downloadTarget) {
           try {
             const downloaded = await gowa.downloadMedia(
               downloadTarget,

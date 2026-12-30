@@ -8,3 +8,7 @@
 {"id":"FTC-12","source":"1017758_normalized.wav","bytes":655674,"tokens":619,"elapsedMs":1726,"arr":["penipuan",85,9],"score":85,"detected":true}
 {"id":"FTC-13","source":"1018540_normalized.wav","bytes":566764,"tokens":986,"elapsedMs":3284,"arr":["penipuan",85,9],"score":85,"detected":true}
 {"id":"FTC-14","source":"1019377_normalized.wav","bytes":167138,"tokens":231,"elapsedMs":17744,"arr":["penipuan",85,9],"score":85,"detected":true}
+{"id":"FTC-02","source":"1006849_normalized.wav","bytes":416218,"tokens":427,"elapsedMs":1575,"arr":["penipuan",95,10],"score":95,"detected":true}
+{"id":"FTC-03","source":"1006854_normalized.wav","bytes":307750,"tokens":341,"elapsedMs":24665,"arr":["penipuan",85,9],"score":85,"detected":true}
+{"id":"FTC-04","source":"1006858_normalized.wav","bytes":306494,"tokens":340,"elapsedMs":2724,"arr":["penipuan",85,9],"score":85,"detected":true}
+{"id":"FTC-05","source":"1006864_normalized.wav","bytes":297998,"tokens":339,"elapsedMs":2251,"arr":["penipuan",85,9],"score":85,"detected":true}

@@ -111,7 +111,7 @@ Untuk menguji apakah batas utama berasal dari **prompt** atau **kapasitas penala
 - **Arsip log:** [v3_31fl.jsonl](../data/eval/human_cv/v3_31fl.jsonl), [v3_fixed_31fl.jsonl](../data/eval/human_cv/v3_fixed_31fl.jsonl), dan [rolefirst_31fl.jsonl](../data/eval/human_cv/rolefirst_31fl.jsonl).
 4. **Uji *recall* pada audio scam dunia nyata — FTC Robocall Dataset (bahasa Inggris, `wspr-ncsu/robocall-audio-dataset`)** ([manifest.json](../data/eval/ftc_scam/manifest.json), [v3_31fl.jsonl](../data/eval/ftc_scam/v3_31fl.jsonl); file `.wav` tidak di-commit):
    - Dataset audio penipuan berbahasa Indonesia **tidak tersedia secara publik** (karena privasi/hukum), sehingga digunakan 14 klip robocall ilegal FTC nyata sebagai proksi lintas bahasa.
-   - Hasil **V3 aktif (`gemini-3.1-flash-lite`)**: **9/10 terdeteksi (`90,0%` recall, `462,4` token, `3.613` ms)** — `FTC-02`..`FTC-05` mengalami timeout/HTTP 503 sementara. Satu klip yang lolos (`FTC-11`) mengeluarkan `["rutin", 20, 5]` (`yakin: 5 < 7`, sehingga di pipeline produksi akan memicu *review* lanjutan).
+   - Hasil **V3 aktif (`gemini-3.1-flash-lite`)**: **13/14 terdeteksi (`92,9%` recall, `433,6` token, `4.810` ms)** — seluruh klip `FTC-01`..`FTC-10` dan `FTC-12`..`FTC-14` tertangkap. Satu klip yang lolos (`FTC-11`) mengeluarkan `["rutin", 20, 5]` (`yakin: 5 < 7`, sehingga di pipeline produksi akan memicu *review* lanjutan).
 
 ## Revisi saat ini dan validasi lanjutan
 
