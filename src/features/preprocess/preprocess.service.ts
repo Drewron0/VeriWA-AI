@@ -5,17 +5,6 @@ import { scoreRules } from "./ruleScoring.js";
 import { normalizeText } from "./textNormalizer.js";
 import { inspectUrls } from "./urlInspector.js";
 
-export { hashAndInspectStream } from "./fileInspector.js";
-export { decideRoute } from "./router.js";
-export type {
-  PreProcessDeps,
-  PreProcessInput,
-  PreProcessOutput,
-  RouteDecision,
-  StreamedAttachment,
-  TechnicalFlag
-} from "./preprocess.types.js";
-
 export async function runPreProcess(
   input: PreProcessInput,
   deps?: PreProcessDeps

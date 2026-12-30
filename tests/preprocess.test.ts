@@ -1,12 +1,10 @@
 import crypto from "node:crypto";
 import zlib from "node:zlib";
 import { describe, expect, it, vi } from "vitest";
-import {
-  decideRoute,
-  hashAndInspectStream,
-  runPreProcess,
-  type PreProcessOutput
-} from "../src/features/preprocess/index.js";
+import { hashAndInspectStream } from "../src/features/preprocess/fileInspector.js";
+import { runPreProcess } from "../src/features/preprocess/preprocess.service.js";
+import type { PreProcessOutput } from "../src/features/preprocess/preprocess.types.js";
+import { decideRoute } from "../src/features/preprocess/router.js";
 
 function buildStoredZip(entryName: string, content: Buffer = Buffer.from("synthetic")): Buffer {
   const nameBuf = Buffer.from(entryName, "utf8");

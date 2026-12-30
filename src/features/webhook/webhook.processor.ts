@@ -1,4 +1,6 @@
-import { decideRoute, runPreProcess, type RouteDecision } from "../preprocess/index.js";
+import { runPreProcess } from "../preprocess/preprocess.service.js";
+import type { RouteDecision } from "../preprocess/preprocess.types.js";
+import { decideRoute } from "../preprocess/router.js";
 import { downloadGowaMedia } from "./gowa.client.js";
 import type { IncomingMessage } from "./webhook.types.js";
 

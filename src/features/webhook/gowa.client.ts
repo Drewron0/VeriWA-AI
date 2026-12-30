@@ -1,4 +1,5 @@
-import { hashAndInspectStream, type StreamedAttachment } from "../preprocess/index.js";
+import { hashAndInspectStream } from "../preprocess/fileInspector.js";
+import type { StreamedAttachment } from "../preprocess/preprocess.types.js";
 import type { GowaReplyInput } from "./webhook.types.js";
 
 const SEND_TIMEOUT_MS = 5_000;
