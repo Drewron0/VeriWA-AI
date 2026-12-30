@@ -59,7 +59,7 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
-  // Rate Limit
+  // Rate Limit Silent (7th, 8th,... message)
   const rateDecision = senderRateLimiter.check(payload.from);
   if (rateDecision === "limit_silent") {
     console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: false }));
@@ -75,6 +75,7 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     deviceId
   };
 
+  // Rate Limit Alert (6th message)
   let replyText: string;
   if (rateDecision === "limit_with_notice") {
     console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
