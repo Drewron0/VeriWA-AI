@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import path from "node:path";
 import { fileTypeFromBuffer } from "file-type";
 import yauzl from "yauzl";
-import type { PreProcessDeps, StreamedAttachment, TechnicalFlag } from "./preprocess.types.js";
+import type { StreamedAttachment, TechnicalFlag } from "./preprocess.types.js";
 
 const DEFAULT_MAX_FILE_BYTES = 15 * 1024 * 1024;
 const HEADER_CAPTURE_BYTES = 8_192;
@@ -175,8 +175,7 @@ function inspectZipContainerKind(zipBuffer: Buffer): Promise<string | undefined>
 
 export async function inspectAttachment(
   attachment: StreamedAttachment | undefined,
-  fallbackFilename: string | undefined,
-  deps?: PreProcessDeps
+  fallbackFilename: string | undefined
 ): Promise<FileInspectionResult> {
   const flags: TechnicalFlag[] = [];
   const evidence: string[] = [];
@@ -283,15 +282,14 @@ export async function inspectAttachment(
   }
 
   // Query MalwareBazaar using SHA-256 only (never uploads file contents).
-  const authKey = (deps?.malwareBazaarAuthKey ?? process.env.MALWAREBAZAAR_AUTH_KEY ?? "").trim();
+  const authKey = (process.env.MALWAREBAZAAR_AUTH_KEY ?? "").trim();
   if (authKey.length > 0) {
-    const fetchFn = deps?.fetchImpl ?? globalThis.fetch;
     try {
       const body = new URLSearchParams({
         query: "get_info",
         hash: attachment.sha256
       });
-      const res = await fetchFn(MALWAREBAZAAR_URL, {
+      const res = await fetch(MALWAREBAZAAR_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/x-www-form-urlencoded",

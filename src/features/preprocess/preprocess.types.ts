@@ -1,5 +1,3 @@
-import type { LookupAddress } from "node:dns";
-
 export type TechnicalFlag =
   | "malwarebazaar_match"
   | "safe_browsing_match"
@@ -34,11 +32,4 @@ export interface PreProcessInput {
   readonly hasAttachment: boolean;
   readonly attachment?: StreamedAttachment | undefined;
   readonly attachmentFilename?: string | undefined;
-}
-
-export interface PreProcessDeps {
-  readonly fetchImpl?: typeof fetch | undefined;
-  readonly dnsLookup?: ((hostname: string) => Promise<LookupAddress[]>) | undefined;
-  readonly safeBrowsingApiKey?: string | undefined;
-  readonly malwareBazaarAuthKey?: string | undefined;
 }

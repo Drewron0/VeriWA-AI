@@ -1,7 +1,7 @@
 import dns from "node:dns/promises";
 import ipaddr from "ipaddr.js";
 import { SHORTLINK_DOMAINS } from "./catalogs.js";
-import type { PreProcessDeps, TechnicalFlag } from "./preprocess.types.js";
+import type { TechnicalFlag } from "./preprocess.types.js";
 
 const MAX_URLS_TO_INSPECT = 20;
 const SHORTLINK_TIMEOUT_MS = 3_000;
@@ -27,12 +27,7 @@ function isPublicUnicastIp(ip: string): boolean {
   return addr.range() === "unicast";
 }
 
-async function resolveShortlinkSafely(
-  startUrl: string,
-  fetchFn: typeof fetch,
-  dnsLookupFn: (hostname: string) => Promise<{ address: string }[]>,
-  deadlineMs: number
-): Promise<string> {
+async function resolveShortlinkSafely(startUrl: string, deadlineMs: number): Promise<string> {
   let current = startUrl;
 
   for (let hop = 0; hop < SHORTLINK_MAX_HOPS; hop += 1) {
@@ -58,7 +53,7 @@ async function resolveShortlinkSafely(
       if (!isPublicUnicastIp(host)) break;
     } else {
       try {
-        const records = await dnsLookupFn(host);
+        const records = await dns.lookup(host, { all: true });
         if (records.length === 0 || records.some((r) => !isPublicUnicastIp(r.address))) {
           break;
         }
@@ -72,14 +67,14 @@ async function resolveShortlinkSafely(
     timer.unref();
 
     try {
-      let res = await fetchFn(current, {
+      let res = await fetch(current, {
         method: "HEAD",
         redirect: "manual",
         signal: controller.signal
       });
       if (res.status === 405 || res.status === 501) {
         await res.body?.cancel();
-        res = await fetchFn(current, {
+        res = await fetch(current, {
           method: "GET",
           redirect: "manual",
           signal: controller.signal
@@ -106,15 +101,10 @@ async function resolveShortlinkSafely(
 
 export async function inspectUrls(
   rawText: string,
-  normalizedText: string,
-  deps?: PreProcessDeps
+  normalizedText: string
 ): Promise<UrlInspectionResult> {
   const flags: TechnicalFlag[] = [];
   const evidence: string[] = [];
-
-  const fetchFn = deps?.fetchImpl ?? globalThis.fetch;
-  const dnsLookupFn =
-    deps?.dnsLookup ?? ((hostname: string) => dns.lookup(hostname, { all: true }));
 
   // Defang common obfuscations before extracting URLs.
   const combined = `${rawText}\n${normalizedText}`
@@ -157,7 +147,7 @@ export async function inspectUrls(
     hostnamesToCheck.add(host);
 
     if (SHORTLINK_DOMAINS.has(host)) {
-      const dest = await resolveShortlinkSafely(rawUrl, fetchFn, dnsLookupFn, deadlineMs);
+      const dest = await resolveShortlinkSafely(rawUrl, deadlineMs);
       resolvedUrls.push(dest);
       allUrlsToCheck.add(dest);
       try {
@@ -180,7 +170,7 @@ export async function inspectUrls(
   }
 
   // Google Safe Browsing v5 urls:search endpoint (GET).
-  const gsbKey = (deps?.safeBrowsingApiKey ?? process.env.GOOGLE_SAFE_BROWSING_API_KEY ?? "").trim();
+  const gsbKey = (process.env.GOOGLE_SAFE_BROWSING_API_KEY ?? "").trim();
   if (gsbKey.length > 0) {
     try {
       const endpoint = new URL(SAFE_BROWSING_V5_URL);
@@ -190,7 +180,7 @@ export async function inspectUrls(
       }
       endpoint.searchParams.set("key", gsbKey);
 
-      const res = await fetchFn(endpoint.toString(), {
+      const res = await fetch(endpoint.toString(), {
         method: "GET",
         headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(SAFE_BROWSING_TIMEOUT_MS)

@@ -1,20 +1,17 @@
 import { inspectAttachment } from "./fileInspector.js";
-import type { PreProcessDeps, PreProcessInput, PreProcessOutput } from "./preprocess.types.js";
+import type { PreProcessInput, PreProcessOutput } from "./preprocess.types.js";
 import { maskPii } from "./regexAndPii.js";
 import { scoreRules } from "./ruleScoring.js";
 import { normalizeText } from "./textNormalizer.js";
 import { inspectUrls } from "./urlInspector.js";
 
-export async function runPreProcess(
-  input: PreProcessInput,
-  deps?: PreProcessDeps
-): Promise<PreProcessOutput> {
+export async function runPreProcess(input: PreProcessInput): Promise<PreProcessOutput> {
   const normalizedText = normalizeText(input.text);
   const sanitizedText = maskPii(normalizedText);
 
   const [fileResult, urlResult] = await Promise.all([
-    inspectAttachment(input.attachment, input.attachmentFilename, deps),
-    inspectUrls(input.text, normalizedText, deps)
+    inspectAttachment(input.attachment, input.attachmentFilename),
+    inspectUrls(input.text, normalizedText)
   ]);
 
   const scored = scoreRules([...fileResult.flags, ...urlResult.flags]);

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
+import dns from "node:dns/promises";
 import zlib from "node:zlib";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashAndInspectStream } from "../src/features/preprocess/fileInspector.js";
 import { runPreProcess } from "../src/features/preprocess/preprocess.service.js";
 import type { PreProcessOutput } from "../src/features/preprocess/preprocess.types.js";
@@ -53,6 +54,24 @@ function bufferToStream(chunks: Buffer[]): ReadableStream<Uint8Array> {
     }
   });
 }
+
+let prevGsbKey: string | undefined;
+let prevMbKey: string | undefined;
+
+beforeEach(() => {
+  prevGsbKey = process.env.GOOGLE_SAFE_BROWSING_API_KEY;
+  prevMbKey = process.env.MALWAREBAZAAR_AUTH_KEY;
+  delete process.env.GOOGLE_SAFE_BROWSING_API_KEY;
+  delete process.env.MALWAREBAZAAR_AUTH_KEY;
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  if (prevGsbKey === undefined) delete process.env.GOOGLE_SAFE_BROWSING_API_KEY;
+  else process.env.GOOGLE_SAFE_BROWSING_API_KEY = prevGsbKey;
+  if (prevMbKey === undefined) delete process.env.MALWAREBAZAAR_AUTH_KEY;
+  else process.env.MALWAREBAZAAR_AUTH_KEY = prevMbKey;
+});
 
 describe("Pre-processing text normalization", () => {
   it("strips targeted invisible chars, applies NFKC, collapses whitespace, and preserves compound emojis", async () => {
@@ -118,10 +137,11 @@ describe("Streaming SHA-256 & file inspection", () => {
       mimeDeclared: "application/pdf"
     });
 
-    const out = await runPreProcess(
-      { text: "Silakan buka file ini", hasAttachment: true, attachment: streamed },
-      { malwareBazaarAuthKey: "" }
-    );
+    const out = await runPreProcess({
+      text: "Silakan buka file ini",
+      hasAttachment: true,
+      attachment: streamed
+    });
 
     expect(out.technicalFlags).toContain("magic_bytes_mismatch");
     expect(out.ruleFloor).toBe(85);
@@ -135,10 +155,11 @@ describe("Streaming SHA-256 & file inspection", () => {
       filename: "invoice.pdf.exe"
     });
 
-    const out = await runPreProcess(
-      { text: "Invoice terbaru", hasAttachment: true, attachment: streamed },
-      { malwareBazaarAuthKey: "" }
-    );
+    const out = await runPreProcess({
+      text: "Invoice terbaru",
+      hasAttachment: true,
+      attachment: streamed
+    });
 
     expect(out.technicalFlags).toContain("double_extension_exec");
     expect(out.ruleFloor).toBe(85);
@@ -152,10 +173,11 @@ describe("Streaming SHA-256 & file inspection", () => {
       filename: "installer.apk"
     });
 
-    const out = await runPreProcess(
-      { text: "Aplikasi undangan", hasAttachment: true, attachment: streamed },
-      { malwareBazaarAuthKey: "" }
-    );
+    const out = await runPreProcess({
+      text: "Aplikasi undangan",
+      hasAttachment: true,
+      attachment: streamed
+    });
 
     expect(out.technicalFlags).toContain("plain_executable");
     expect(out.technicalFlags).not.toContain("double_extension_exec");
@@ -171,10 +193,11 @@ describe("Streaming SHA-256 & file inspection", () => {
       { filename: "catatan.txt", mimeDeclared: "text/plain" }
     );
 
-    const out = await runPreProcess(
-      { text: "Catatan rapat", hasAttachment: true, attachment: streamed },
-      { malwareBazaarAuthKey: "" }
-    );
+    const out = await runPreProcess({
+      text: "Catatan rapat",
+      hasAttachment: true,
+      attachment: streamed
+    });
 
     expect(out.technicalFlags).toEqual([]);
     expect(out.ruleFloor).toBe(0);
@@ -182,12 +205,13 @@ describe("Streaming SHA-256 & file inspection", () => {
   });
 
   it("queries MalwareBazaar with Auth-Key and SHA-256 only and hard-blocks matches", async () => {
+    process.env.MALWAREBAZAAR_AUTH_KEY = "mb-test-key";
     const peBuf = Buffer.from([0x4d, 0x5a, 0x00, 0x00]);
     const streamed = await hashAndInspectStream(bufferToStream([peBuf]), {
       filename: "app.exe"
     });
 
-    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(
         JSON.stringify({
           query_status: "ok",
@@ -197,13 +221,14 @@ describe("Streaming SHA-256 & file inspection", () => {
       )
     );
 
-    const out = await runPreProcess(
-      { text: "Cek file", hasAttachment: true, attachment: streamed },
-      { fetchImpl: fetchMock, malwareBazaarAuthKey: "mb-test-key" }
-    );
+    const out = await runPreProcess({
+      text: "Cek file",
+      hasAttachment: true,
+      attachment: streamed
+    });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchSpy.mock.calls[0]!;
     expect(url).toBe("https://mb-api.abuse.ch/api/v1/");
     expect(init?.headers).toEqual({
       "Content-Type": "application/x-www-form-urlencoded",
@@ -220,7 +245,12 @@ describe("Streaming SHA-256 & file inspection", () => {
 
 describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
   it("resolves shortlinks safely and checks Google Safe Browsing v5 without emitting shortlink_resolved", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+    process.env.GOOGLE_SAFE_BROWSING_API_KEY = "gsb-test-key";
+    vi.spyOn(dns, "lookup").mockResolvedValue([
+      { address: "93.184.216.34", family: 4 }
+    ] as unknown as Awaited<ReturnType<typeof dns.lookup>>);
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url === "https://bit.ly/abc123") {
         return new Response(null, {
@@ -247,14 +277,10 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
       return new Response(null, { status: 404 });
     });
 
-    const out = await runPreProcess(
-      { text: "Klik https://bit.ly/abc123 sekarang", hasAttachment: false },
-      {
-        fetchImpl: fetchMock,
-        dnsLookup: async () => [{ address: "93.184.216.34", family: 4 }],
-        safeBrowsingApiKey: "gsb-test-key"
-      }
-    );
+    const out = await runPreProcess({
+      text: "Klik https://bit.ly/abc123 sekarang",
+      hasAttachment: false
+    });
 
     expect(out.resolvedUrls).toEqual(["https://evil-login.example/auth"]);
     expect(out.technicalFlags).toEqual(["safe_browsing_match"]);
@@ -264,7 +290,13 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
   });
 
   it("blocks SSRF redirects to loopback and link-local metadata IPs", async () => {
-    const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
+    vi.spyOn(dns, "lookup").mockImplementation(async (host) =>
+      (host === "bit.ly"
+        ? [{ address: "93.184.216.34", family: 4 }]
+        : [{ address: "127.0.0.1", family: 4 }]) as unknown as Awaited<ReturnType<typeof dns.lookup>>
+    );
+
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url === "https://bit.ly/ssrf") {
         return new Response(null, {
@@ -275,19 +307,12 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
       throw new Error(`SSRF request should never be fetched: ${url}`);
     });
 
-    const out = await runPreProcess(
-      { text: "Cek link https://bit.ly/ssrf ini", hasAttachment: false },
-      {
-        fetchImpl: fetchMock,
-        dnsLookup: async (host) =>
-          host === "bit.ly"
-            ? [{ address: "93.184.216.34", family: 4 }]
-            : [{ address: "127.0.0.1", family: 4 }],
-        safeBrowsingApiKey: ""
-      }
-    );
+    const out = await runPreProcess({
+      text: "Cek link https://bit.ly/ssrf ini",
+      hasAttachment: false
+    });
 
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(out.resolvedUrls).toEqual(["http://169.254.169.254/latest/meta-data/"]);
   });
 
@@ -297,14 +322,11 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
       filename: "update.apk"
     });
 
-    const out = await runPreProcess(
-      {
-        text: "Buka hxxps://xn--bcaa-123[.]com/login",
-        hasAttachment: true,
-        attachment: streamed
-      },
-      { malwareBazaarAuthKey: "", safeBrowsingApiKey: "" }
-    );
+    const out = await runPreProcess({
+      text: "Buka hxxps://xn--bcaa-123[.]com/login",
+      hasAttachment: true,
+      attachment: streamed
+    });
 
     expect(out.technicalFlags).toContain("plain_executable");
     expect(out.technicalFlags).toContain("punycode_domain");
@@ -317,13 +339,10 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
 
 describe("PII masking and decideRoute", () => {
   it("masks OTP digits, NIK, account, phone, and email without emitting flags or corrupting URLs", async () => {
-    const out = await runPreProcess(
-      {
-        text: "Kirim kode OTP 482913 NIK 3578012345670001 ke rek 1234567890 atau WA 081234567890 email user@example.com info https://example.com/081234567890",
-        hasAttachment: false
-      },
-      { safeBrowsingApiKey: "" }
-    );
+    const out = await runPreProcess({
+      text: "Kirim kode OTP 482913 NIK 3578012345670001 ke rek 1234567890 atau WA 081234567890 email user@example.com info https://example.com/081234567890",
+      hasAttachment: false
+    });
 
     expect(out.technicalFlags).toEqual([]);
     expect(out.ruleFloor).toBe(0);
