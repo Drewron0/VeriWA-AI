@@ -25,6 +25,7 @@ export interface StreamedAttachment {
   readonly sha256: string;
   readonly headerBytes: Buffer;
   readonly zipBuffer?: Buffer | undefined;
+  readonly mediaBuffer?: Buffer | undefined;
 }
 
 export interface PreProcessInput {

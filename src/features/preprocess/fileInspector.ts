@@ -58,8 +58,12 @@ export async function hashAndInspectStream(
   }
 ): Promise<StreamedAttachment> {
   const maxBytes = meta?.maxBytes ?? DEFAULT_MAX_FILE_BYTES;
+  const declaredMimeLower = (meta?.mimeDeclared ?? "").trim().toLowerCase();
+  const shouldBufferMedia =
+    declaredMimeLower.startsWith("image/") || declaredMimeLower.startsWith("audio/");
   const hash = crypto.createHash("sha256");
   const headerChunks: Buffer[] = [];
+  const mediaChunks: Buffer[] | null = shouldBufferMedia ? [] : null;
   let headerLength = 0;
   let zipChunks: Buffer[] | null = null;
   let checkedZipMagic = false;
@@ -73,6 +77,10 @@ export async function hashAndInspectStream(
     }
 
     hash.update(chunk);
+
+    if (mediaChunks !== null) {
+      mediaChunks.push(chunk);
+    }
 
     if (headerLength < HEADER_CAPTURE_BYTES) {
       const slice = chunk.subarray(0, HEADER_CAPTURE_BYTES - headerLength);
@@ -101,6 +109,7 @@ export async function hashAndInspectStream(
     zipChunks !== null && totalBytes <= MAX_ZIP_BUFFER_BYTES
       ? Buffer.concat(zipChunks)
       : undefined;
+  const mediaBuffer = mediaChunks !== null ? Buffer.concat(mediaChunks) : undefined;
 
   return {
     filename: meta?.filename,
@@ -108,7 +117,8 @@ export async function hashAndInspectStream(
     byteLength: totalBytes,
     sha256: hash.digest("hex"),
     headerBytes,
-    zipBuffer
+    zipBuffer,
+    mediaBuffer
   };
 }
 

@@ -1,10 +1,10 @@
+import { runAiVerification } from "../ai-verification/aiVerification.service.js";
 import { runPreProcess } from "../preprocess/preprocess.service.js";
-import type { RouteDecision } from "../preprocess/preprocess.types.js";
 import { decideRoute } from "../preprocess/router.js";
 import { downloadGowaMedia } from "./gowa.client.js";
 import type { IncomingMessage } from "./webhook.types.js";
 
-export async function processContent(message: IncomingMessage): Promise<RouteDecision> {
+export async function processContent(message: IncomingMessage): Promise<string> {
   const attachment = message.hasAttachment
     ? await downloadGowaMedia(message.id, message.deviceId, {
         filename: message.attachmentFilename,
@@ -32,5 +32,51 @@ export async function processContent(message: IncomingMessage): Promise<RouteDec
     })
   );
 
-  return route;
+  if (route !== "AI_ANALYSIS") {
+    return route;
+  }
+
+  if ((process.env.GEMINI_API_KEY ?? "").trim().length === 0) {
+    console.log(JSON.stringify({ event: "ai_verification_skipped", reason: "api_key_not_configured" }));
+    return route;
+  }
+
+  const aiAttachment =
+    attachment?.mediaBuffer && attachment.mimeDeclared
+      ? { buffer: attachment.mediaBuffer, mimeType: attachment.mimeDeclared }
+      : undefined;
+
+  try {
+    const verdict = await runAiVerification(output, aiAttachment);
+    console.log(
+      JSON.stringify({
+        event: "ai_verification_complete",
+        kategori: verdict.kategori,
+        riskScore: verdict.riskScore,
+        confidence: verdict.confidence,
+        sourceCount: verdict.verifiedSources.length
+      })
+    );
+
+    const lines = [
+      `Kategori: ${verdict.kategori}`,
+      `Skor Risiko: ${verdict.riskScore}/100 (${verdict.confidence})`,
+      `Alasan: ${verdict.alasan}`
+    ];
+    if (verdict.verifiedSources.length > 0) {
+      lines.push("Sumber:");
+      for (const src of verdict.verifiedSources) {
+        lines.push(`- ${src.title}: ${src.url}`);
+      }
+    }
+    return lines.join("\n");
+  } catch (err) {
+    console.error(
+      JSON.stringify({
+        event: "ai_verification_degraded",
+        error: err instanceof Error ? err.message : "unknown_error"
+      })
+    );
+    return route;
+  }
 }

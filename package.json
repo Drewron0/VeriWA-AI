@@ -20,6 +20,7 @@
     "eval": "tsx src/evaluation/runEval.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.12.0",
     "dotenv": "^16.4.7",
     "express": "^5.1.0",
     "file-type": "^22.3.0",

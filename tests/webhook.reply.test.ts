@@ -1,6 +1,8 @@
 import crypto from "node:crypto";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setAiClient } from "../src/features/ai-verification/aiVerification.service.js";
+import type { AiClient } from "../src/features/ai-verification/aiVerification.types.js";
 import { app } from "../src/app.js";
 import { senderRateLimiter } from "../src/features/webhook/rateLimiter.js";
 import { processContent } from "../src/features/webhook/webhook.processor.js";
@@ -15,7 +17,28 @@ function signPayload(rawBody: string): string {
 }
 
 describe("processContent", () => {
-  it("returns TOO_BRIEF for short plain messages", async () => {
+  let prevGeminiKey: string | undefined;
+
+  beforeEach(() => {
+    prevGeminiKey = process.env.GEMINI_API_KEY;
+    delete process.env.GEMINI_API_KEY;
+    setAiClient(null);
+  });
+
+  afterEach(() => {
+    setAiClient(null);
+    if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGeminiKey;
+  });
+
+  it("returns TOO_BRIEF for short plain messages without calling AI", async () => {
+    const spy = vi.fn<AiClient["reasonWithGrounding"]>();
+    setAiClient({
+      reasonWithGrounding: spy,
+      extractStructuredVerdict: vi.fn()
+    });
+    process.env.GEMINI_API_KEY = "test-key";
+
     const result = await processContent({
       id: "msg-1",
       chatId: "628123456789@s.whatsapp.net",
@@ -25,9 +48,10 @@ describe("processContent", () => {
       hasAttachment: false
     });
     expect(result).toBe("TOO_BRIEF");
+    expect(spy).not.toHaveBeenCalled();
   });
 
-  it("returns AI_ANALYSIS for longer plain text claims", async () => {
+  it("returns AI_ANALYSIS for longer plain text claims when GEMINI_API_KEY is unset", async () => {
     const result = await processContent({
       id: "msg-2",
       chatId: "628123456789@s.whatsapp.net",
@@ -38,6 +62,38 @@ describe("processContent", () => {
     });
     expect(result).toBe("AI_ANALYSIS");
   });
+
+  it("runs ai_verification on AI_ANALYSIS when GEMINI_API_KEY is configured", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    setAiClient({
+      async reasonWithGrounding() {
+        return {
+          analysisText: "Pengumuman warga biasa.",
+          verifiedSources: [{ title: "Info Resmi", url: "https://vertexaisearch.cloud.google.com/grounding-api-redirect/x" }]
+        };
+      },
+      async extractStructuredVerdict() {
+        return JSON.stringify({
+          kategori: "legitimate",
+          risk_score: 5,
+          alasan: "Terlihat seperti pengumuman warga lokal.",
+          confidence: "high"
+        });
+      }
+    });
+
+    const result = await processContent({
+      id: "msg-3",
+      chatId: "628123456789@s.whatsapp.net",
+      from: "628123456789@s.whatsapp.net",
+      body: "Warga RT 04 besok kerja bakti pukul 07.00 di balai warga.",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
+    });
+    expect(result).toContain("Kategori: legitimate");
+    expect(result).toContain("Skor Risiko: 5/100 (high)");
+    expect(result).toContain("Info Resmi");
+  });
 });
 
 describe("POST /webhook/gowa route reply", () => {
@@ -45,6 +101,7 @@ describe("POST /webhook/gowa route reply", () => {
   let prevBaseUrl: string | undefined;
   let prevUser: string | undefined;
   let prevPass: string | undefined;
+  let prevGeminiKey: string | undefined;
   let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
 
   beforeEach(() => {
@@ -53,11 +110,13 @@ describe("POST /webhook/gowa route reply", () => {
     prevBaseUrl = process.env.GOWA_BASE_URL;
     prevUser = process.env.GOWA_BASIC_USER;
     prevPass = process.env.GOWA_BASIC_PASS;
+    prevGeminiKey = process.env.GEMINI_API_KEY;
 
     process.env.GOWA_WEBHOOK_SECRET = TEST_SECRET;
     process.env.GOWA_BASE_URL = "http://gowa:3000";
     process.env.GOWA_BASIC_USER = TEST_USER;
     process.env.GOWA_BASIC_PASS = TEST_PASS;
+    delete process.env.GEMINI_API_KEY;
 
     fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ code: "SUCCESS" }), {
@@ -78,6 +137,8 @@ describe("POST /webhook/gowa route reply", () => {
     else process.env.GOWA_BASIC_USER = prevUser;
     if (prevPass === undefined) delete process.env.GOWA_BASIC_PASS;
     else process.env.GOWA_BASIC_PASS = prevPass;
+    if (prevGeminiKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevGeminiKey;
   });
 
   it("replies TOO_BRIEF with Basic Auth and X-Device-Id for short @s.whatsapp.net chat", async () => {
