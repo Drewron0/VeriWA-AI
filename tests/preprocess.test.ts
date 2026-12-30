@@ -57,19 +57,28 @@ function bufferToStream(chunks: Buffer[]): ReadableStream<Uint8Array> {
 }
 
 describe("Pre-processing text normalization", () => {
-  it("strips \\p{Cf} chars, applies NFKC, and detects mixed-script & Punycode", async () => {
+  it("strips targeted invisible chars, applies NFKC, collapses whitespace, and preserves compound emojis", async () => {
     const out = await runPreProcess({
-      text: "Cek \u200bＨｅｌｌｏ di hxxps://xn--bcaa-123[.]xyz dan k\u0456k\u0441\u0430",
+      text: "  Cek\u200b   \u202eＨｅｌｌｏ\uFEFF\u00AD\u2060  👨‍👩‍👧‍👦  ",
       hasAttachment: false
     });
 
-    expect(out.sanitizedText).not.toContain("\u200b");
-    expect(out.sanitizedText).toContain("Hello");
-    expect(out.technicalFlags).toContain("text_obfuscated");
-    expect(out.technicalFlags).toContain("suspicious_tld");
+    expect(out.sanitizedText).toBe("Cek Hello 👨‍👩‍👧‍👦");
+    expect(out.sanitizedText).toContain("👨‍👩‍👧‍👦");
+    expect(out.technicalFlags).toEqual([]);
     expect(out.ruleFloor).toBe(0);
     expect(out.hardBlock).toBe(false);
-    expect(decideRoute(out)).toBe("AI_ANALYSIS");
+  });
+
+  it("does not flag plain prose containing xn-- or mixed scripts without a URL", async () => {
+    const out = await runPreProcess({
+      text: "Contoh teks xn--bcaa-123 dan k\u0456k\u0441\u0430 tanpa tautan.",
+      hasAttachment: false
+    });
+
+    expect(out.technicalFlags).toEqual([]);
+    expect(out.ruleFloor).toBe(0);
+    expect(out.hardBlock).toBe(false);
   });
 });
 
@@ -211,17 +220,17 @@ describe("Streaming SHA-256 & file inspection", () => {
   });
 });
 
-describe("URL shortlink SSRF, Safe Browsing v5, and domain spoofing", () => {
-  it("resolves shortlinks safely and checks Google Safe Browsing v5", async () => {
+describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
+  it("resolves shortlinks safely and checks Google Safe Browsing v5 without emitting shortlink_resolved", async () => {
     const fetchMock = vi.fn<typeof fetch>().mockImplementation(async (input) => {
       const url = String(input);
       if (url === "https://bit.ly/abc123") {
         return new Response(null, {
           status: 302,
-          headers: { Location: "https://evil-login.xyz/auth" }
+          headers: { Location: "https://evil-login.example/auth" }
         });
       }
-      if (url === "https://evil-login.xyz/auth") {
+      if (url === "https://evil-login.example/auth") {
         return new Response(null, { status: 200 });
       }
       if (url.startsWith("https://safebrowsing.googleapis.com/v5/urls:search")) {
@@ -229,7 +238,7 @@ describe("URL shortlink SSRF, Safe Browsing v5, and domain spoofing", () => {
           JSON.stringify({
             threats: [
               {
-                url: "https://evil-login.xyz/auth",
+                url: "https://evil-login.example/auth",
                 threatTypes: ["SOCIAL_ENGINEERING"]
               }
             ]
@@ -249,10 +258,8 @@ describe("URL shortlink SSRF, Safe Browsing v5, and domain spoofing", () => {
       }
     );
 
-    expect(out.resolvedUrls).toEqual(["https://evil-login.xyz/auth"]);
-    expect(out.technicalFlags).toContain("shortlink_resolved");
-    expect(out.technicalFlags).toContain("suspicious_tld");
-    expect(out.technicalFlags).toContain("safe_browsing_match");
+    expect(out.resolvedUrls).toEqual(["https://evil-login.example/auth"]);
+    expect(out.technicalFlags).toEqual(["safe_browsing_match"]);
     expect(out.ruleFloor).toBe(85);
     expect(out.hardBlock).toBe(true);
     expect(decideRoute(out)).toBe("HARD_BLOCK");
@@ -286,7 +293,7 @@ describe("URL shortlink SSRF, Safe Browsing v5, and domain spoofing", () => {
     expect(out.resolvedUrls).toEqual(["http://169.254.169.254/latest/meta-data/"]);
   });
 
-  it("flags brand impersonation & typosquatting and keeps ruleFloor non-additive (50)", async () => {
+  it("flags Punycode URLs with ruleFloor=50 and keeps tier scoring non-additive", async () => {
     const apkBuf = buildStoredZip("AndroidManifest.xml");
     const streamed = await hashAndInspectStream(bufferToStream([apkBuf]), {
       filename: "update.apk"
@@ -294,7 +301,7 @@ describe("URL shortlink SSRF, Safe Browsing v5, and domain spoofing", () => {
 
     const out = await runPreProcess(
       {
-        text: "Buka https://bca.co.id.verify-login.xyz/auth atau https://klikbcaa.com",
+        text: "Buka hxxps://xn--bcaa-123[.]com/login",
         hasAttachment: true,
         attachment: streamed
       },
@@ -302,54 +309,35 @@ describe("URL shortlink SSRF, Safe Browsing v5, and domain spoofing", () => {
     );
 
     expect(out.technicalFlags).toContain("plain_executable");
-    expect(out.technicalFlags).toContain("typosquat_domain");
-    expect(out.technicalFlags).toContain("suspicious_tld");
+    expect(out.technicalFlags).toContain("punycode_domain");
     // Tier Math.max: 50 + 50 stays 50, never 100.
     expect(out.ruleFloor).toBe(50);
     expect(out.hardBlock).toBe(false);
     expect(decideRoute(out)).toBe("AI_ANALYSIS");
   });
+});
 
-  it("does not flag allowlisted official domains or short-token unrelated domains", async () => {
+describe("PII masking and decideRoute", () => {
+  it("masks OTP digits, NIK, account, phone, and email without emitting flags or corrupting URLs", async () => {
     const out = await runPreProcess(
       {
-        text: "Kunjungi https://mybca.bca.co.id dan https://bar.com untuk info.",
+        text: "Kirim kode OTP 482913 NIK 3578012345670001 ke rek 1234567890 atau WA 081234567890 email user@example.com info https://example.com/081234567890",
         hasAttachment: false
       },
       { safeBrowsingApiKey: "" }
     );
 
-    expect(out.technicalFlags).not.toContain("typosquat_domain");
-  });
-});
-
-describe("Regex OTP detection, PII masking, and decideRoute", () => {
-  it("flags OTP solicitation and masks OTP, NIK, account, phone, and email", async () => {
-    const out = await runPreProcess({
-      text: "Kirim kode OTP 482913 NIK 3578012345670001 ke rek 1234567890 atau WA 081234567890 email user@example.com",
-      hasAttachment: false
-    });
-
-    expect(out.technicalFlags).toContain("otp_pin_mention");
+    expect(out.technicalFlags).toEqual([]);
+    expect(out.ruleFloor).toBe(0);
+    expect(out.hardBlock).toBe(false);
     expect(out.sanitizedText).toContain("[REDACTED_OTP]");
     expect(out.sanitizedText).toContain("[REDACTED_NIK]");
     expect(out.sanitizedText).toContain("[REDACTED_ACCOUNT]");
     expect(out.sanitizedText).toContain("[REDACTED_PHONE]");
     expect(out.sanitizedText).toContain("[REDACTED_EMAIL]");
+    expect(out.sanitizedText).toContain("https://example.com/081234567890");
     expect(out.sanitizedText).not.toContain("482913");
     expect(out.sanitizedText).not.toContain("3578012345670001");
-    expect(out.sanitizedText).not.toContain("081234567890");
-    expect(out.ruleFloor).toBe(0);
-    expect(out.hardBlock).toBe(false);
-  });
-
-  it("does not flag negation-aware bank security advisories", async () => {
-    const out = await runPreProcess({
-      text: "Waspada penipuan! Bank tidak pernah meminta kode OTP atau PIN Anda. Jangan bagikan OTP kepada siapa pun.",
-      hasAttachment: false
-    });
-
-    expect(out.technicalFlags).not.toContain("otp_pin_mention");
   });
 
   it("routes short text without signals to TOO_BRIEF and empty text with attachment to AI_ANALYSIS", () => {

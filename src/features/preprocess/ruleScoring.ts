@@ -2,15 +2,11 @@ import type { TechnicalFlag } from "./preprocess.types.js";
 
 const FLAG_TIER_SCORES: Readonly<Record<TechnicalFlag, number>> = Object.freeze({
   malwarebazaar_match: 85,
+  safe_browsing_match: 85,
   double_extension_exec: 85,
   magic_bytes_mismatch: 85,
-  safe_browsing_match: 85,
   plain_executable: 50,
-  typosquat_domain: 50,
-  text_obfuscated: 0,
-  suspicious_tld: 0,
-  shortlink_resolved: 0,
-  otp_pin_mention: 0
+  punycode_domain: 50
 });
 
 export interface RuleScoreResult {

@@ -1,8 +1,7 @@
 import dns from "node:dns/promises";
 import ipaddr from "ipaddr.js";
-import { BRAND_ALLOWLIST, SHORTLINK_DOMAINS } from "./catalogs.js";
+import { SHORTLINK_DOMAINS } from "./catalogs.js";
 import type { PreProcessDeps, TechnicalFlag } from "./preprocess.types.js";
-import { hasMixedScriptsInToken, toConfusableSkeleton } from "./textNormalizer.js";
 
 const MAX_URLS_TO_INSPECT = 20;
 const SHORTLINK_TIMEOUT_MS = 3_000;
@@ -11,57 +10,12 @@ const SAFE_BROWSING_V5_URL = "https://safebrowsing.googleapis.com/v5/urls:search
 const SAFE_BROWSING_TIMEOUT_MS = 2_500;
 const MAX_SAFE_BROWSING_URLS = 50;
 
-const HIGH_RISK_TLDS = new Set([
-  "xyz",
-  "top",
-  "click",
-  "tk",
-  "ml",
-  "ga",
-  "cf",
-  "gq",
-  "buzz",
-  "icu",
-  "vip",
-  "cfd",
-  "sbs",
-  "work",
-  "loan"
-]);
-
 const URL_EXTRACT_REGEX = /(?:https?|hxxps?):\/\/[^\s<>"{}|\\^`]+/gi;
 
 export interface UrlInspectionResult {
   readonly resolvedUrls: string[];
   readonly flags: TechnicalFlag[];
   readonly evidence: string[];
-}
-
-function damerauLevenshtein(a: string, b: string): number {
-  const m = a.length;
-  const n = b.length;
-  if (m === 0) return n;
-  if (n === 0) return m;
-
-  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
-  for (let i = 0; i <= m; i += 1) dp[i]![0] = i;
-  for (let j = 0; j <= n; j += 1) dp[0]![j] = j;
-
-  for (let i = 1; i <= m; i += 1) {
-    for (let j = 1; j <= n; j += 1) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let val = Math.min(
-        dp[i - 1]![j]! + 1,
-        dp[i]![j - 1]! + 1,
-        dp[i - 1]![j - 1]! + cost
-      );
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
-        val = Math.min(val, dp[i - 2]![j - 2]! + cost);
-      }
-      dp[i]![j] = val;
-    }
-  }
-  return dp[m]![n]!;
 }
 
 function isPublicUnicastIp(ip: string): boolean {
@@ -206,10 +160,6 @@ export async function inspectUrls(
       const dest = await resolveShortlinkSafely(rawUrl, fetchFn, dnsLookupFn, deadlineMs);
       resolvedUrls.push(dest);
       allUrlsToCheck.add(dest);
-      if (dest !== rawUrl) {
-        flags.push("shortlink_resolved");
-        evidence.push(`Shortlink ${host} expanded to destination URL`);
-      }
       try {
         hostnamesToCheck.add(new URL(dest).hostname.toLowerCase());
       } catch {
@@ -220,58 +170,13 @@ export async function inspectUrls(
     }
   }
 
-  // Domain spoofing checks across raw and resolved hostnames.
+  // Lightweight Punycode check across raw and resolved hostnames only.
   for (const hostname of hostnamesToCheck) {
-    const labels = hostname.split(".").filter((l) => l.length > 0);
-    for (const label of labels) {
-      if (label.startsWith("xn--")) {
-        flags.push("text_obfuscated");
-        evidence.push("Punycode (xn--) domain label detected");
-      }
-      if (hasMixedScriptsInToken(label)) {
-        flags.push("text_obfuscated");
-        evidence.push("Mixed-script homoglyph characters detected in domain label");
-      }
+    if (hostname.split(".").some((label) => label.startsWith("xn--"))) {
+      flags.push("punycode_domain");
+      evidence.push("Punycode (xn--) domain label detected");
+      break;
     }
-
-    const tld = labels[labels.length - 1] ?? "";
-    if (HIGH_RISK_TLDS.has(tld)) {
-      flags.push("suspicious_tld");
-      evidence.push(`High-risk TLD detected (.${tld})`);
-    }
-
-    const skeletonHost = toConfusableSkeleton(hostname).toLowerCase();
-    const isAllowlisted = BRAND_ALLOWLIST.some((brand) =>
-      brand.domains.some((d) => skeletonHost === d || skeletonHost.endsWith(`.${d}`))
-    );
-    if (isAllowlisted) continue;
-
-    const skeletonLabels = skeletonHost.split(".").filter((l) => l.length > 0);
-    const domainCore = skeletonLabels.length >= 2 ? (skeletonLabels[skeletonLabels.length - 2] ?? "") : "";
-
-    let matchedBrand = false;
-    for (const brand of BRAND_ALLOWLIST) {
-      // Catch subdomain impersonation (e.g. bca.co.id.verify-login.xyz).
-      if (brand.domains.some((d) => skeletonHost.includes(`${d}.`))) {
-        flags.push("typosquat_domain");
-        evidence.push(`Possible ${brand.name} domain impersonation detected`);
-        matchedBrand = true;
-        break;
-      }
-
-      // Skip fuzzy edit-distance checks for short tokens (< minFuzzyLen) to avoid false positives.
-      if (brand.token.length < brand.minFuzzyLen || domainCore.length === 0) continue;
-
-      const dist = damerauLevenshtein(domainCore, brand.token);
-      const maxAllowed = brand.token.length >= 7 ? 2 : 1;
-      if (dist <= maxAllowed) {
-        flags.push("typosquat_domain");
-        evidence.push(`Possible ${brand.name} typosquatting domain detected`);
-        matchedBrand = true;
-        break;
-      }
-    }
-    if (matchedBrand) continue;
   }
 
   // Google Safe Browsing v5 urls:search endpoint (GET).

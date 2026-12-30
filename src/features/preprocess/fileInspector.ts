@@ -12,7 +12,6 @@ const MALWAREBAZAAR_URL = "https://mb-api.abuse.ch/api/v1/";
 const MALWAREBAZAAR_TIMEOUT_MS = 3_000;
 
 const FORMAT_CHAR_REGEX = /\p{Cf}/gu;
-const BIDI_OVERRIDE_REGEX = /[\u202A-\u202E\u2066-\u2069]/;
 
 const EXECUTABLE_EXTS = new Set([
   "apk",
@@ -183,11 +182,6 @@ export async function inspectAttachment(
   const evidence: string[] = [];
 
   const rawFilename = attachment?.filename ?? fallbackFilename ?? "";
-  if (rawFilename.length > 0 && BIDI_OVERRIDE_REGEX.test(rawFilename)) {
-    flags.push("text_obfuscated");
-    evidence.push("BiDi override character detected in attachment filename");
-  }
-
   const cleanName = rawFilename.replace(FORMAT_CHAR_REGEX, "").trim();
   const baseName = cleanName.length > 0 ? path.basename(cleanName).toLowerCase() : "";
   const parts = baseName.split(".").filter((p) => p.length > 0);

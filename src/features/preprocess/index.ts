@@ -1,6 +1,6 @@
 import { inspectAttachment } from "./fileInspector.js";
 import type { PreProcessDeps, PreProcessInput, PreProcessOutput } from "./preprocess.types.js";
-import { analyzeRegexAndMaskPii } from "./regexAndPii.js";
+import { maskPii } from "./regexAndPii.js";
 import { scoreRules } from "./ruleScoring.js";
 import { normalizeText } from "./textNormalizer.js";
 import { inspectUrls } from "./urlInspector.js";
@@ -20,32 +20,19 @@ export async function runPreProcess(
   input: PreProcessInput,
   deps?: PreProcessDeps
 ): Promise<PreProcessOutput> {
-  const normalized = normalizeText(input.text);
-  const regexResult = analyzeRegexAndMaskPii(normalized.normalizedText, normalized.skeletonText);
+  const normalizedText = normalizeText(input.text);
+  const sanitizedText = maskPii(normalizedText);
 
   const [fileResult, urlResult] = await Promise.all([
     inspectAttachment(input.attachment, input.attachmentFilename, deps),
-    inspectUrls(input.text, normalized.normalizedText, deps)
+    inspectUrls(input.text, normalizedText, deps)
   ]);
 
-  const allFlags = [
-    ...normalized.flags,
-    ...fileResult.flags,
-    ...urlResult.flags,
-    ...regexResult.flags
-  ];
-  const scored = scoreRules(allFlags);
-  const evidence = Array.from(
-    new Set([
-      ...normalized.evidence,
-      ...fileResult.evidence,
-      ...urlResult.evidence,
-      ...regexResult.evidence
-    ])
-  );
+  const scored = scoreRules([...fileResult.flags, ...urlResult.flags]);
+  const evidence = Array.from(new Set([...fileResult.evidence, ...urlResult.evidence]));
 
   return {
-    sanitizedText: regexResult.sanitizedText,
+    sanitizedText,
     hasAttachment: input.hasAttachment,
     resolvedUrls: urlResult.resolvedUrls,
     technicalFlags: scored.technicalFlags,

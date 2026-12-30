@@ -1,16 +1,12 @@
 import type { LookupAddress } from "node:dns";
 
 export type TechnicalFlag =
-  | "text_obfuscated"
   | "malwarebazaar_match"
+  | "safe_browsing_match"
   | "double_extension_exec"
   | "magic_bytes_mismatch"
   | "plain_executable"
-  | "safe_browsing_match"
-  | "typosquat_domain"
-  | "suspicious_tld"
-  | "shortlink_resolved"
-  | "otp_pin_mention";
+  | "punycode_domain";
 
 export interface PreProcessOutput {
   sanitizedText: string;           // NFKC-normalized, invisible chars stripped, PII masked
