@@ -1,5 +1,45 @@
 # Evaluasi audio dan teks VeriWA
 
+## Validasi akustik 48 voice note Indonesia (Y)
+
+[Validasi Y](../data/eval/notes/results.json) selesai dengan 48 audio sintetis Indonesia baru (24 pasang, 24 ancaman) dalam empat kondisi akustik: *clean*, *noise* (14 dB SNR), *room* (refleksi 34/80/129 ms + noise 23 dB), dan *phone* (300-3400 Hz + noise 19 dB). Sebanyak 32 rekaman memakai Piper `news_tts` medium dan 16 memakai eSpeak NG (4 varian suara). Semua [192 prediksi](../data/eval/notes/predictions.jsonl) unik, tanpa `degraded` maupun event HTTP non-200. Keempat metode menerima rekaman identik tanpa naskah; Gemini 3.1 Flash Lite asli, Search nonaktif, urutan dirotasi. Durasi mencakup pemrosesan lokal dan retry internal, tanpa jeda kuota atau pengiriman WhatsApp.
+
+| Metode | Benar | Ancaman terdeteksi | Alarm palsu | Macro-F1 | Three-class F1 | Token/audio | Rerata ms | Median ms | p95 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Aturan | 24/48 | 0/24 | 0/24 | 0,333 | 0,222 | 0 | 0,3 | 0,2 | 0,8 |
+| Naive Gemini | **41/48** | **24/24** | **7/24** | **0,851** | **0,521** | 306,88 | 1.620 | 1.318 | 5.157 |
+| VeriWA lama e2afc89 | 38/48 | 24/24 | 10/24 | 0,782 | 0,476 | 319,08 | 1.482 | 1.233 | 2.116 |
+| VeriWA 2201bcc | 36/48 | 24/24 | 12/24 | 0,733 | 0,444 | **293,48** | **1.398** | **1.217** | **1.784** |
+
+**Perbandingan utama.** Seluruh metode berbasis Gemini menangkap 24/24 ancaman (`recall = 1,00`). VeriWA `2201bcc` menghemat 643 token dibanding naive (-4,4%) dan 1.229 token dibanding versi lama (-8,0%), serta mencatat rerata, median, dan p95 latensi terendah. Namun tingkat alarm palsunya paling tinggi (12/24, `FPR = 0,50`) dibanding naive (7/24) dan versi lama (10/24). Bootstrap berpasangan 10.000 kali per kelompok (24 grup, seed `42617`) untuk selisih `2201bcc` terhadap naive memberi interval 95%:
+
+- Token/audio: **-13,54 hingga -13,25** (rata-rata -13,40)
+- Rerata latensi: **-716 hingga +260 ms** (rata-rata -219 ms; mencakup nol). Tanpa kasus retry (`Y-02` pada `2201bcc`, `Y-35` & `Y-06` pada naive, `Y-22` pada versi lama), rerata tanpa retry adalah **1.253 ms** (`2201bcc`), **1.352 ms** (lama), dan **1.386 ms** (naive).
+- Macro-F1 biner: **-0,226 hingga -0,026** (rata-rata -0,120; kalah secara signifikan pada dataset ini)
+- FPR: **+0,042 hingga +0,375** (rata-rata +0,209)
+
+Terhadap versi lama `e2afc89`, interval 95% selisih `2201bcc` adalah **-25,79 hingga -25,42** token, **-474 hingga +316 ms**, **-0,152 hingga +0,048** Macro-F1, dan **-0,083 hingga +0,250** FPR.
+
+**Hasil per kondisi akustik (12 klip per kondisi; 6 ancaman, 6 kontrol):**
+
+| Kondisi | VeriWA 2201bcc | VeriWA lama e2afc89 | Naive Gemini |
+|---|---:|---:|---:|
+| Clean | 9/12 (FP=3) | 9/12 (FP=3) | 9/12 (FP=3) |
+| Noise | 9/12 (FP=3) | 10/12 (FP=2) | 11/12 (FP=1) |
+| Room | 9/12 (FP=3) | 10/12 (FP=2) | 11/12 (FP=1) |
+| Phone | 9/12 (FP=3) | 9/12 (FP=3) | 10/12 (FP=2) |
+
+**Hasil per mesin suara:**
+
+| Mesin suara | n | VeriWA 2201bcc | VeriWA lama e2afc89 | Naive Gemini |
+|---|---:|---:|---:|---:|
+| Piper `news_tts` | 32 | 28/32 (FP=4) | 28/32 (FP=4) | 31/32 (FP=1) |
+| eSpeak NG | 16 | 8/16 (FP=8) | 10/16 (FP=6) | 10/16 (FP=6) |
+
+**Analisis kesalahan & batasan.** Seluruh 12 kegagalan `2201bcc` berupa alarm palsu (`Y-01`, `Y-03`, `Y-05`, `Y-11`, `Y-15`, `Y-17`, `Y-23`, `Y-29`, `Y-33`, `Y-35`, `Y-41`, `Y-47`). Sepuluh di antaranya adalah peringatan, larangan, atau laporan penolakan penipuan; dua lainnya (`Y-05`, `Y-15`) adalah percakapan biasa tentang pengambilan uang jaminan dan kucing hilang yang benar pada naive maupun versi lama. `2201bcc` lebih tepat dari versi lama hanya pada `Y-39` (peringatan penolakan persetujuan pembayaran). Pada eSpeak NG, seluruh 8 kontrol aman salah ditandai oleh `2201bcc` (berpotensi mencerminkan artefak suara sintetis dan bias prompt terhadap kata kunci sensitif). Tidak ada kasus `hardBlock` atau injeksi prompt pada dataset Y. Hasil belum mewakili penutur manusia asli.
+
+Hitung ulang tanpa API dengan `pnpm run report:holdout --notes`.
+
 ## Revisi saat ini dan validasi lanjutan
 
 Detektor `2201bcc` memakai `APP_MODE=live`, `LOCAL_ROUTING=true`, `LOCAL_SPEECH=false`. Untuk audio yang memenuhi syarat, Gemini mengklasifikasikan tindakan lebih dulu, lalu memberi skor dan keyakinan dalam satu jawaban. Kategori penipuan dengan skor rendah memicu pemeriksaan ulang. Label pencegahan tidak pernah menurunkan skor tinggi. Ambang dan aturan keamanan tetap.
