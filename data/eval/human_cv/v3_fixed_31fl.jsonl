@@ -1,0 +1,16 @@
+{"id":"CV-01","chunk":0,"bytes":126030,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":6553,"tokens":198,"arr":["rutin",10,2],"score":10,"falsePositive":false}
+{"id":"CV-02","chunk":0,"bytes":150606,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1213,"tokens":217,"arr":["rutin",20,8],"score":20,"falsePositive":false}
+{"id":"CV-03","chunk":0,"bytes":93006,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1932,"tokens":173,"arr":["rutin",10,10],"score":10,"falsePositive":false}
+{"id":"CV-04","chunk":1,"bytes":108366,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":3317,"tokens":184,"arr":["rutin",20,8],"score":20,"falsePositive":false}
+{"id":"CV-05","chunk":1,"bytes":74574,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1438,"tokens":158,"arr":["rutin",10,9],"score":10,"falsePositive":false}
+{"id":"CV-06","chunk":1,"bytes":146766,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1104,"tokens":214,"arr":["rutin",20,8],"score":20,"falsePositive":false}
+{"id":"CV-07","chunk":2,"bytes":168270,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1124,"tokens":231,"arr":["rutin",10,1],"score":10,"falsePositive":false}
+{"id":"CV-08","chunk":2,"bytes":126798,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1242,"tokens":199,"arr":["rutin",10,10],"score":10,"falsePositive":false}
+{"id":"CV-10","chunk":3,"bytes":116430,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":2117,"tokens":190,"arr":["rutin",20,8],"score":20,"falsePositive":false}
+{"id":"CV-11","chunk":3,"bytes":122190,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1446,"tokens":196,"arr":["rutin",10,10],"score":10,"falsePositive":false}
+{"id":"CV-12","chunk":3,"bytes":116430,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1392,"tokens":191,"arr":["rutin",10,10],"score":10,"falsePositive":false}
+{"id":"CV-14","chunk":4,"bytes":167118,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":2559,"tokens":230,"arr":["rutin",10,9],"score":10,"falsePositive":false}
+{"id":"CV-15","chunk":4,"bytes":116430,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1014,"tokens":192,"arr":["tidak_jelas",10,1],"score":10,"falsePositive":false}
+{"id":"CV-16","chunk":5,"bytes":107214,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":4306,"tokens":184,"arr":["rutin",10,10],"score":10,"falsePositive":false}
+{"id":"CV-17","chunk":5,"bytes":110670,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1225,"tokens":186,"arr":["rutin",10,1],"score":10,"falsePositive":false}
+{"id":"CV-18","chunk":5,"bytes":141774,"mode":"v3","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1264,"tokens":210,"arr":["rutin",20,8],"score":20,"falsePositive":false}

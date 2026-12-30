@@ -61,9 +61,9 @@ Protokol untuk rekaman manusia bertema ancaman/kontras:
 
 ## 5. Arahan Eksekusi Sampai Semua Selesai
 
-1. **Verifikasi cepat perbaikan V3 (kuota kecil):** Jalankan ulang V3 pada 18 klip Common Voice CC0 setelah patch `" Keyakinan 0-10."` (`253b9ac`) untuk memastikan `yakin` bernilai `8–10` dan FPR tetap ≤ 6%.
+1. ~~**Verifikasi cepat perbaikan V3:**~~ **SELESAI (30 Des 2026)** — Uji ulang 18 klip Common Voice CC0 menghasilkan **`16/16` aman (`FPR = 0,0%`, `197,1t`)**, dengan **12/16** klip kini mengembalikan `yakin: 8–10` (naik dari `0/17` sebelumnya; `CV-09`, `CV-13` timeout).
 2. **Lengkapi evaluasi *recall* suara manusia asli:** Rekam & bekukan 12–20 klip pasangan ancaman/peringatan sesuai Bagian 3, lalu uji V3 vs *Role-First* vs `naive`.
-3. **Opsional — sinyal deterministik non-LLM (0 token Gemini):** Tambahkan pengecekan **umur domain (RDAP)** di `stage03b` dan lookup reputasi **`SHA-256`** read-only (digest `sha256` sudah dihitung di `stage03a` sejak `c5a0595`).
+3. **Integrasi sinyal deterministik non-LLM (0 token Gemini):** Modul **cek umur domain RDAP** ([rdapCheck.ts](../src/utils/rdapCheck.ts), 5 unit test lulus) dan digest **`SHA-256`** ([stage03a_fileInspect.ts](../src/pipeline/stage03a_fileInspect.ts)) sudah siap; tinggal dihubungkan secara opsional ke runtime `stage03b`/`stage03a` saat diperlukan.
 4. **Opsional — bila billing Search Grounding diaktifkan:** Jalankan `pnpm run eval` live penuh untuk mengunci threshold di [thresholds.ts](../src/config/thresholds.ts) dan isi review manual `N-07` (`review-*.csv`).
 5. **Uji perangkat nyata & sidang:** Selesaikan uji GOWA WhatsApp (Bagian 4), lakukan *oral defense walkthrough* 4 anggota menggunakan [OralDefenseGuide.md](OralDefenseGuide.md) (`12.4` / `O-06`), dan buat ZIP final hanya saat diminta.
 

@@ -102,12 +102,13 @@ Untuk menguji apakah batas utama berasal dari **prompt** atau **kapasitas penala
 
 | Metode (`gemini-3.1-flash-lite`) | Benar (aman) | Alarm palsu (FPR) | Token/klip | Rerata ms | Catatan kalibrasi `yakin` |
 |---|---:|---:|---:|---:|---|
-| **V3 aktif** | 17/18 | **1/18 (5,6%)** | **197,4** | **1.961** | **Bug ditemukan:** 17/17 klip aman mengeluarkan `yakin: 1` (skala ambigu → memicu eskalasi berlebih di produksi) |
+| **V3 awal (sebelum patch `yakin`)** | 17/18 | 1/18 (5,6%) | **197,4** | **1.961** | Bug: 17/17 klip aman mengeluarkan `yakin: 1` |
+| **V3 patch `" Keyakinan 0-10."` (`253b9ac`)** | **16/16** | **0/16 (0,0%)** | **197,1** | 2.078 | **12/16 klip bernilai `yakin: 8–10`** (`CV-06` kini aman; 2 timeout: `CV-09`, `CV-13`; 4 klip `yakin: 1–2`) |
 | ***Role-First*** | **16/16** | **0/16 (0,0%)** | 218,4 | 2.957 | Stabil (`yakin: 9–10`; 2 timeout: `CV-01`, `CV-08`; `CV-18` = `meminta/true:20` memicu guard kontradiksi) |
 
 - **Kesimpulan paling penting:** Lonjakan alarm palsu tinggi sebelumnya (`87,5%–100%` FPR pada eSpeak NG) **terbukti didominasi artefak suara robotik TTS**. Pada **suara manusia asli (`Common Voice CC0`)** maupun **Piper neural**, FPR turun drastis ke **0%–6,3%**.
 - **Batasan jujur:** Klip Common Voice hanya berisi **ucapan aman** (*read speech*), sehingga uji ini memvalidasi **FPR suara manusia asli**, bukan *recall* ancaman pada suara penipu asli.
-- **Arsip log:** [v3_31fl.jsonl](../data/eval/human_cv/v3_31fl.jsonl) dan [rolefirst_31fl.jsonl](../data/eval/human_cv/rolefirst_31fl.jsonl).
+- **Arsip log:** [v3_31fl.jsonl](../data/eval/human_cv/v3_31fl.jsonl), [v3_fixed_31fl.jsonl](../data/eval/human_cv/v3_fixed_31fl.jsonl), dan [rolefirst_31fl.jsonl](../data/eval/human_cv/rolefirst_31fl.jsonl).
 
 ## Revisi saat ini dan validasi lanjutan
 
