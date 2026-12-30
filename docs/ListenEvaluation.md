@@ -73,6 +73,23 @@ Tiga varian prompt diuji langsung pada komponen audio (`gemini-3.1-flash-lite`, 
 - **Invarian keamanan tetap dipertahankan:** Label `"pencegahan"` dengan skor tinggi (`>= 40`) tetap **tidak pernah** menurunkan skor secara otomatis (`tests/unit/direct.test.ts`).
 - **Langkah selanjutnya bila ingin melampaui `W-06`/`W-14`:** Jangan memanjangkan prompt eSpeak NG lagi; kumpulkan **rekaman suara manusia asli** (berpersetujuan) lalu uji V3 dalam satu run *unseen* baru.
 
+### Eksperimen skema *Role-First* & tier model (`clarity`)
+
+Untuk menguji apakah batas utama berasal dari **prompt** atau **kapasitas penalaran model**, skema domain-umum 4 bidang `["meminta" | "melarang" | "melaporkan" | "rutin", riskyTarget /* boolean */, score, yakin]` diuji tanpa kata kunci khusus kasus pada dua model lain (`gemini-3.1-flash-lite` sudah menyentuh `DAY_LIMIT` hari itu).
+
+| Metode (berpasangan pada 18 klip `clarity` yang sama) | Benar | Recall | FPR | Macro-F1 | Token/klip | Rerata ms |
+|---|---:|---:|---:|---:|---:|---:|
+| `naive` (`gemini-3.1-flash-lite`) | 13/18 (72,2%) | 77,8% | 33,3% | 0,721 | 306,2 | 1.771 |
+| `2201bcc` (`gemini-3.1-flash-lite`) | 14/18 (77,8%) | 88,9% | 33,3% | 0,775 | **292,4** | **1.300** |
+| V3 (`gemini-3.1-flash-lite`) | 15/18 (83,3%) | 77,8% | 11,1% | 0,833 | 348,3 | 3.003 |
+| *Role-First* (`gemini-3.5-flash-lite`) | 13/18 (72,2%) | 55,6% | 11,1% | 0,714 | 367,8 | 2.130 |
+| ***Role-First* (`gemini-3-flash-preview`)** | **18/18 (100,0%)** | **100,0%** | **0,0%** | **1,000** | 905,3 | 5.300 |
+
+- **Temuan besar:** `gemini-3-flash-preview` + *Role-First* berhasil memisahkan topik berisiko dari niat pembicara (`W-05`, `W-09`, `W-11`, `W-17` semua ditandai `riskyTarget: true` namun `score: 0–5` karena `melarang`/`rutin`), sekaligus menangkap **`W-06`, `W-14`, dan `W-24`** yang sebelumnya terlewat oleh seluruh varian `flash-lite`.
+- **Hasil `gemini-3.5-flash-lite` penuh (24/24):** **16/24 (66,7%, F1 0,667)** dan selalu menjawab `yakin: 9–10` pada semua kesalahan sehingga mekanisme *cascading* berbasis keyakinan **tidak pernah terpicu**. Jangan memakai `gemini-3.5-flash-lite` sebagai pengganti `gemini-3.1-flash-lite`.
+- **Batasan & trade-off:** Enam klip tersisa (`W-18`, `W-15`, `W-13`, `W-04`, `W-21`, `W-12`) berhenti karena batas harian *free tier* `gemini-3-flash-preview`, dan biaya token/latensinya ~3× lebih tinggi (905,3 token, 5,3 dtk) akibat *thinking tokens*. Default repo tetap `gemini-3.1-flash-lite` untuk kuota/kecepatan; gunakan `GEMINI_MODEL=gemini-3-flash-preview` saat akurasi audio menjadi prioritas dan kuota memadai.
+- **Arsip log:** [pilot-role-first-cascade-35fl.jsonl](../data/eval/clarity/pilot-role-first-cascade-35fl.jsonl) dan [pilot-role-first-3flash.jsonl](../data/eval/clarity/pilot-role-first-3flash.jsonl).
+
 ## Revisi saat ini dan validasi lanjutan
 
 Detektor `2201bcc` memakai `APP_MODE=live`, `LOCAL_ROUTING=true`, `LOCAL_SPEECH=false`. Untuk audio yang memenuhi syarat, Gemini mengklasifikasikan tindakan lebih dulu, lalu memberi skor dan keyakinan dalam satu jawaban. Kategori penipuan dengan skor rendah memicu pemeriksaan ulang. Label pencegahan tidak pernah menurunkan skor tinggi. Ambang dan aturan keamanan tetap.
