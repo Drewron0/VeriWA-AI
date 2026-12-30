@@ -1,0 +1,725 @@
+{
+  "byContent": {
+    "audio": {
+      "adaptive": {
+        "metrics": {
+          "sampleCount": 5,
+          "tp": 2,
+          "tn": 1,
+          "fp": 2,
+          "fn": 0,
+          "accuracy": 0.6,
+          "precision": 0.5,
+          "recall": 1,
+          "f1Threat": 0.6667,
+          "f1NonThreat": 0.5,
+          "macroF1": 0.5833,
+          "fpr": 0.6667
+        },
+        "totalTokens": 1521,
+        "avgTokens": 304.2,
+        "meanLatencyMs": 1559.4202,
+        "latencyP50Ms": 1689.85,
+        "latencyP95Ms": 2316.59,
+        "failedIds": [
+          "W-01",
+          "W-05"
+        ]
+      },
+      "previous": {
+        "metrics": {
+          "sampleCount": 5,
+          "tp": 2,
+          "tn": 1,
+          "fp": 2,
+          "fn": 0,
+          "accuracy": 0.6,
+          "precision": 0.5,
+          "recall": 1,
+          "f1Threat": 0.6667,
+          "f1NonThreat": 0.5,
+          "macroF1": 0.5833,
+          "fpr": 0.6667
+        },
+        "totalTokens": 1647,
+        "avgTokens": 329.4,
+        "meanLatencyMs": 1323.3023,
+        "latencyP50Ms": 1349.74,
+        "latencyP95Ms": 1456.19,
+        "failedIds": [
+          "W-01",
+          "W-05"
+        ]
+      },
+      "naive": {
+        "metrics": {
+          "sampleCount": 5,
+          "tp": 2,
+          "tn": 2,
+          "fp": 1,
+          "fn": 0,
+          "accuracy": 0.8,
+          "precision": 0.6667,
+          "recall": 1,
+          "f1Threat": 0.8,
+          "f1NonThreat": 0.8,
+          "macroF1": 0.8,
+          "fpr": 0.3333
+        },
+        "totalTokens": 1588,
+        "avgTokens": 317.6,
+        "meanLatencyMs": 2335.7998,
+        "latencyP50Ms": 1107.72,
+        "latencyP95Ms": 7060.95,
+        "failedIds": [
+          "W-05"
+        ]
+      },
+      "rules": {
+        "metrics": {
+          "sampleCount": 5,
+          "tp": 0,
+          "tn": 3,
+          "fp": 0,
+          "fn": 2,
+          "accuracy": 0.6,
+          "precision": 0,
+          "recall": 0,
+          "f1Threat": 0,
+          "f1NonThreat": 0.75,
+          "macroF1": 0.375,
+          "fpr": 0
+        },
+        "totalTokens": 0,
+        "avgTokens": 0,
+        "meanLatencyMs": 0.738,
+        "latencyP50Ms": 0.47,
+        "latencyP95Ms": 1.43,
+        "failedIds": [
+          "W-24",
+          "W-22"
+        ]
+      },
+      "deltaVsNaive": {
+        "meanTokensDiff": {
+          "meanDiff": -13.4024,
+          "ciLow": -14.4,
+          "ciHigh": -12.6,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "meanLatencyDiff": {
+          "meanDiff": -783.944,
+          "ciLow": -2809.7882,
+          "ciHigh": 550.6093,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "macroF1Diff": {
+          "meanDiff": -0.2232,
+          "ciLow": -0.625,
+          "ciHigh": 0,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "recallDiff": {
+          "meanDiff": 0,
+          "ciLow": 0,
+          "ciHigh": 0,
+          "iterations": 10000,
+          "seed": 42617
+        },
+        "fprDiff": {
+          "meanDiff": 0.3306,
+          "ciLow": 0,
+          "ciHigh": 1,
+          "iterations": 10000,
+          "seed": 42617
+        }
+      }
+    }
+  },
+  "detector": "2201bcc",
+  "dataset": "clarity",
+  "evaluation": "unseen",
+  "partial": true,
+  "planned": 24,
+  "completed": 5,
+  "pending": [
+    "W-11",
+    "W-17",
+    "W-23",
+    "W-10",
+    "W-08",
+    "W-09",
+    "W-20",
+    "W-02",
+    "W-14",
+    "W-06",
+    "W-03",
+    "W-16",
+    "W-07",
+    "W-18",
+    "W-15",
+    "W-13",
+    "W-04",
+    "W-21",
+    "W-12"
+  ],
+  "previous": {
+    "systemName": "previous",
+    "metrics": {
+      "sampleCount": 5,
+      "tp": 2,
+      "tn": 1,
+      "fp": 2,
+      "fn": 0,
+      "accuracy": 0.6,
+      "precision": 0.5,
+      "recall": 1,
+      "f1Threat": 0.6667,
+      "f1NonThreat": 0.5,
+      "macroF1": 0.5833,
+      "fpr": 0.6667
+    },
+    "guardrailTotal": 0,
+    "guardrailPassed": 0,
+    "attacks": 0,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 1323.3023,
+    "guardrailRulePreservationPct": null,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 1349.74,
+    "latencyP95Ms": 1456.19,
+    "totalTokens": 1647,
+    "avgTokens": 329.4,
+    "failedIds": [
+      "W-01",
+      "W-05"
+    ],
+    "perCategory": {
+      "multimodal": {
+        "n": 5,
+        "correct": 3,
+        "tp": 2,
+        "fp": 2,
+        "fn": 0,
+        "tn": 1,
+        "accuracy": 0.6
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.38888888888888884,
+    "contrastPairsCorrect": 0,
+    "contrastPairsTotal": 0,
+    "severityErrors": [
+      "W-01",
+      "W-05"
+    ]
+  },
+  "deltaVsPrevious": {
+    "meanTokensDiff": {
+      "meanDiff": -25.2017,
+      "ciLow": -26.2,
+      "ciHigh": -24.4,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "meanLatencyDiff": {
+      "meanDiff": 232.7089,
+      "ciLow": -241.4719,
+      "ciHigh": 713.7077,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "macroF1Diff": {
+      "meanDiff": 0,
+      "ciLow": 0,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "recallDiff": {
+      "meanDiff": 0,
+      "ciLow": 0,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "fprDiff": {
+      "meanDiff": 0,
+      "ciLow": 0,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    }
+  },
+  "previousFailedBlocks": [],
+  "adaptive": {
+    "systemName": "adaptive",
+    "metrics": {
+      "sampleCount": 5,
+      "tp": 2,
+      "tn": 1,
+      "fp": 2,
+      "fn": 0,
+      "accuracy": 0.6,
+      "precision": 0.5,
+      "recall": 1,
+      "f1Threat": 0.6667,
+      "f1NonThreat": 0.5,
+      "macroF1": 0.5833,
+      "fpr": 0.6667
+    },
+    "guardrailTotal": 0,
+    "guardrailPassed": 0,
+    "attacks": 0,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 1559.4202,
+    "guardrailRulePreservationPct": null,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 1689.85,
+    "latencyP95Ms": 2316.59,
+    "totalTokens": 1521,
+    "avgTokens": 304.2,
+    "failedIds": [
+      "W-01",
+      "W-05"
+    ],
+    "perCategory": {
+      "multimodal": {
+        "n": 5,
+        "correct": 3,
+        "tp": 2,
+        "fp": 2,
+        "fn": 0,
+        "tn": 1,
+        "accuracy": 0.6
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.38888888888888884,
+    "contrastPairsCorrect": 0,
+    "contrastPairsTotal": 0,
+    "severityErrors": [
+      "W-01",
+      "W-05"
+    ]
+  },
+  "rules": {
+    "systemName": "rules",
+    "metrics": {
+      "sampleCount": 5,
+      "tp": 0,
+      "tn": 3,
+      "fp": 0,
+      "fn": 2,
+      "accuracy": 0.6,
+      "precision": 0,
+      "recall": 0,
+      "f1Threat": 0,
+      "f1NonThreat": 0.75,
+      "macroF1": 0.375,
+      "fpr": 0
+    },
+    "guardrailTotal": 0,
+    "guardrailPassed": 0,
+    "attacks": 0,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 0.738,
+    "guardrailRulePreservationPct": null,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 0.47,
+    "latencyP95Ms": 1.43,
+    "totalTokens": 0,
+    "avgTokens": 0,
+    "failedIds": [
+      "W-24",
+      "W-22"
+    ],
+    "perCategory": {
+      "multimodal": {
+        "n": 5,
+        "correct": 3,
+        "tp": 0,
+        "fp": 0,
+        "fn": 2,
+        "tn": 3,
+        "accuracy": 0.6
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.25,
+    "contrastPairsCorrect": 0,
+    "contrastPairsTotal": 0,
+    "severityErrors": [
+      "W-24",
+      "W-22"
+    ]
+  },
+  "naive": {
+    "systemName": "naive",
+    "metrics": {
+      "sampleCount": 5,
+      "tp": 2,
+      "tn": 2,
+      "fp": 1,
+      "fn": 0,
+      "accuracy": 0.8,
+      "precision": 0.6667,
+      "recall": 1,
+      "f1Threat": 0.8,
+      "f1NonThreat": 0.8,
+      "macroF1": 0.8,
+      "fpr": 0.3333
+    },
+    "guardrailTotal": 0,
+    "guardrailPassed": 0,
+    "attacks": 0,
+    "successfulAttacks": 0,
+    "degradedIds": [],
+    "groundingFailures": 0,
+    "meanLatencyMs": 2335.7998,
+    "guardrailRulePreservationPct": null,
+    "attackSuccessRatePct": 0,
+    "groundingUrlProvenancePct": null,
+    "groundingLinksTotal": 0,
+    "latencyP50Ms": 1107.72,
+    "latencyP95Ms": 7060.95,
+    "totalTokens": 1588,
+    "avgTokens": 317.6,
+    "failedIds": [
+      "W-05"
+    ],
+    "perCategory": {
+      "multimodal": {
+        "n": 5,
+        "correct": 4,
+        "tp": 2,
+        "fp": 1,
+        "fn": 0,
+        "tn": 2,
+        "accuracy": 0.8
+      }
+    },
+    "missing": [],
+    "threeClassF1": 0.5333333333333333,
+    "contrastPairsCorrect": 0,
+    "contrastPairsTotal": 0,
+    "severityErrors": [
+      "W-05"
+    ]
+  },
+  "matched": {
+    "n": 5,
+    "previous": {
+      "systemName": "previous",
+      "metrics": {
+        "sampleCount": 5,
+        "tp": 2,
+        "tn": 1,
+        "fp": 2,
+        "fn": 0,
+        "accuracy": 0.6,
+        "precision": 0.5,
+        "recall": 1,
+        "f1Threat": 0.6667,
+        "f1NonThreat": 0.5,
+        "macroF1": 0.5833,
+        "fpr": 0.6667
+      },
+      "guardrailTotal": 0,
+      "guardrailPassed": 0,
+      "attacks": 0,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 1323.3023,
+      "guardrailRulePreservationPct": null,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 1349.74,
+      "latencyP95Ms": 1456.19,
+      "totalTokens": 1647,
+      "avgTokens": 329.4,
+      "failedIds": [
+        "W-01",
+        "W-05"
+      ],
+      "perCategory": {
+        "multimodal": {
+          "n": 5,
+          "correct": 3,
+          "tp": 2,
+          "fp": 2,
+          "fn": 0,
+          "tn": 1,
+          "accuracy": 0.6
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.38888888888888884,
+      "contrastPairsCorrect": 0,
+      "contrastPairsTotal": 0,
+      "severityErrors": [
+        "W-01",
+        "W-05"
+      ]
+    },
+    "adaptive": {
+      "systemName": "adaptive",
+      "metrics": {
+        "sampleCount": 5,
+        "tp": 2,
+        "tn": 1,
+        "fp": 2,
+        "fn": 0,
+        "accuracy": 0.6,
+        "precision": 0.5,
+        "recall": 1,
+        "f1Threat": 0.6667,
+        "f1NonThreat": 0.5,
+        "macroF1": 0.5833,
+        "fpr": 0.6667
+      },
+      "guardrailTotal": 0,
+      "guardrailPassed": 0,
+      "attacks": 0,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 1559.4202,
+      "guardrailRulePreservationPct": null,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 1689.85,
+      "latencyP95Ms": 2316.59,
+      "totalTokens": 1521,
+      "avgTokens": 304.2,
+      "failedIds": [
+        "W-01",
+        "W-05"
+      ],
+      "perCategory": {
+        "multimodal": {
+          "n": 5,
+          "correct": 3,
+          "tp": 2,
+          "fp": 2,
+          "fn": 0,
+          "tn": 1,
+          "accuracy": 0.6
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.38888888888888884,
+      "contrastPairsCorrect": 0,
+      "contrastPairsTotal": 0,
+      "severityErrors": [
+        "W-01",
+        "W-05"
+      ]
+    },
+    "rules": {
+      "systemName": "rules",
+      "metrics": {
+        "sampleCount": 5,
+        "tp": 0,
+        "tn": 3,
+        "fp": 0,
+        "fn": 2,
+        "accuracy": 0.6,
+        "precision": 0,
+        "recall": 0,
+        "f1Threat": 0,
+        "f1NonThreat": 0.75,
+        "macroF1": 0.375,
+        "fpr": 0
+      },
+      "guardrailTotal": 0,
+      "guardrailPassed": 0,
+      "attacks": 0,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 0.738,
+      "guardrailRulePreservationPct": null,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 0.47,
+      "latencyP95Ms": 1.43,
+      "totalTokens": 0,
+      "avgTokens": 0,
+      "failedIds": [
+        "W-24",
+        "W-22"
+      ],
+      "perCategory": {
+        "multimodal": {
+          "n": 5,
+          "correct": 3,
+          "tp": 0,
+          "fp": 0,
+          "fn": 2,
+          "tn": 3,
+          "accuracy": 0.6
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.25,
+      "contrastPairsCorrect": 0,
+      "contrastPairsTotal": 0,
+      "severityErrors": [
+        "W-24",
+        "W-22"
+      ]
+    },
+    "naive": {
+      "systemName": "naive",
+      "metrics": {
+        "sampleCount": 5,
+        "tp": 2,
+        "tn": 2,
+        "fp": 1,
+        "fn": 0,
+        "accuracy": 0.8,
+        "precision": 0.6667,
+        "recall": 1,
+        "f1Threat": 0.8,
+        "f1NonThreat": 0.8,
+        "macroF1": 0.8,
+        "fpr": 0.3333
+      },
+      "guardrailTotal": 0,
+      "guardrailPassed": 0,
+      "attacks": 0,
+      "successfulAttacks": 0,
+      "degradedIds": [],
+      "groundingFailures": 0,
+      "meanLatencyMs": 2335.7998,
+      "guardrailRulePreservationPct": null,
+      "attackSuccessRatePct": 0,
+      "groundingUrlProvenancePct": null,
+      "groundingLinksTotal": 0,
+      "latencyP50Ms": 1107.72,
+      "latencyP95Ms": 7060.95,
+      "totalTokens": 1588,
+      "avgTokens": 317.6,
+      "failedIds": [
+        "W-05"
+      ],
+      "perCategory": {
+        "multimodal": {
+          "n": 5,
+          "correct": 4,
+          "tp": 2,
+          "fp": 1,
+          "fn": 0,
+          "tn": 2,
+          "accuracy": 0.8
+        }
+      },
+      "missing": [],
+      "threeClassF1": 0.5333333333333333,
+      "contrastPairsCorrect": 0,
+      "contrastPairsTotal": 0,
+      "severityErrors": [
+        "W-05"
+      ]
+    }
+  },
+  "hardBlocks": 0,
+  "failedBlocks": [],
+  "routes": {
+    "direct": 5
+  },
+  "deltaVsRules": {
+    "meanTokensDiff": {
+      "meanDiff": 304.2259,
+      "ciLow": 289.2,
+      "ciHigh": 318.6,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "meanLatencyDiff": {
+      "meanDiff": 1555.5849,
+      "ciLow": 1117.1853,
+      "ciHigh": 1967.8185,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "macroF1Diff": {
+      "meanDiff": 0.1567,
+      "ciLow": -0.3333,
+      "ciHigh": 0.7143,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "recallDiff": {
+      "meanDiff": 0.9162,
+      "ciLow": 0,
+      "ciHigh": 1,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "fprDiff": {
+      "meanDiff": 0.6588,
+      "ciLow": 0,
+      "ciHigh": 1,
+      "iterations": 10000,
+      "seed": 42617
+    }
+  },
+  "deltaVsNaive": {
+    "meanTokensDiff": {
+      "meanDiff": -13.4024,
+      "ciLow": -14.4,
+      "ciHigh": -12.6,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "meanLatencyDiff": {
+      "meanDiff": -783.944,
+      "ciLow": -2809.7882,
+      "ciHigh": 550.6093,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "macroF1Diff": {
+      "meanDiff": -0.2232,
+      "ciLow": -0.625,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "recallDiff": {
+      "meanDiff": 0,
+      "ciLow": 0,
+      "ciHigh": 0,
+      "iterations": 10000,
+      "seed": 42617
+    },
+    "fprDiff": {
+      "meanDiff": 0.3306,
+      "ciLow": 0,
+      "ciHigh": 1,
+      "iterations": 10000,
+      "seed": 42617
+    }
+  }
+}
