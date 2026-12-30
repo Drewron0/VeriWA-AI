@@ -9,6 +9,13 @@ import {
   messageDeduplicator
 } from "../src/features/webhook/messageDeduplicator.js";
 import { senderRateLimiter } from "../src/features/webhook/rateLimiter.js";
+import {
+  GENERAL_FALLBACK_MESSAGE,
+  HARD_BLOCK_MESSAGE,
+  HIGH_DEMAND_FALLBACK_MESSAGE,
+  SUSPICIOUS_SIGNAL_WARNING,
+  TOO_BRIEF_MESSAGE
+} from "../src/features/webhook/replyMessages.js";
 import { processContent } from "../src/features/webhook/webhook.processor.js";
 
 const TEST_SECRET = "test-webhook-secret-value-123456";
@@ -59,11 +66,11 @@ describe("processContent", () => {
       deviceId: TEST_DEVICE_ID,
       hasAttachment: false
     });
-    expect(result).toBe("TOO_BRIEF");
+    expect(result).toBe(TOO_BRIEF_MESSAGE);
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it("returns AI_ANALYSIS for longer plain text claims when GEMINI_API_KEY is unset", async () => {
+  it("returns general fallback for longer plain text claims when GEMINI_API_KEY is unset", async () => {
     const result = await processContent({
       id: "msg-2",
       chatId: "628123456789@s.whatsapp.net",
@@ -72,10 +79,10 @@ describe("processContent", () => {
       deviceId: TEST_DEVICE_ID,
       hasAttachment: false
     });
-    expect(result).toBe("AI_ANALYSIS");
+    expect(result).toBe(GENERAL_FALLBACK_MESSAGE);
   });
 
-  it("returns AI_ANALYSIS without calling Gemini when TAVILY_API_KEY is unset", async () => {
+  it("returns general fallback without calling Gemini when TAVILY_API_KEY is unset", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     delete process.env.TAVILY_API_KEY;
     const reasonSpy = vi.fn<AiClient["reason"]>();
@@ -92,11 +99,11 @@ describe("processContent", () => {
       deviceId: TEST_DEVICE_ID,
       hasAttachment: false
     });
-    expect(result).toBe("AI_ANALYSIS");
+    expect(result).toBe(GENERAL_FALLBACK_MESSAGE);
     expect(reasonSpy).not.toHaveBeenCalled();
   });
 
-  it("returns AI_ANALYSIS without calling Gemini when SearchClient throws", async () => {
+  it("returns high-demand fallback without calling Gemini when SearchClient throws 503", async () => {
     process.env.GEMINI_API_KEY = "test-key";
     process.env.TAVILY_API_KEY = "tvly-test-key";
     const reasonSpy = vi.fn<AiClient["reason"]>();
@@ -118,8 +125,66 @@ describe("processContent", () => {
       deviceId: TEST_DEVICE_ID,
       hasAttachment: false
     });
-    expect(result).toBe("AI_ANALYSIS");
+    expect(result).toBe(HIGH_DEMAND_FALLBACK_MESSAGE);
     expect(reasonSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns high-demand fallback without leaking 503 or UNAVAILABLE when Gemini is busy", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.TAVILY_API_KEY = "tvly-test-key";
+    setSearchClient({
+      async search() {
+        return [];
+      }
+    });
+    setAiClient({
+      async reason() {
+        throw new Error(
+          '{"error":{"code":503,"message":"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.","status":"UNAVAILABLE"}}'
+        );
+      },
+      extractStructuredVerdict: vi.fn()
+    });
+
+    const result = await processContent({
+      id: "msg-503",
+      chatId: "628123456789@s.whatsapp.net",
+      from: "628123456789@s.whatsapp.net",
+      body: "Warga RT 04 besok kerja bakti pukul 07.00 di balai warga.",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
+    });
+
+    expect(result).toBe(HIGH_DEMAND_FALLBACK_MESSAGE);
+    expect(result).not.toContain("503");
+    expect(result).not.toContain("UNAVAILABLE");
+  });
+
+  it("appends suspicious-signal warning when AI degrades on a ruleFloor >= 50 message", async () => {
+    process.env.GEMINI_API_KEY = "test-key";
+    process.env.TAVILY_API_KEY = "tvly-test-key";
+    setSearchClient({
+      async search() {
+        return [];
+      }
+    });
+    setAiClient({
+      async reason() {
+        throw new Error("503 UNAVAILABLE high demand");
+      },
+      extractStructuredVerdict: vi.fn()
+    });
+
+    const result = await processContent({
+      id: "msg-punycode-degraded",
+      chatId: "628123456789@s.whatsapp.net",
+      from: "628123456789@s.whatsapp.net",
+      body: "Cek promo resmi di https://xn--bca-promo.example/klaim",
+      deviceId: TEST_DEVICE_ID,
+      hasAttachment: false
+    });
+
+    expect(result).toBe(`${HIGH_DEMAND_FALLBACK_MESSAGE}\n\n${SUSPICIOUS_SIGNAL_WARNING}`);
   });
 
   it("runs ai_verification on AI_ANALYSIS when GEMINI_API_KEY and TAVILY_API_KEY are configured", async () => {
@@ -306,7 +371,7 @@ describe("POST /webhook/gowa route reply", () => {
     });
     expect(JSON.parse(String(init?.body))).toEqual({
       phone: "6289604920030@s.whatsapp.net",
-      message: "TOO_BRIEF",
+      message: TOO_BRIEF_MESSAGE,
       reply_message_id: "3EB0F0049D5F927ABCB888"
     });
   });
@@ -360,7 +425,7 @@ describe("POST /webhook/gowa route reply", () => {
     const sentReply = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
     expect(sentReply).toEqual({
       phone: "6289604920030@s.whatsapp.net",
-      message: "HARD_BLOCK",
+      message: HARD_BLOCK_MESSAGE,
       reply_message_id: "DOC1"
     });
   });
@@ -520,7 +585,7 @@ describe("POST /webhook/gowa route reply", () => {
         expect(fetchSpy).toHaveBeenCalledTimes(2);
       });
       const sentReply = JSON.parse(String(fetchSpy.mock.calls[1]?.[1]?.body));
-      expect(sentReply.message).toBe("AI_ANALYSIS");
+      expect(sentReply.message).toBe(GENERAL_FALLBACK_MESSAGE);
     }
   });
 
@@ -549,7 +614,7 @@ describe("POST /webhook/gowa route reply", () => {
     const [, init] = fetchSpy.mock.calls[0]!;
     expect(JSON.parse(String(init?.body))).toEqual({
       phone: "90366229401610@lid",
-      message: "TOO_BRIEF",
+      message: TOO_BRIEF_MESSAGE,
       reply_message_id: "MSG456"
     });
   });

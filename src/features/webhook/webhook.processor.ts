@@ -2,6 +2,11 @@ import { runAiVerification } from "../ai-verification/aiVerification.service.js"
 import { runPreProcess } from "../preprocess/preprocess.service.js";
 import { decideRoute } from "../preprocess/router.js";
 import { downloadGowaMedia } from "./gowa.client.js";
+import {
+  formatDegradedFallback,
+  HARD_BLOCK_MESSAGE,
+  TOO_BRIEF_MESSAGE
+} from "./replyMessages.js";
 import type { IncomingMessage } from "./webhook.types.js";
 
 export async function processContent(message: IncomingMessage): Promise<string> {
@@ -32,20 +37,24 @@ export async function processContent(message: IncomingMessage): Promise<string> 
     })
   );
 
-  if (route !== "AI_ANALYSIS") {
-    return route;
+  if (route === "HARD_BLOCK") {
+    return HARD_BLOCK_MESSAGE;
+  }
+
+  if (route === "TOO_BRIEF") {
+    return TOO_BRIEF_MESSAGE;
   }
 
   if ((process.env.GEMINI_API_KEY ?? "").trim().length === 0) {
     console.log(JSON.stringify({ event: "ai_verification_skipped", reason: "api_key_not_configured" }));
-    return route;
+    return formatDegradedFallback(null, output);
   }
 
   if ((process.env.TAVILY_API_KEY ?? "").trim().length === 0) {
     console.log(
       JSON.stringify({ event: "ai_verification_skipped", reason: "tavily_api_key_not_configured" })
     );
-    return route;
+    return formatDegradedFallback(null, output);
   }
 
   const aiAttachment =
@@ -84,6 +93,6 @@ export async function processContent(message: IncomingMessage): Promise<string> 
         error: err instanceof Error ? err.message : "unknown_error"
       })
     );
-    return route;
+    return formatDegradedFallback(err, output);
   }
 }

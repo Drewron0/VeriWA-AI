@@ -8,6 +8,7 @@ import {
   RateLimiter,
   senderRateLimiter
 } from "../src/features/webhook/rateLimiter.js";
+import { TOO_BRIEF_MESSAGE } from "../src/features/webhook/replyMessages.js";
 
 const TEST_SECRET = "test-webhook-secret-value-123456";
 const TEST_USER = "gowa-admin";
@@ -173,7 +174,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
       repliesById.set(sent.reply_message_id, sent.message);
     }
     for (let i = 1; i <= 5; i += 1) {
-      expect(repliesById.get(`MSG-${i}`)).toBe("TOO_BRIEF");
+      expect(repliesById.get(`MSG-${i}`)).toBe(TOO_BRIEF_MESSAGE);
     }
     expect(repliesById.get("MSG-6")).toBe(RATE_LIMIT_COOLDOWN_MESSAGE);
     expect(repliesById.has("MSG-7")).toBe(false);
@@ -209,7 +210,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
       .find((sent) => sent.reply_message_id === "B-1");
     expect(sentB).toEqual({
       phone: senderB,
-      message: "TOO_BRIEF",
+      message: TOO_BRIEF_MESSAGE,
       reply_message_id: "B-1"
     });
   });
@@ -251,7 +252,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
     });
     for (let i = 0; i < 5; i += 1) {
       const sent = JSON.parse(String(fetchSpy.mock.calls[i]?.[1]?.body));
-      expect(sent.message).toBe("TOO_BRIEF");
+      expect(sent.message).toBe(TOO_BRIEF_MESSAGE);
     }
   });
 
@@ -274,7 +275,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
     });
     for (const call of fetchSpy.mock.calls) {
       const sent = JSON.parse(String(call[1]?.body)) as { message: string };
-      expect(sent.message).toBe("TOO_BRIEF");
+      expect(sent.message).toBe(TOO_BRIEF_MESSAGE);
     }
   });
 });
