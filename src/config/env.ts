@@ -26,6 +26,12 @@ const envSchema = z.object({
   EVIDENCE_ROUTING: booleanString.default(false),
   VERIFIED_ROUTING: booleanString.default(false),
   OPTIMIZED_ROUTING: booleanString.default(false),
+  ROLE_FIRST_VOICE: booleanString.default(false),
+  ENABLE_RDAP_CHECK: booleanString.default(false),
+  GEMINI_THINKING_BUDGET: z.preprocess(
+    (v) => (v === undefined || v === null || String(v).trim() === "" ? undefined : v),
+    z.coerce.number().int().min(0).max(24576).optional()
+  ),
   GEMINI_API_KEY: z.string().default(""),
   GEMINI_MODEL: z.string().min(1).default("gemini-3.1-flash-lite"),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().min(200).max(30000).default(8000),
@@ -66,6 +72,9 @@ export interface AppConfig {
   readonly evidenceRouting: boolean;
   readonly verifiedRouting: boolean;
   readonly optimizedRouting: boolean;
+  readonly roleFirstVoice: boolean;
+  readonly enableRdapCheck: boolean;
+  readonly geminiThinkingBudget?: number;
   readonly geminiApiKey: string;
   readonly geminiModel: string;
   readonly geminiTimeoutMs: number;
@@ -131,6 +140,9 @@ export function loadConfig(rawEnv: Record<string, string | undefined> = process.
     evidenceRouting: data.EVIDENCE_ROUTING,
     verifiedRouting: data.VERIFIED_ROUTING,
     optimizedRouting: data.OPTIMIZED_ROUTING,
+    roleFirstVoice: data.ROLE_FIRST_VOICE,
+    enableRdapCheck: data.ENABLE_RDAP_CHECK,
+    ...(data.GEMINI_THINKING_BUDGET !== undefined ? { geminiThinkingBudget: data.GEMINI_THINKING_BUDGET } : {}),
     geminiApiKey: data.GEMINI_API_KEY.trim(),
     geminiModel: data.GEMINI_MODEL.trim(),
     geminiTimeoutMs: data.GEMINI_TIMEOUT_MS,

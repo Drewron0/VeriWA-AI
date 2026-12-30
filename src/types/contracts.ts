@@ -305,6 +305,7 @@ export interface PipelineDependencies {
   cooldownNoticeStore: import("../utils/ttlStore.js").KeyValueTtlStore<boolean>;
   safeBrowsing: SafeBrowsingAdapter;
   shortlinkResolver: ShortlinkResolverAdapter;
+  rdapCheck?: (hostname: string) => Promise<import("../utils/rdapCheck.js").RdapDomainAgeResult>;
   gemini: GeminiAdapter;
   logger: LoggerLike;
   clock?: () => number;

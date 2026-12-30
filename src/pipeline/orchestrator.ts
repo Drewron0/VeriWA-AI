@@ -105,6 +105,7 @@ export async function runPipeline(
           { replyContext: { author: msg.rawText, quote: msg.quotedText ?? null } }),
         safeBrowsing: deps.safeBrowsing,
         shortlinkResolver: deps.shortlinkResolver,
+        ...(deps.rdapCheck ? { rdapCheck: deps.rdapCheck } : {}),
         shortlinkTimeoutMs: deps.config.shortlinkTimeoutMs,
         shortlinkMaxHops: deps.config.shortlinkMaxHops
       })
@@ -149,7 +150,7 @@ export async function runPipeline(
     // Stage 5: 3-path routing
     const t5 = perf();
     const route = routeMessage(msg, normalized, urlResult, ruleScore,
-      deps.gemini.adaptive ? DEFAULT_THRESHOLDS.suspiciousThreshold : undefined);
+      deps.gemini.adaptive ? (deps.thresholds ?? DEFAULT_THRESHOLDS).suspiciousThreshold : undefined);
     mark("stage05_routing", "3-Path Router", route.path === "hard_block" ? "blocked" : "executed", perf() - t5, `${route.path} (${route.reasonCode})`);
 
     let analysis = null;

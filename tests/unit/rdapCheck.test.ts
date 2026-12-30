@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { loadConfig } from "../../src/config/env.js";
 import { checkDomainAgeRdap } from "../../src/utils/rdapCheck.js";
 
 const NOW = Date.parse("2026-12-30T00:00:00.000Z");
@@ -80,5 +81,25 @@ describe("RDAP domain-age checker", () => {
     const r404 = await checkDomainAgeRdap("missing-domain.example", { fetchFn: notFound, lookupFn: publicLookup });
     expect(r404.degraded).toBe(false);
     expect(r404.ageDays).toBeNull();
+  });
+
+  it("parses optional ENABLE_RDAP_CHECK, ROLE_FIRST_VOICE, and GEMINI_THINKING_BUDGET cleanly", () => {
+    const empty = loadConfig({ NODE_ENV: "test", APP_MODE: "demo_offline", GEMINI_THINKING_BUDGET: "" });
+    expect(empty.enableRdapCheck).toBe(false);
+    expect(empty.roleFirstVoice).toBe(false);
+    expect(empty.geminiThinkingBudget).toBeUndefined();
+
+    const enabled = loadConfig({
+      NODE_ENV: "test",
+      APP_MODE: "demo_offline",
+      ENABLE_RDAP_CHECK: "true",
+      ROLE_FIRST_VOICE: "true",
+      GEMINI_THINKING_BUDGET: "256"
+    });
+    expect(enabled.enableRdapCheck).toBe(true);
+    expect(enabled.roleFirstVoice).toBe(true);
+    expect(enabled.geminiThinkingBudget).toBe(256);
+
+    expect(() => loadConfig({ NODE_ENV: "test", GEMINI_THINKING_BUDGET: "-1" })).toThrow();
   });
 });

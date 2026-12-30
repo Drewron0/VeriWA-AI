@@ -8,6 +8,7 @@ import { createLiveGeminiClient, createMockGeminiClient } from "../adapters/gemi
 import { createGowaClient } from "../adapters/gowaClient.js";
 import { createSafeBrowsingClient } from "../adapters/safeBrowsingClient.js";
 import { createSafeShortlinkResolver } from "../utils/httpSafe.js";
+import { checkDomainAgeRdap } from "../utils/rdapCheck.js";
 import { createLogger } from "../utils/logger.js";
 import { InMemoryTtlStore } from "../utils/ttlStore.js";
 import type { GowaAdapter, PipelineDependencies } from "../types/contracts.js";
@@ -82,7 +83,8 @@ export function createRuntimeDependencies(config: AppConfig): {
           directRouting: config.localRouting,
           shortFirstAttempt: config.localRouting,
           actionCheck: config.localRouting,
-          voiceIntent: config.localRouting && "classifyFirst",
+          voiceIntent: config.localRouting ? (config.roleFirstVoice ? "roleFirst" : "classifyFirst") : false,
+          ...(config.geminiThinkingBudget !== undefined ? { thinkingBudget: config.geminiThinkingBudget } : {}),
           ...(speech && { transcribe: speech.transcribe }),
           evidenceRouting: config.evidenceRouting,
           verifiedRouting: config.verifiedRouting,
@@ -114,6 +116,7 @@ export function createRuntimeDependencies(config: AppConfig): {
     cooldownNoticeStore,
     safeBrowsing,
     shortlinkResolver,
+    ...(config.enableRdapCheck && config.appMode === "live" ? { rdapCheck: (host: string) => checkDomainAgeRdap(host) } : {}),
     gemini,
     logger
   };
