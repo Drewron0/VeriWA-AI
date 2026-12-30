@@ -27,7 +27,10 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     })
   );
 
+  console.log(body);
   const parsed = gowaMessageWebhookSchema.safeParse(body);
+  console.log("\n\nParsed\n" + parsed + "\n\n")
+  
   if (!parsed.success) {
     console.log(JSON.stringify({ event: "webhook_skipped", reason: "invalid_or_non_message_event" }));
     res.status(200).json({ ok: true, receivedAt });
@@ -37,6 +40,7 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
   const { device_id: deviceId, payload } = parsed.data;
 
   // Drop outgoing/self events to prevent infinite reply echo loops.
+  // Gowa also trigger webhook even it is sending a message, not only receiving a message
   if (payload.is_from_me) {
     console.log(JSON.stringify({ event: "webhook_skipped", reason: "from_me" }));
     res.status(200).json({ ok: true, receivedAt });
