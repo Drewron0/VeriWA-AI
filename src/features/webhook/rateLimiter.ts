@@ -1,5 +1,3 @@
-import crypto from "node:crypto";
-
 export type RateLimitDecision = "allow" | "limit_with_notice" | "limit_silent";
 
 export const RATE_LIMIT_COOLDOWN_MESSAGE =
@@ -11,7 +9,6 @@ interface RateLimitEntry {
   noticeSent: boolean;
 }
 
-// TODO: Swap in-memory rate-limit Map for Redis when scaling beyond a single replica.
 export class RateLimiter {
   private readonly entries = new Map<string, RateLimitEntry>();
   private readonly sweepTimer: NodeJS.Timeout;
@@ -27,12 +24,8 @@ export class RateLimiter {
 
   check(senderId: string): RateLimitDecision {
     const now = Date.now();
-    // Hash sender JIDs so raw phone numbers never sit in memory.
-    const secret = process.env.GOWA_WEBHOOK_SECRET?.trim() || "veriwa-local-pepper";
-    const key = crypto
-      .createHmac("sha256", secret)
-      .update(senderId.trim().toLowerCase())
-      .digest("hex");
+    // In-memory only (never logged or exported).
+    const key = senderId.trim().toLowerCase();
 
     const entry = this.entries.get(key);
     if (!entry || now >= entry.resetAt) {
