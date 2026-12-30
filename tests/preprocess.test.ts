@@ -269,12 +269,19 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
       }
     ]);
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(new Uint8Array(protoResponse), {
-        status: 200,
-        headers: { "Content-Type": "application/x-protobuf" }
-      })
-    );
+    vi.spyOn(dns, "lookup").mockResolvedValue([
+      { address: "93.184.216.34", family: 4 }
+    ] as unknown as Awaited<ReturnType<typeof dns.lookup>>);
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).startsWith("https://safebrowsing.googleapis.com/v5/urls:search")) {
+        return new Response(new Uint8Array(protoResponse), {
+          status: 200,
+          headers: { "Content-Type": "application/x-protobuf" }
+        });
+      }
+      return new Response(null, { status: 200 });
+    });
 
     const out = await runPreProcess({
       text: "https://testsafebrowsing.appspot.com/s/phishing.html bro tadi aku nyoba dapet uang 3 juta",
@@ -293,12 +300,19 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
     // SearchUrlsResponse with only field 2 (cache_duration) and no threats.
     const safeProto = Buffer.from([0x12, 0x03, 0x08, 0x90, 0x1c]);
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(new Uint8Array(safeProto), {
-        status: 200,
-        headers: { "Content-Type": "application/x-protobuf" }
-      })
-    );
+    vi.spyOn(dns, "lookup").mockResolvedValue([
+      { address: "93.184.216.34", family: 4 }
+    ] as unknown as Awaited<ReturnType<typeof dns.lookup>>);
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).startsWith("https://safebrowsing.googleapis.com/v5/urls:search")) {
+        return new Response(new Uint8Array(safeProto), {
+          status: 200,
+          headers: { "Content-Type": "application/x-protobuf" }
+        });
+      }
+      return new Response(null, { status: 200 });
+    });
 
     const out = await runPreProcess({
       text: "Info resmi di https://example.com/berita hari ini",
@@ -356,6 +370,34 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
     expect(decideRoute(out)).toBe("HARD_BLOCK");
   });
 
+  it("expands branded shortlinks not in shortlink_domains.json safely", async () => {
+    vi.spyOn(dns, "lookup").mockResolvedValue([
+      { address: "93.184.216.34", family: 4 }
+    ] as unknown as Awaited<ReturnType<typeof dns.lookup>>);
+
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === "http://bima-3.co/TukarBons") {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: "https://bimaplus.app.link/TukarBons" }
+        });
+      }
+      return new Response(null, { status: 200 });
+    });
+
+    const out = await runPreProcess({
+      text: "Yuk tukar poin di http://bima-3.co/TukarBons sebelum hangus",
+      hasAttachment: false
+    });
+
+    expect(out.resolvedUrls).toEqual(["https://bimaplus.app.link/TukarBons"]);
+    expect(out.technicalFlags).toEqual([]);
+    expect(out.ruleFloor).toBe(0);
+    expect(out.hardBlock).toBe(false);
+    expect(decideRoute(out)).toBe("AI_ANALYSIS");
+  });
+
   it("blocks SSRF redirects to loopback and link-local metadata IPs", async () => {
     vi.spyOn(dns, "lookup").mockImplementation(async (host) =>
       (host === "bit.ly"
@@ -406,6 +448,7 @@ describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
 
 describe("PII masking and decideRoute", () => {
   it("masks OTP digits, NIK, account, phone, and email without emitting flags or corrupting URLs", async () => {
+    vi.spyOn(dns, "lookup").mockRejectedValue(new Error("ENOTFOUND"));
     const out = await runPreProcess({
       text: "Kirim kode OTP 482913 NIK 3578012345670001 ke rek 1234567890 atau WA 081234567890 email user@example.com info https://example.com/081234567890",
       hasAttachment: false

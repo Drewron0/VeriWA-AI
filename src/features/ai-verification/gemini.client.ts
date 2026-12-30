@@ -39,41 +39,50 @@ export class GeminiAiClient implements AiClient {
     }
 
     const contents: ContentListUnion = [{ role: "user", parts }];
-    const response = await this.ai.models.generateContent({
-      model: this.model,
-      contents,
-      config: {
-        systemInstruction: request.systemInstruction,
-        temperature: DEFAULT_GEMINI_TEMPERATURE,
-        abortSignal: AbortSignal.timeout(this.timeoutMs)
-      }
-    });
+    try {
+      const response = await this.ai.models.generateContent({
+        model: this.model,
+        contents,
+        config: {
+          systemInstruction: request.systemInstruction,
+          temperature: DEFAULT_GEMINI_TEMPERATURE,
+          abortSignal: AbortSignal.timeout(this.timeoutMs)
+        }
+      });
 
-    return response.text?.trim() ?? "";
+      return response.text?.trim() ?? "";
+    } catch (err) {
+      throw new Error(`[gemini_step6] ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 
   async extractStructuredVerdict(request: StructuredVerdictRequest): Promise<string> {
-    const response = await this.ai.models.generateContent({
-      model: this.model,
-      contents: request.prompt,
-      config: {
-        systemInstruction: request.systemInstruction,
-        temperature: DEFAULT_GEMINI_TEMPERATURE,
-        responseMimeType: "application/json",
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            kategori: { type: Type.STRING, enum: [...AI_CATEGORIES] },
-            risk_score: { type: Type.INTEGER },
-            alasan: { type: Type.STRING },
-            confidence: { type: Type.STRING, enum: [...AI_CONFIDENCE_LEVELS] }
+    try {
+      const response = await this.ai.models.generateContent({
+        model: this.model,
+        contents: request.prompt,
+        config: {
+          systemInstruction: request.systemInstruction,
+          temperature: DEFAULT_GEMINI_TEMPERATURE,
+          ...(this.model.includes("2.5-flash") ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              kategori: { type: Type.STRING, enum: [...AI_CATEGORIES] },
+              risk_score: { type: Type.INTEGER },
+              alasan: { type: Type.STRING },
+              confidence: { type: Type.STRING, enum: [...AI_CONFIDENCE_LEVELS] }
+            },
+            required: ["kategori", "risk_score", "alasan", "confidence"]
           },
-          required: ["kategori", "risk_score", "alasan", "confidence"]
-        },
-        abortSignal: AbortSignal.timeout(this.timeoutMs)
-      }
-    });
+          abortSignal: AbortSignal.timeout(this.timeoutMs)
+        }
+      });
 
-    return response.text ?? "";
+      return response.text ?? "";
+    } catch (err) {
+      throw new Error(`[gemini_step7] ${err instanceof Error ? err.message : String(err)}`);
+    }
   }
 }

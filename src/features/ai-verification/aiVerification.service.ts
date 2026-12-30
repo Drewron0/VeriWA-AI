@@ -53,7 +53,7 @@ export async function runAiVerification(
 
   // Fail closed: run claim + domain searches in parallel before Gemini so errors abort before AI calls.
   const claimQuery = buildClaimSearchQuery(preProcess.sanitizedText);
-  const domainQuery = buildDomainSearchQuery(preProcess.resolvedUrls);
+  const domainQuery = buildDomainSearchQuery(preProcess.resolvedUrls, preProcess.sanitizedText);
   const queries: string[] = [];
   if (claimQuery.length > 0) queries.push(claimQuery);
   if (domainQuery.length > 0 && domainQuery !== claimQuery) queries.push(domainQuery);

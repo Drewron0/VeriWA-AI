@@ -33,26 +33,32 @@ export class TavilySearchClient implements SearchClient {
       return [];
     }
 
-    const response = await fetch(TAVILY_SEARCH_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${this.apiKey}`
-      },
-      body: JSON.stringify({
-        query: cleanQuery,
-        search_depth: "basic",
-        max_results: this.maxResults
-      }),
-      signal: AbortSignal.timeout(this.timeoutMs)
-    });
+    let parsed: z.infer<typeof tavilySearchResponseSchema>;
+    try {
+      const response = await fetch(TAVILY_SEARCH_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${this.apiKey}`
+        },
+        body: JSON.stringify({
+          query: cleanQuery,
+          search_depth: "basic",
+          max_results: this.maxResults
+        }),
+        signal: AbortSignal.timeout(this.timeoutMs)
+      });
 
-    if (!response.ok) {
-      throw new Error(`Tavily search failed with HTTP ${response.status}`);
+      if (!response.ok) {
+        throw new Error(`Tavily search failed with HTTP ${response.status}`);
+      }
+
+      const rawJson: unknown = await response.json();
+      parsed = tavilySearchResponseSchema.parse(rawJson);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(msg.startsWith("[tavily]") ? msg : `[tavily] ${msg}`);
     }
-
-    const rawJson: unknown = await response.json();
-    const parsed = tavilySearchResponseSchema.parse(rawJson);
 
     const results: SearchResult[] = [];
     for (const item of parsed.results) {

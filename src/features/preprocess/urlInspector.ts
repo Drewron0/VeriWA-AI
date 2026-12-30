@@ -1,10 +1,10 @@
 import dns from "node:dns/promises";
 import ipaddr from "ipaddr.js";
 import protobuf from "protobufjs";
-import { SHORTLINK_DOMAINS } from "./catalogs.js";
 import type { TechnicalFlag } from "./preprocess.types.js";
 
 const MAX_URLS_TO_INSPECT = 20;
+const MAX_REDIRECT_URLS = 5;
 const SHORTLINK_TIMEOUT_MS = 3_000;
 const SHORTLINK_MAX_HOPS = 5;
 const SAFE_BROWSING_V5_URL = "https://safebrowsing.googleapis.com/v5/urls:search";
@@ -175,33 +175,37 @@ export async function inspectUrls(
   }
 
   const deadlineMs = Date.now() + SHORTLINK_TIMEOUT_MS;
-  const resolvedUrls: string[] = [];
   const allUrlsToCheck = new Set<string>();
   const hostnamesToCheck = new Set<string>();
+  const validUrls: string[] = [];
 
   for (const rawUrl of extracted) {
     allUrlsToCheck.add(rawUrl);
-    let parsed: URL;
     try {
-      parsed = new URL(rawUrl);
+      const parsed = new URL(rawUrl);
+      hostnamesToCheck.add(parsed.hostname.toLowerCase());
+      validUrls.push(rawUrl);
     } catch {
       continue;
     }
+  }
 
-    const host = parsed.hostname.toLowerCase();
-    hostnamesToCheck.add(host);
+  // Resolve redirects across all URLs (up to MAX_REDIRECT_URLS in parallel) so branded shortlinks
+  // and custom redirectors are expanded without relying on a static domain list.
+  const redirectTargets = validUrls.slice(0, MAX_REDIRECT_URLS);
+  const expandedTargets = await Promise.all(
+    redirectTargets.map((rawUrl) => resolveShortlinkSafely(rawUrl, deadlineMs))
+  );
 
-    if (SHORTLINK_DOMAINS.has(host)) {
-      const dest = await resolveShortlinkSafely(rawUrl, deadlineMs);
-      resolvedUrls.push(dest);
-      allUrlsToCheck.add(dest);
-      try {
-        hostnamesToCheck.add(new URL(dest).hostname.toLowerCase());
-      } catch {
-        // Ignore unparseable destination URL.
-      }
-    } else {
-      resolvedUrls.push(rawUrl);
+  const resolvedUrls: string[] = [];
+  for (let i = 0; i < validUrls.length; i += 1) {
+    const dest = i < expandedTargets.length ? expandedTargets[i]! : validUrls[i]!;
+    resolvedUrls.push(dest);
+    allUrlsToCheck.add(dest);
+    try {
+      hostnamesToCheck.add(new URL(dest).hostname.toLowerCase());
+    } catch {
+      // Ignore unparseable destination URL.
     }
   }
 
