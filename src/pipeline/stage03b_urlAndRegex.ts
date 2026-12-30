@@ -1,4 +1,4 @@
-import { credentialAdvisory, rejectsOnly } from "../local/context.js";
+import { credentialAdvisory, familyAirtimeRequest, rejectsOnly } from "../local/context.js";
 import net from "node:net";
 import { buildFlag, LIMITS, RISK_TLDS } from "../config/thresholds.js";
 import { getCatalogs } from "../data/catalogs.js";
@@ -317,7 +317,7 @@ function scanSocialEngineering(skeletonText: string, flags: TechnicalFlag[]): vo
     const payment = /\b(?:(?:di)?(?:bayar|setor|titip|kirim|transfer)\w*|pelunasan|biaya|deposit|uang muka)\b/i;
     const personal = /\b(?:rekening|rek|akun|nomor|dompet|e-wallet)\b.{0,24}\b(?:pribadi|personal|saya|milikku)\b/i;
     if (payment.test(clause) && personal.test(clause) && !OTP_NEGATION_RE.test(clause)) privatePayment = true;
-    if (!OTP_CORE_RE.test(clause)) continue;
+    if (!OTP_CORE_RE.test(clause) && !/\bkata(?:-kata)? pemulihan\b/i.test(clause)) continue;
     const negated = OTP_NEGATION_RE.test(clause);
     const explicit = /\b(?:kirim(?:kan)?|sebutkan|bacakan|bagikan|berikan)\b.{0,48}\b(?:ke|kepada|lewat|untuk|via|sekarang)\b/i.test(clause);
     const warning = /\b(?:jangan(?: pernah)?|dilarang|hindari|tidak boleh)\s+(?:kirim|sebut|baca|bagi|beri|masuk)/i.test(clause);
@@ -582,6 +582,9 @@ export async function inspectUrlsAndRegex(
   const context = options.replyContext;
   const rejected = context?.quote && rejectsOnly(context.author);
   const notice = context && !context.quote && credentialAdvisory(context.author);
+  if (context && familyAirtimeRequest(context.author)) {
+    flags.push(buildFlag("TEXT_FAMILY_AIRTIME_REQUEST", "Mengaku keluarga berganti nomor dan meminta pembelian pulsa atau voucher beserta bukti."));
+  }
   const social: TechnicalFlag[] = [];
   scanSocialEngineering(normalized.skeletonText, social);
   for (const flag of social) {
@@ -589,7 +592,7 @@ export async function inspectUrlsAndRegex(
     // links, urgency, file signals and every hard block across both messages.
     // "Kirim kode ... akun ... saya" can trip the private payment rule.
     // Limit this exception to closed refusals of a single credential request.
-    if (options.actionCheck && rejected && flag.code === "TEXT_PRIVATE_PAYMENT" && !flag.hardBlock &&
+    if (rejected && flag.code === "TEXT_PRIVATE_PAYMENT" && !flag.hardBlock &&
         /^(?:tolong |mohon )?kirim(?:kan)? (?:otp|kode verifikasi|password|kata sandi) akun(?: [\p{L}]+){0,2} (?:kepada|ke) saya(?: sekarang)?(?: untuk [\p{L} ]{1,50})?[.!]?$/iu.test(context.quote!) &&
         !/\b(?:transfer|uang|dana|bayar|biaya|saldo|dompet|rekening|setor|kirim lagi|deposit|nominal|rupiah|pulsa|tunai|jaminan|tagihan)\w*\b/i.test(context.quote!)) continue;
     if (!flag.hardBlock && (rejected || notice) && flag.code === "TEXT_OTP_SOLICITATION") {

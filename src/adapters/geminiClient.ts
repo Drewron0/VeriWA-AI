@@ -393,8 +393,8 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       const publicPattern = /\b(?:hoaks?|berita|pemerintah|menteri|bmkg|bansos|gempa|tsunami|vaksin|wabah|nasional|viral|sebarkan)\b/i;
       const publicClaim = publicPattern.test(input.maskedText + " " + (input.quotedMaskedText ?? ""));
       let quick: GeminiReasoningDraft | null = null;
-      if (options.adaptive && options.intentRouting && !publicClaim) {
-        if (options.roleAware && input.contentType === "text" && !input.media && !input.quotedMaskedText &&
+      if (options.adaptive && !publicClaim) {
+        if (input.contentType === "text" && !input.media && !input.quotedMaskedText &&
             !input.domainSummary.length && !input.degradedDependencies.length && !input.signal?.aborted &&
             !input.technicalFlags.some(f => f.weight > 0) && credentialAdvisory(input.maskedText)) {
           options.onDecisionEvent?.({ reason: "local_text" });

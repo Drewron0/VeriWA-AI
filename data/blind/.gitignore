@@ -1,0 +1,4 @@
+# Blind cases and answer keys stay out of the shared development checkout's history.
+*
+!.gitignore
+!README.md

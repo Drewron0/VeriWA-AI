@@ -427,6 +427,14 @@ export const FLAG_RULES: Readonly<Record<string, FlagRuleConfig>> = Object.freez
     maxOccurrences: 1,
     summary: "Permintaan pembayaran ke akun pribadi perlu dikonfirmasi lewat jalur resmi."
   },
+  TEXT_FAMILY_AIRTIME_REQUEST: {
+    code: "TEXT_FAMILY_AIRTIME_REQUEST",
+    severity: "high",
+    weight: 45,
+    hardBlock: false,
+    maxOccurrences: 1,
+    summary: "Pengirim mengaku keluarga berganti nomor dan meminta pembelian pulsa atau voucher beserta bukti."
+  },
   TEXT_PAYMENT_OR_TRANSFER_LURE: {
     code: "TEXT_PAYMENT_OR_TRANSFER_LURE",
     severity: "medium",

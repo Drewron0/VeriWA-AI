@@ -1,4 +1,4 @@
-import { rejectsOnly } from "../local/context.js";
+import { familyAirtimeRequest, rejectsOnly } from "../local/context.js";
 import { decodeDecision } from "./decision.js";
 import type { GeminiReasonInput, GeminiReasoningDraft } from "../types/contracts.js";
 
@@ -18,7 +18,7 @@ export function refusalOnly(input: GeminiReasonInput): GeminiReasoningDraft | nu
   const q = input.quotedMaskedText;
   if (!q || input.contentType !== "text" || input.media || input.domainSummary.length ||
       input.technicalFlags.some(f => f.weight > 0) || input.degradedDependencies.length ||
-      input.signal?.aborted || !riskyQuote.test(q) || warning.test(q) || reversal.test(q)) return null;
+      input.signal?.aborted || !(riskyQuote.test(q) || familyAirtimeRequest(q)) || warning.test(q) || reversal.test(q)) return null;
   if (!rejectsOnly(input.maskedText)) return null;
   return { mockMode: false, directJson: true, groundingChunks: [],
     tokenUsage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },

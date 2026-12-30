@@ -147,7 +147,7 @@ function inferCategoryFromFlags(ruleScore: RuleScoreResult): ThreatCategory {
   ) {
     return "phishing";
   }
-  if (codes.has("TEXT_PRIVATE_PAYMENT") || codes.has("TEXT_PAYMENT_OR_TRANSFER_LURE") || codes.has("TEXT_JOB_OR_INVESTMENT_SCAM")) {
+  if (codes.has("TEXT_FAMILY_AIRTIME_REQUEST") || codes.has("TEXT_PRIVATE_PAYMENT") || codes.has("TEXT_PAYMENT_OR_TRANSFER_LURE") || codes.has("TEXT_JOB_OR_INVESTMENT_SCAM")) {
     return "penipuan_klasik";
   }
   return "aman";

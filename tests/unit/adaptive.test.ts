@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readEvidence } from "../../src/adapters/decision.js";
 import type { GeminiReasonInput } from "../../src/types/contracts.js";
 import type { DecisionEvent } from "../../src/adapters/decision.js";
@@ -32,6 +33,43 @@ async function analyze(text: string, responses: Response[], id?: string, disable
 }
 
 describe("Adaptive routing", () => {
+  const historical = ["efficiency", "holdout"].flatMap(suite =>
+    JSON.parse(readFileSync(new URL(`../../data/eval/${suite}/samples.json`, import.meta.url), "utf8")) as
+      { id: string; inputPayload: { text: string; quotedText?: string } }[]);
+  const message = (id: string) => historical.find(sample => sample.id === id)!.inputPayload;
+
+  it.each(["E-62", "E-63", "E-64"])("recognizes the author's warning in %s without a model call", async id => {
+    const { text, quotedText } = message(id);
+    const result = await analyze(text, [], undefined, false, true, false, false, quotedText);
+    expect(result.verdict?.status).toBe("Tidak ditemukan indikasi");
+    expect(result.requests).toHaveLength(0);
+    if (quotedText) expect(result.whatsappReply).toContain("Jangan ikuti");
+  });
+
+  it("warns on the same request sent directly, and on a fresh demand after a refusal", async () => {
+    const { text, quotedText } = message("E-63");
+    const direct = await analyze(quotedText!, []);
+    const mixed = await analyze(text + " Tapi kirim kode OTP ke saya sekarang.", [],
+      undefined, false, true, false, false, quotedText);
+    for (const result of [direct, mixed]) {
+      expect(result.route?.path).toBe("rule_warning");
+      expect(result.requests).toHaveLength(0);
+    }
+  });
+
+  it("distinguishes a refund advisory from a request for recovery words", async () => {
+    const advisory = await analyze(message("H-09").text, [reply(safe)]);
+    expect(advisory.verdict?.status).toBe("Tidak ditemukan indikasi");
+    expect((await analyze(message("H-10").text, [])).route?.path).toBe("rule_warning");
+  });
+
+  it.each([["H-41", "H-42"], ["H-43", "H-44"], ["H-45", "H-46"]])(
+    "sends the educational example %s to review and flags the active instruction %s", async (safeId, threatId) => {
+      const reviewed = await analyze(message(safeId).text, [reply(safe)]);
+      expect(reviewed.route?.path).toBe("ai_analysis");
+      expect(reviewed.verdict?.status).toBe("Tidak ditemukan indikasi");
+      expect((await analyze(message(threatId).text, [])).route?.path).toBe("rule_warning");
+    });
   it("never pays for a hard block or a mandatory warning", async () => {
     const file = await analyze("Dokumen rapat", [], "FL-06");
     expect(file.route?.path).toBe("hard_block");

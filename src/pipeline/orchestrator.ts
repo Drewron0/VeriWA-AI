@@ -101,7 +101,7 @@ export async function runPipeline(
       inspectFile(msg.media, deps.config.maxFileBytes),
       inspectUrlsAndRegex(normalized, {
         actionCheck: !!deps.gemini.actionCheck,
-        ...(deps.gemini.roleAware && msg.contentType === "text" && !msg.media &&
+        ...(msg.contentType === "text" && !msg.media &&
           { replyContext: { author: msg.rawText, quote: msg.quotedText ?? null } }),
         safeBrowsing: deps.safeBrowsing,
         shortlinkResolver: deps.shortlinkResolver,
