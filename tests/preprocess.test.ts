@@ -6,6 +6,7 @@ import { hashAndInspectStream } from "../src/features/preprocess/fileInspector.j
 import { runPreProcess } from "../src/features/preprocess/preprocess.service.js";
 import type { PreProcessOutput } from "../src/features/preprocess/preprocess.types.js";
 import { decideRoute } from "../src/features/preprocess/router.js";
+import { decodeSafeBrowsingV5Protobuf } from "../src/features/preprocess/urlInspector.js";
 
 function buildStoredZip(entryName: string, content: Buffer = Buffer.from("synthetic")): Buffer {
   const nameBuf = Buffer.from(entryName, "utf8");
@@ -244,6 +245,72 @@ describe("Streaming SHA-256 & file inspection", () => {
 });
 
 describe("URL shortlink SSRF, Safe Browsing v5, and Punycode check", () => {
+  it("decodes binary application/x-protobuf threat responses from Safe Browsing v5", async () => {
+    process.env.GOOGLE_SAFE_BROWSING_API_KEY = "gsb-test-key";
+
+    const urlBytes = Buffer.from("testsafebrowsing.appspot.com/s/phishing.html", "utf8");
+    // ThreatUrl { field 1 (url) = urlBytes, field 2 (packed threat_types) = [2 (SOCIAL_ENGINEERING)] }
+    const threatMsg = Buffer.concat([
+      Buffer.from([0x0a, urlBytes.length]),
+      urlBytes,
+      Buffer.from([0x12, 0x01, 0x02])
+    ]);
+    // SearchUrlsResponse { field 1 (threats) = threatMsg, field 2 (cache_duration) = { seconds: 300 } }
+    const protoResponse = Buffer.concat([
+      Buffer.from([0x0a, threatMsg.length]),
+      threatMsg,
+      Buffer.from([0x12, 0x03, 0x08, 0xac, 0x02])
+    ]);
+
+    expect(decodeSafeBrowsingV5Protobuf(protoResponse)).toEqual([
+      {
+        url: "testsafebrowsing.appspot.com/s/phishing.html",
+        threatTypes: ["SOCIAL_ENGINEERING"]
+      }
+    ]);
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Uint8Array(protoResponse), {
+        status: 200,
+        headers: { "Content-Type": "application/x-protobuf" }
+      })
+    );
+
+    const out = await runPreProcess({
+      text: "https://testsafebrowsing.appspot.com/s/phishing.html bro tadi aku nyoba dapet uang 3 juta",
+      hasAttachment: false
+    });
+
+    expect(out.technicalFlags).toEqual(["safe_browsing_match"]);
+    expect(out.evidence.some((e) => e.includes("SOCIAL_ENGINEERING"))).toBe(true);
+    expect(out.ruleFloor).toBe(85);
+    expect(out.hardBlock).toBe(true);
+    expect(decideRoute(out)).toBe("HARD_BLOCK");
+  });
+
+  it("handles empty/safe application/x-protobuf Safe Browsing v5 responses without errors", async () => {
+    process.env.GOOGLE_SAFE_BROWSING_API_KEY = "gsb-test-key";
+    // SearchUrlsResponse with only field 2 (cache_duration) and no threats.
+    const safeProto = Buffer.from([0x12, 0x03, 0x08, 0x90, 0x1c]);
+
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(new Uint8Array(safeProto), {
+        status: 200,
+        headers: { "Content-Type": "application/x-protobuf" }
+      })
+    );
+
+    const out = await runPreProcess({
+      text: "Info resmi di https://example.com/berita hari ini",
+      hasAttachment: false
+    });
+
+    expect(out.technicalFlags).toEqual([]);
+    expect(out.ruleFloor).toBe(0);
+    expect(out.hardBlock).toBe(false);
+    expect(decideRoute(out)).toBe("AI_ANALYSIS");
+  });
+
   it("resolves shortlinks safely and checks Google Safe Browsing v5 without emitting shortlink_resolved", async () => {
     process.env.GOOGLE_SAFE_BROWSING_API_KEY = "gsb-test-key";
     vi.spyOn(dns, "lookup").mockResolvedValue([

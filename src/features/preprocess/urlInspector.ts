@@ -10,7 +10,142 @@ const SAFE_BROWSING_V5_URL = "https://safebrowsing.googleapis.com/v5/urls:search
 const SAFE_BROWSING_TIMEOUT_MS = 2_500;
 const MAX_SAFE_BROWSING_URLS = 50;
 
+const SAFE_BROWSING_THREAT_TYPES: Readonly<Record<number, string>> = Object.freeze({
+  1: "MALWARE",
+  2: "SOCIAL_ENGINEERING",
+  3: "UNWANTED_SOFTWARE",
+  4: "POTENTIALLY_HARMFUL_APPLICATION"
+});
+
 const URL_EXTRACT_REGEX = /(?:https?|hxxps?):\/\/[^\s<>"{}|\\^`]+/gi;
+
+function readVarint(
+  buf: Uint8Array,
+  start: number,
+  end: number
+): { value: number; next: number } | null {
+  let value = 0;
+  let multiplier = 1;
+  let pos = start;
+
+  for (let i = 0; i < 10; i += 1) {
+    if (pos >= end) return null;
+    const byte = buf[pos]!;
+    pos += 1;
+    value += (byte & 0x7f) * multiplier;
+    if ((byte & 0x80) === 0) {
+      return { value, next: pos };
+    }
+    multiplier *= 128;
+  }
+
+  return null;
+}
+
+// Decode google.security.safebrowsing.v5.SearchUrlsResponse protobuf wire payload:
+// field 1 (len-delimited) = repeated ThreatUrl { field 1 = url, field 2 = repeated ThreatType }.
+export function decodeSafeBrowsingV5Protobuf(
+  buf: Uint8Array
+): Array<{ url: string; threatTypes: string[] }> {
+  const threats: Array<{ url: string; threatTypes: string[] }> = [];
+  let pos = 0;
+
+  while (pos < buf.length) {
+    const tag = readVarint(buf, pos, buf.length);
+    if (!tag) break;
+    pos = tag.next;
+    const fieldNumber = Math.floor(tag.value / 8);
+    const wireType = tag.value & 0x07;
+
+    if (fieldNumber === 1 && wireType === 2) {
+      const len = readVarint(buf, pos, buf.length);
+      if (!len) break;
+      pos = len.next;
+      const msgEnd = pos + len.value;
+      if (msgEnd > buf.length) break;
+
+      let threatUrl = "";
+      const threatTypes: string[] = [];
+      let mPos = pos;
+
+      while (mPos < msgEnd) {
+        const mTag = readVarint(buf, mPos, msgEnd);
+        if (!mTag) break;
+        mPos = mTag.next;
+        const mField = Math.floor(mTag.value / 8);
+        const mWire = mTag.value & 0x07;
+
+        if (mField === 1 && mWire === 2) {
+          const strLen = readVarint(buf, mPos, msgEnd);
+          if (!strLen) break;
+          mPos = strLen.next;
+          const strEnd = mPos + strLen.value;
+          if (strEnd > msgEnd) break;
+          threatUrl = Buffer.from(buf.buffer, buf.byteOffset + mPos, strLen.value).toString("utf8");
+          mPos = strEnd;
+        } else if (mField === 2 && mWire === 2) {
+          const packedLen = readVarint(buf, mPos, msgEnd);
+          if (!packedLen) break;
+          mPos = packedLen.next;
+          const packedEnd = mPos + packedLen.value;
+          if (packedEnd > msgEnd) break;
+          while (mPos < packedEnd) {
+            const enumVal = readVarint(buf, mPos, packedEnd);
+            if (!enumVal) break;
+            mPos = enumVal.next;
+            const label = SAFE_BROWSING_THREAT_TYPES[enumVal.value];
+            if (label) threatTypes.push(label);
+          }
+          mPos = packedEnd;
+        } else if (mField === 2 && mWire === 0) {
+          const enumVal = readVarint(buf, mPos, msgEnd);
+          if (!enumVal) break;
+          mPos = enumVal.next;
+          const label = SAFE_BROWSING_THREAT_TYPES[enumVal.value];
+          if (label) threatTypes.push(label);
+        } else if (mWire === 0) {
+          const skipped = readVarint(buf, mPos, msgEnd);
+          if (!skipped) break;
+          mPos = skipped.next;
+        } else if (mWire === 1) {
+          if (mPos + 8 > msgEnd) break;
+          mPos += 8;
+        } else if (mWire === 2) {
+          const skipLen = readVarint(buf, mPos, msgEnd);
+          if (!skipLen || mPos + skipLen.value > msgEnd) break;
+          mPos = skipLen.next + skipLen.value;
+        } else if (mWire === 5) {
+          if (mPos + 4 > msgEnd) break;
+          mPos += 4;
+        } else {
+          break;
+        }
+      }
+
+      threats.push({ url: threatUrl, threatTypes });
+      pos = msgEnd;
+    } else if (wireType === 0) {
+      const skipped = readVarint(buf, pos, buf.length);
+      if (!skipped) break;
+      pos = skipped.next;
+    } else if (wireType === 1) {
+      if (pos + 8 > buf.length) break;
+      pos += 8;
+    } else if (wireType === 2) {
+      const skipLen = readVarint(buf, pos, buf.length);
+      if (!skipLen) break;
+      pos = skipLen.next + skipLen.value;
+      if (pos > buf.length) break;
+    } else if (wireType === 5) {
+      if (pos + 4 > buf.length) break;
+      pos += 4;
+    } else {
+      break;
+    }
+  }
+
+  return threats;
+}
 
 export interface UrlInspectionResult {
   readonly resolvedUrls: string[];
@@ -182,17 +317,24 @@ export async function inspectUrls(
 
       const res = await fetch(endpoint.toString(), {
         method: "GET",
-        headers: { Accept: "application/json" },
         signal: AbortSignal.timeout(SAFE_BROWSING_TIMEOUT_MS)
       });
       if (res.ok) {
-        const json = (await res.json()) as {
-          threats?: Array<{ url?: string; threatTypes?: string[] }>;
-        };
-        if (Array.isArray(json.threats) && json.threats.length > 0) {
-          const types = Array.from(
-            new Set(json.threats.flatMap((t) => t.threatTypes ?? []))
-          );
+        const contentType = (res.headers.get("content-type") ?? "").toLowerCase();
+        let threats: Array<{ url?: string; threatTypes?: string[] }> = [];
+
+        if (contentType.includes("application/json")) {
+          const json = (await res.json()) as {
+            threats?: Array<{ url?: string; threatTypes?: string[] }>;
+          };
+          threats = Array.isArray(json.threats) ? json.threats : [];
+        } else {
+          const bytes = new Uint8Array(await res.arrayBuffer());
+          threats = decodeSafeBrowsingV5Protobuf(bytes);
+        }
+
+        if (threats.length > 0) {
+          const types = Array.from(new Set(threats.flatMap((t) => t.threatTypes ?? [])));
           flags.push("safe_browsing_match");
           evidence.push(
             types.length > 0
