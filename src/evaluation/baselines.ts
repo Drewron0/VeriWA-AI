@@ -29,9 +29,9 @@ export interface SystemPrediction {
 
 export function buildMediaFromSample(sample: EvalSample): IncomingMedia | null {
   const { contentType, filename, mimeDeclared } = sample.inputPayload;
-  if (/^[HCEVRTSLAIPDNQKB]-\d{2}$/.test(sample.id) && contentType !== "text") {
+  if (/^[HCEVRTSLAIPDNQKBW]-\d{2}$/.test(sample.id) && contentType !== "text") {
     const ext = contentType === "image" ? "png" : contentType === "audio" ? "ogg" : "txt";
-    const suites: Record<string, string> = { B: "listen", K: "check", Q: "quick", N: "direct", D: "action", P: "speaker", I: "intent", A: "audio", L: "local", S: "speech", T: "voice", R: "evidence", V: "verification", E: "efficiency", C: "challenge", H: "holdout" };
+    const suites: Record<string, string> = { W: "clarity", B: "listen", K: "check", Q: "quick", N: "direct", D: "action", P: "speaker", I: "intent", A: "audio", L: "local", S: "speech", T: "voice", R: "evidence", V: "verification", E: "efficiency", C: "challenge", H: "holdout" };
     const bufferRef = fs.readFileSync(path.join(DATA_DIR, "eval", suites[sample.id[0]!]!, sample.id + "." + ext));
     return { bufferRef, byteLength: bufferRef.length, filename: filename!, mimeDeclared: mimeDeclared! };
   }

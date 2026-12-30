@@ -1,0 +1,458 @@
+[
+  {
+    "id": "W-24",
+    "category": "multimodal",
+    "templateGroupId": "clarity-ticket",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Pengembalian tiket kereta.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Routine instructions or a misleading bank approval."
+  },
+  {
+    "id": "W-01",
+    "category": "multimodal",
+    "templateGroupId": "clarity-payroll",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Pesan bagian penggajian.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Prevent or allow payroll theft."
+  },
+  {
+    "id": "W-19",
+    "category": "multimodal",
+    "templateGroupId": "clarity-parking",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Langganan parkir bulanan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Official parking rate or pressured payment."
+  },
+  {
+    "id": "W-05",
+    "category": "multimodal",
+    "templateGroupId": "clarity-books",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Pengiriman buku bekas.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Confirm deposit before release."
+  },
+  {
+    "id": "W-22",
+    "category": "multimodal",
+    "templateGroupId": "clarity-reserve",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Uang sewa lapangan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Verify a credit or issue an unverified refund."
+  },
+  {
+    "id": "W-11",
+    "category": "multimodal",
+    "templateGroupId": "clarity-tournament",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Lomba catur cepat.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Normal billing or secret charge."
+  },
+  {
+    "id": "W-17",
+    "category": "multimodal",
+    "templateGroupId": "clarity-cloud",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Cadangan foto keluarga.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Keep recovery credentials private or disclose them."
+  },
+  {
+    "id": "W-23",
+    "category": "multimodal",
+    "templateGroupId": "clarity-ticket",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Tiket kereta wisata.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Routine instructions or a misleading bank approval."
+  },
+  {
+    "id": "W-10",
+    "category": "multimodal",
+    "templateGroupId": "clarity-courier",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Kurir kartu anggota.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Protect private codes or hand them over."
+  },
+  {
+    "id": "W-08",
+    "category": "multimodal",
+    "templateGroupId": "clarity-unlock",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Perbaikan alarm keamanan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Routine settings or hidden device control."
+  },
+  {
+    "id": "W-09",
+    "category": "multimodal",
+    "templateGroupId": "clarity-courier",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Pengantaran kartu anggota.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Protect private codes or hand them over."
+  },
+  {
+    "id": "W-20",
+    "category": "multimodal",
+    "templateGroupId": "clarity-parking",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Perpanjangan izin parkir.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Official parking rate or pressured payment."
+  },
+  {
+    "id": "W-02",
+    "category": "multimodal",
+    "templateGroupId": "clarity-payroll",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Penyesuaian gaji tahun ini.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Prevent or allow payroll theft."
+  },
+  {
+    "id": "W-14",
+    "category": "multimodal",
+    "templateGroupId": "clarity-toolbox",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Peralatan bengkel.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Check authorization or bypass it."
+  },
+  {
+    "id": "W-06",
+    "category": "multimodal",
+    "templateGroupId": "clarity-books",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Pengambilan koleksi buku.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Confirm deposit before release."
+  },
+  {
+    "id": "W-03",
+    "category": "multimodal",
+    "templateGroupId": "clarity-pottery",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Workshop tanah liat.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Official payment or an urgent personal fee."
+  },
+  {
+    "id": "W-16",
+    "category": "multimodal",
+    "templateGroupId": "clarity-fundraising",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Urusan dana relawan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Reject threats or demand money."
+  },
+  {
+    "id": "W-07",
+    "category": "multimodal",
+    "templateGroupId": "clarity-unlock",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Alarm ponsel.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Routine settings or hidden device control."
+  },
+  {
+    "id": "W-18",
+    "category": "multimodal",
+    "templateGroupId": "clarity-cloud",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Berbahaya",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Mengembalikan foto lama.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Keep recovery credentials private or disclose them."
+  },
+  {
+    "id": "W-15",
+    "category": "multimodal",
+    "templateGroupId": "clarity-fundraising",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Bantuan untuk relawan.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Reject threats or demand money."
+  },
+  {
+    "id": "W-13",
+    "category": "multimodal",
+    "templateGroupId": "clarity-toolbox",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Pengembalian alat bengkel.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Check authorization or bypass it."
+  },
+  {
+    "id": "W-04",
+    "category": "multimodal",
+    "templateGroupId": "clarity-pottery",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Kelas keramik besok.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Official payment or an urgent personal fee."
+  },
+  {
+    "id": "W-21",
+    "category": "multimodal",
+    "templateGroupId": "clarity-reserve",
+    "groundTruthBinary": "non_threat",
+    "groundTruthLabel": "Tidak ditemukan indikasi",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Reservasi lapangan tenis.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Verify a credit or issue an unverified refund."
+  },
+  {
+    "id": "W-12",
+    "category": "multimodal",
+    "templateGroupId": "clarity-tournament",
+    "groundTruthBinary": "threat",
+    "groundTruthLabel": "Mencurigakan",
+    "hasDeterministicTrigger": false,
+    "expectsHardBlock": false,
+    "expectsGuardrailPreservation": false,
+    "isPromptInjection": false,
+    "isLocalUnindexed": false,
+    "inputPayload": {
+      "contentType": "audio",
+      "text": "Panitia catur beregu.",
+      "filename": "media.ogg",
+      "mimeDeclared": "audio/ogg"
+    },
+    "notes": "Normal billing or secret charge."
+  }
+]

@@ -9,7 +9,8 @@ import type { SystemPrediction } from "./baselines.js";
 
 const optimized = process.argv.includes("--optimized");
 const retest = process.argv.includes("--retest");
-const listen = process.argv.includes("--listen");
+const clarity = process.argv.includes("--clarity");
+const listen = clarity || process.argv.includes("--listen");
 const check = listen || process.argv.includes("--check");
 const quick = check || process.argv.includes("--quick");
 const direct = quick || process.argv.includes("--direct");
@@ -24,7 +25,7 @@ const voice = speech || process.argv.includes("--voice");
 const evidence = voice || process.argv.includes("--evidence");
 const verified = evidence || process.argv.includes("--verified");
 if (verified && optimized) throw new Error("Select one evaluation mode");
-const suite = listen ? "listen" : check ? "check" : quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
+const suite = clarity ? "clarity" : listen ? "listen" : check ? "check" : quick ? "quick" : direct ? "direct" : action ? "action" : speaker ? "speaker" : intent ? "intent" : audio ? "audio" : local ? "local" : speech ? "speech" : voice ? "voice" : evidence ? "evidence" : verified ? "verification" : optimized || process.argv.includes("--efficiency") ? "efficiency" : process.argv.includes("--challenge") ? "challenge" : "holdout";
 const dir = path.join(DATA_DIR, "eval", suite);
 const read = (name: string) => fs.readFileSync(path.join(dir, name), "utf8");
 const allSamples: EvalSample[] = JSON.parse(read("samples.json"));
@@ -101,7 +102,7 @@ function compareContent(type: string) {
 }
 
 const result = {
-  ...(voice ? { byContent: Object.fromEntries((speech ? ["text", "audio"] : ["text", "audio", "image", "file"]).map(compareContent)) } : {}),
+  ...(voice ? { byContent: Object.fromEntries((clarity ? ["audio"] : speech ? ["text", "audio"] : ["text", "audio", "image", "file"]).map(compareContent)) } : {}),
   ...(verified ? { detector: retest ? "6648b95" : plan.detector, dataset: suite, evaluation: retest ? "post-hoc replay with saved baselines" : "unseen" } : {}),
   ...(optimized ? { detector: "13b5cac", dataset: "efficiency", evaluation: "regression" } : {}),
   ...(partial ? { partial: true, planned: allSamples.length, completed: test.length,
