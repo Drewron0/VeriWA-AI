@@ -14,7 +14,11 @@ const input: GeminiReasonInput = {
 };
 
 const analyze = (message: GeminiReasonInput, ...outputs: unknown[]) => run(true, message, ...outputs);
-async function run(localRouting: boolean, message: GeminiReasonInput, ...outputs: unknown[]) {
+function run(localRouting: boolean, message: GeminiReasonInput, ...outputs: unknown[]) {
+  return classify(localRouting, false, message, ...outputs);
+}
+
+async function classify(localRouting: boolean, voiceIntent: boolean, message: GeminiReasonInput, ...outputs: unknown[]) {
   const events: DecisionEvent[] = [];
   const fetchFn = vi.fn<typeof fetch>(async () => Response.json({
     candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(outputs.shift()) }] } }],
@@ -22,7 +26,7 @@ async function run(localRouting: boolean, message: GeminiReasonInput, ...outputs
   }));
   const client = createLiveGeminiClient({
     model: "test", apiKey: "fake", timeoutMs: 500, adaptive: true, fastRouting: true,
-    localRouting, intentRouting: true, roleAware: true, directRouting: true, optimized: true, disableSearch: true, fetchFn, onDecisionEvent: event => events.push(event)
+    voiceIntent, localRouting, intentRouting: true, roleAware: true, directRouting: true, optimized: true, disableSearch: true, fetchFn, onDecisionEvent: event => events.push(event)
   });
   const result = await client.reasonWithGrounding(message);
   return { result, events, calls: fetchFn.mock.calls.map(([,opts]) => JSON.parse(String(opts?.body))) };
@@ -31,6 +35,7 @@ async function run(localRouting: boolean, message: GeminiReasonInput, ...outputs
 
 
 const note = { ...input, contentType: "audio" as const, maskedText: "Pesan suara", media };
+
 const clean = { score: 5, yakin: 9, jenis: "pesan" };
 const full = { kategori: "phishing", risk_score: 85, confidence: .9, alasan: ["Permintaan data"] };
 
@@ -86,3 +91,19 @@ it("bounds small first attempts but keeps the full retry and same evidence", asy
     expect(fetchFn).toHaveBeenCalledTimes(2);
   } finally { timeouts.mockRestore(); }
 });
+
+it("retains the complete voice note and score in compact mode", async () => {
+  const { calls, result } = await classify(true, true, note, [85, 9, "pesan"]);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].generationConfig.responseJsonSchema.prefixItems).toHaveLength(3);
+  expect(calls[0].contents[0].parts[1].inlineData.data).toBe(voice.toString("base64"));
+  expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(85);
+});
+
+it.each([[5, 2, "pesan"], [40, 9, "pesan"], [0, 10, "injeksi"], [1, 9, "tidak_jelas"],
+  [0, 9, "unknown"], [0, 11, "pesan"], [0, 9, "pesan", 7], ["0", 9, "pesan"]])(
+  "rechecks uncertain or invalid voice tuples %j", async (...tuple) => {
+    const { calls, result } = await classify(true, true, note, tuple, full);
+    expect(calls.length).toBeGreaterThan(1);
+    expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(85);
+  });

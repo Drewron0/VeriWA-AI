@@ -82,6 +82,7 @@ export function createRuntimeDependencies(config: AppConfig): {
           directRouting: config.localRouting,
           shortFirstAttempt: config.localRouting,
           actionCheck: config.localRouting,
+          voiceIntent: config.localRouting,
           ...(speech && { transcribe: speech.transcribe }),
           evidenceRouting: config.evidenceRouting,
           verifiedRouting: config.verifiedRouting,
