@@ -209,7 +209,7 @@ export async function inspectAttachment(
   const ft = await fileTypeFromBuffer(header);
   let detectedExt = ft?.ext?.toLowerCase();
 
-  // Custom magic fallback for executable formats not always covered by file-type.
+  // Custom magic byte fallback for executable formats not always covered by file-type.
   if (!detectedExt) {
     if (header.length >= 2 && header[0] === 0x4d && header[1] === 0x5a) {
       detectedExt = "exe";
@@ -238,6 +238,7 @@ export async function inspectAttachment(
     }
   }
 
+  // detect specific extension of the file (zip, apk, jar, docs, xlsx, pptx has same magic byte)
   if (detectedExt === "zip" && attachment.zipBuffer) {
     const refined = await inspectZipContainerKind(attachment.zipBuffer);
     if (refined) {
