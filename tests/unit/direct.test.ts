@@ -18,7 +18,7 @@ function run(localRouting: boolean, message: GeminiReasonInput, ...outputs: unkn
   return classify(localRouting, false, message, ...outputs);
 }
 
-async function classify(localRouting: boolean, voiceIntent: boolean | "classifyFirst", message: GeminiReasonInput, ...outputs: unknown[]) {
+async function classify(localRouting: boolean, voiceIntent: boolean | "classifyFirst" | "roleFirst", message: GeminiReasonInput, ...outputs: unknown[]) {
   const events: DecisionEvent[] = [];
   const fetchFn = vi.fn<typeof fetch>(async () => Response.json({
     candidates: [{ finishReason: "STOP", content: { parts: [{ text: JSON.stringify(outputs.shift()) }] } }],
@@ -26,7 +26,7 @@ async function classify(localRouting: boolean, voiceIntent: boolean | "classifyF
   }));
   const client = createLiveGeminiClient({
     model: "test", apiKey: "fake", timeoutMs: 500, adaptive: true, fastRouting: true,
-    voiceIntent, localRouting, intentRouting: true, roleAware: true, directRouting: true, optimized: true, disableSearch: true, fetchFn, onDecisionEvent: event => events.push(event)
+    voiceIntent, ...(voiceIntent === "roleFirst" ? { thinkingBudget: 256 } : {}), localRouting, intentRouting: true, roleAware: true, directRouting: true, optimized: true, disableSearch: true, fetchFn, onDecisionEvent: event => events.push(event)
   });
   const result = await client.reasonWithGrounding(message);
   return { result, events, calls: fetchFn.mock.calls.map(([,opts]) => JSON.parse(String(opts?.body))) };
@@ -127,4 +127,23 @@ it.each([["penipuan", 0, 9], ["tidak_jelas", 0, 10], ["pesan", 10, 10], ["rutin"
 it("never reduces a high risk score because of a protective label", async () => {
   const { result } = await classify(true, "classifyFirst", note, ["pencegahan", 90, 9]);
   expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(90);
+});
+
+it("supports opt-in roleFirst pragmatic schema and thinkingBudget", async () => {
+  const { calls, result } = await classify(true, "roleFirst", note, ["melarang", true, 0, 10]);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].generationConfig.thinkingConfig).toEqual({ thinkingBudget: 256 });
+  expect(calls[0].generationConfig.responseJsonSchema.prefixItems[0].enum).toEqual([
+    "meminta", "melarang", "melaporkan", "rutin"
+  ]);
+  expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(0);
+});
+
+it("preserves safety invariants for roleFirst contradictions and high scores", async () => {
+  const high = await classify(true, "roleFirst", note, ["melarang", true, 90, 9]);
+  expect(JSON.parse(high.result.rawAnalysisText).risk_score).toBe(90);
+
+  const contradicted = await classify(true, "roleFirst", note, ["meminta", true, 10, 9], full);
+  expect(contradicted.calls.length).toBeGreaterThan(1);
+  expect(JSON.parse(contradicted.result.rawAnalysisText).risk_score).toBe(85);
 });

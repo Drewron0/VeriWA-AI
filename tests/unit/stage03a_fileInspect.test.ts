@@ -12,6 +12,7 @@ describe("Suite D - File Inspection, Magic Bytes, OOXML vs APK, Polyglots & Zip 
       MAX_BYTES
     );
     expect(res?.isApkLike).toBe(true);
+    expect(res?.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(res?.flags.some((f) => f.code === "FILE_HIDDEN_APK" && f.hardBlock)).toBe(true);
   });
 

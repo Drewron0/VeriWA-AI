@@ -100,6 +100,7 @@ For WhatsApp, follow the [bot setup guide](docs/WhatsApp.md) to pair GOWA and fo
 - [docs/TODO.md](docs/TODO.md)
 - [docs/QA_AND_EDGE_CASES.md](docs/QA_AND_EDGE_CASES.md)
 - [docs/NextValidationPlan.md](docs/NextValidationPlan.md)
+- [docs/OralDefenseGuide.md](docs/OralDefenseGuide.md)
 
 ## Security & Hygiene Notes
 

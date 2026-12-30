@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fileTypeFromBuffer } from "file-type";
 import yauzl from "yauzl";
 import { buildFlag, DANGEROUS_EXTENSIONS, DECEPTIVE_DOC_EXTENSIONS, LIMITS } from "../config/thresholds.js";
@@ -288,6 +289,8 @@ export async function inspectFile(
     };
   }
 
+  const sha256 = createHash("sha256").update(buffer).digest("hex");
+
   const customMagic = detectBinaryMagic(buffer);
   let detectedMime = customMagic?.mime ?? null;
   let detectedExt = customMagic?.ext ?? null;
@@ -334,6 +337,7 @@ export async function inspectFile(
       isEncryptedArchive: false,
       entryCount: 0,
       totalUncompressedBytes: 0,
+      sha256,
       flags
     };
   }
@@ -377,6 +381,7 @@ export async function inspectFile(
     isEncryptedArchive: zipSummary.isEncryptedArchive,
     entryCount: zipSummary.entryCount,
     totalUncompressedBytes: zipSummary.totalUncompressedBytes,
+    sha256,
     flags
   };
 }

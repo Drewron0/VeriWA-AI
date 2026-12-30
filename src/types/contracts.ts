@@ -99,6 +99,7 @@ export interface FileInspectionResult {
   isEncryptedArchive: boolean;
   entryCount: number;
   totalUncompressedBytes: number;
+  sha256?: string;
   flags: TechnicalFlag[];
 }
 

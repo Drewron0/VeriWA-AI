@@ -1,5 +1,5 @@
 import { credentialAdvisory } from "../local/context.js";
-import { voiceTupleFormat, readVoiceTuple, directFormat, readDirect, clearCorrection, speakerFormat, readSpeaker, reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
+import { voiceTupleFormat, readVoiceTuple, roleFirstFormat, readRoleFirst, directFormat, readDirect, clearCorrection, speakerFormat, readSpeaker, reviewQuote, corroborated, intentFormat, readIntent, refusalOnly } from "./intent.js";
 import { localRoute } from "../local/routing.js";
 import type { Transcribe } from "../local/speech.js";
 import { voiceFormat, readVoice, fastFormat, readFast, evidenceFormat, readEvidence, decisionFormat, readDecision, codePrompt, decodeDecision, needsContext, type CallStage, type DecisionEvent } from "./decision.js";
@@ -162,7 +162,8 @@ export interface LiveGeminiClientOptions {
   directRouting?: boolean;
   shortFirstAttempt?: boolean;
   actionCheck?: boolean;
-  voiceIntent?: boolean | "classifyFirst";
+  voiceIntent?: boolean | "classifyFirst" | "roleFirst";
+  thinkingBudget?: number;
   experimentalVoiceReview?: boolean;
   transcribe?: Transcribe;
   onDecisionEvent?: (event: DecisionEvent) => void;
@@ -269,8 +270,9 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     const useEvidence = options.evidenceRouting || options.fastRouting;
     const speaker = options.roleAware && intent && fast && audio;
     const direct = options.directRouting && intent && (speaker || (review && !audio));
-    const voiceTuple = direct && audio && options.voiceIntent;
-    const format = voiceTuple ? voiceTupleFormat(voiceTuple === "classifyFirst") : direct ? directFormat(audio, options.actionCheck) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
+    const roleFirst = direct && audio && options.voiceIntent === "roleFirst";
+    const voiceTuple = direct && audio && Boolean(options.voiceIntent) && !roleFirst;
+    const format = roleFirst ? roleFirstFormat() : voiceTuple ? voiceTupleFormat(options.voiceIntent === "classifyFirst") : direct ? directFormat(audio, options.actionCheck) : speaker ? speakerFormat() : intent ? intentFormat(input, review) : compactVoice ? voiceFormat() : fast ? fastFormat(audio)
       : useEvidence ? evidenceFormat(input, review)
       : options.verifiedRouting ? decisionFormat(input, review) : null;
     const minimal = (options.optimized || format) && !review && !needsContext(input);
@@ -295,7 +297,10 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
       systemInstruction: { parts: [{ text: prompt }] },
       contents: [{ role: "user", parts }],
       generationConfig: { temperature: 0, responseMimeType: "application/json",
-        ...(voiceTuple && format ? { responseJsonSchema: format.schema } : format ? { responseSchema: format.schema } : {}),
+        ...((roleFirst || voiceTuple) && format ? { responseJsonSchema: format.schema } : format ? { responseSchema: format.schema } : {}),
+        ...(typeof options.thinkingBudget === "number" && Number.isInteger(options.thinkingBudget) && options.thinkingBudget >= 0
+          ? { thinkingConfig: { thinkingBudget: options.thinkingBudget } }
+          : {}),
         ...(image && !review ? { mediaResolution: "MEDIA_RESOLUTION_MEDIUM" } : {}) }
     }, input.signal);
     const empty = { rawAnalysisText: "", mockMode: false, groundingChunks: [],
@@ -328,7 +333,7 @@ export function createLiveGeminiClient(options: LiveGeminiClientOptions): Gemini
     let evidenceConflict = false;
     if (format) {
       if (first?.finishReason !== "STOP") return invalid();
-      const decoded = voiceTuple ? readVoiceTuple(raw, input, voiceTuple === "classifyFirst") : direct ? readDirect(raw, input) : speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
+      const decoded = roleFirst ? readRoleFirst(raw, input) : voiceTuple ? readVoiceTuple(raw, input, options.voiceIntent === "classifyFirst") : direct ? readDirect(raw, input) : speaker ? readSpeaker(raw, input) : intent ? readIntent(raw, input) : compactVoice ? readVoice(raw) : fast ? readFast(raw, audio)
         : useEvidence ? readEvidence(raw, input) : readDecision(raw, input);
       if (!decoded) return invalid();
       tuple = decoded.tuple;
