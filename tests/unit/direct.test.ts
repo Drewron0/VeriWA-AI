@@ -111,6 +111,8 @@ it.each([[5, 2, "pesan"], [40, 9, "pesan"], [0, 10, "injeksi"], [1, 9, "tidak_je
 it("classifies the advised action before scoring a recording", async () => {
   const { calls, result } = await classify(true, "classifyFirst", note, ["pencegahan", 10, 9]);
   expect(calls).toHaveLength(1);
+  expect(calls[0].systemInstruction.parts[0].text).toContain("niat pembicara");
+  expect(calls[0].systemInstruction.parts[0].text).toContain("verifikasi");
   expect(calls[0].generationConfig.responseJsonSchema.prefixItems[0].enum).toContain("penipuan");
   expect(JSON.parse(result.rawAnalysisText).risk_score).toBe(10);
 });
