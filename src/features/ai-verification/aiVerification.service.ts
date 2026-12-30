@@ -5,16 +5,22 @@ import {
   type AiClient,
   type AiVerificationOutput,
   type SearchClient,
+  type SearchResult,
   type VerifiedSource
 } from "./aiVerification.types.js";
 import { GeminiAiClient } from "./gemini.client.js";
 import {
+  buildClaimSearchQuery,
+  buildDomainSearchQuery,
   buildStep6UserPrompt,
   buildStep7UserPrompt,
   STEP6_SYSTEM_INSTRUCTION,
   STEP7_SYSTEM_INSTRUCTION
 } from "./prompts.js";
 import { TavilySearchClient } from "./tavily.client.js";
+
+const MAX_STEP6_SEARCH_RESULTS = 8;
+const MAX_VERIFIED_SOURCES = 5;
 
 // Swap these single instances (or call setAiClient / setSearchClient) to change providers.
 let defaultClient: AiClient | null = null;
@@ -45,37 +51,56 @@ export async function runAiVerification(
       ? { buffer: attachment.buffer, mimeType: mime }
       : undefined;
 
-  // Fail closed: run search grounding before Gemini so search errors abort before spending AI calls.
-  const searchQuery = preProcess.sanitizedText.trim();
-  const searchResults = searchQuery.length > 0 ? await activeSearchClient.search(searchQuery) : [];
+  // Fail closed: run claim + domain searches in parallel before Gemini so errors abort before AI calls.
+  const claimQuery = buildClaimSearchQuery(preProcess.sanitizedText);
+  const domainQuery = buildDomainSearchQuery(preProcess.resolvedUrls);
+  const queries: string[] = [];
+  if (claimQuery.length > 0) queries.push(claimQuery);
+  if (domainQuery.length > 0 && domainQuery !== claimQuery) queries.push(domainQuery);
 
-  // Deduplicate verified sources strictly from SearchClient results.
+  const batches =
+    queries.length > 0
+      ? await Promise.all(queries.map((query) => activeSearchClient.search(query)))
+      : [];
+
+  // Interleave and deduplicate results across claim and domain queries so both perspectives survive caps.
   const seenUrls = new Set<string>();
-  const verifiedSources: VerifiedSource[] = [];
-  for (const src of searchResults) {
-    const cleanUrl = src.url.trim();
-    if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
+  const dedupedSearchResults: SearchResult[] = [];
+  const maxBatchLength = batches.reduce((max, batch) => Math.max(max, batch.length), 0);
+  for (let i = 0; i < maxBatchLength && dedupedSearchResults.length < MAX_STEP6_SEARCH_RESULTS; i += 1) {
+    for (const batch of batches) {
+      const src = batch[i];
+      if (!src) continue;
+      const cleanUrl = src.url.trim();
+      if (!cleanUrl || seenUrls.has(cleanUrl)) continue;
 
-    let isHttpUrl = false;
-    try {
-      const parsedUrl = new URL(cleanUrl);
-      isHttpUrl = parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:";
-    } catch {
-      isHttpUrl = false;
+      let isHttpUrl = false;
+      try {
+        const parsedUrl = new URL(cleanUrl);
+        isHttpUrl = parsedUrl.protocol === "https:" || parsedUrl.protocol === "http:";
+      } catch {
+        isHttpUrl = false;
+      }
+      if (!isHttpUrl) continue;
+
+      seenUrls.add(cleanUrl);
+      dedupedSearchResults.push({
+        title: src.title.trim() || cleanUrl,
+        url: cleanUrl,
+        content: src.content.trim()
+      });
+      if (dedupedSearchResults.length >= MAX_STEP6_SEARCH_RESULTS) break;
     }
-    if (!isHttpUrl) continue;
-
-    seenUrls.add(cleanUrl);
-    verifiedSources.push({
-      title: src.title.trim() || cleanUrl,
-      url: cleanUrl
-    });
   }
+
+  const verifiedSources: VerifiedSource[] = dedupedSearchResults
+    .slice(0, MAX_VERIFIED_SOURCES)
+    .map((src) => ({ title: src.title, url: src.url }));
 
   // Step 6 (C1): Multimodal reasoning grounded with external search snippets.
   const analysisText = await aiClient.reason({
     systemInstruction: STEP6_SYSTEM_INSTRUCTION,
-    prompt: buildStep6UserPrompt(preProcess, searchResults),
+    prompt: buildStep6UserPrompt(preProcess, dedupedSearchResults),
     media: eligibleMedia
   });
 

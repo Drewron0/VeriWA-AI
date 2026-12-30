@@ -9,6 +9,7 @@ import {
 
 const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 const DEFAULT_GEMINI_TIMEOUT_MS = 15_000;
+const DEFAULT_GEMINI_TEMPERATURE = 0.1;
 
 export class GeminiAiClient implements AiClient {
   private readonly ai: GoogleGenAI;
@@ -43,6 +44,7 @@ export class GeminiAiClient implements AiClient {
       contents,
       config: {
         systemInstruction: request.systemInstruction,
+        temperature: DEFAULT_GEMINI_TEMPERATURE,
         abortSignal: AbortSignal.timeout(this.timeoutMs)
       }
     });
@@ -56,6 +58,7 @@ export class GeminiAiClient implements AiClient {
       contents: request.prompt,
       config: {
         systemInstruction: request.systemInstruction,
+        temperature: DEFAULT_GEMINI_TEMPERATURE,
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
