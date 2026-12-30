@@ -90,6 +90,25 @@ Untuk menguji apakah batas utama berasal dari **prompt** atau **kapasitas penala
 - **Batasan & trade-off:** Enam klip tersisa (`W-18`, `W-15`, `W-13`, `W-04`, `W-21`, `W-12`) berhenti karena batas harian *free tier* `gemini-3-flash-preview`, dan biaya token/latensinya ~3× lebih tinggi (905,3 token, 5,3 dtk) akibat *thinking tokens*. Default repo tetap `gemini-3.1-flash-lite` untuk kuota/kecepatan; gunakan `GEMINI_MODEL=gemini-3-flash-preview` saat akurasi audio menjadi prioritas dan kuota memadai.
 - **Arsip log:** [pilot-role-first-cascade-35fl.jsonl](../data/eval/clarity/pilot-role-first-cascade-35fl.jsonl) dan [pilot-role-first-3flash.jsonl](../data/eval/clarity/pilot-role-first-3flash.jsonl).
 
+### Uji lanjutan *Role-First* (`notes`) & suara manusia asli (Common Voice CC0)
+
+1. **`notes` (48 klip) dengan `gemini-3.1-flash-lite` + *Role-First* (`thinkingBudget: 0`)** ([pilot-role-first-31fl.jsonl](../data/eval/notes/pilot-role-first-31fl.jsonl)):
+   - Hasil: **37/48 (77,1%, Recall 95,8%, FPR 41,7%, Macro-F1 0,762, 369,2 token, 2.739 ms)** — mengungguli `2201bcc` (36/48) namun masih di bawah **V3** (40/48) dan `naive` (41/48).
+   - Berhasil memperbaiki **`Y-01`** (`melaporkan`, skor `20`) yang sebelumnya gagal di semua model `flash-lite`, namun melewatkan `Y-48` (`melaporkan`, skor `10`).
+   - Temuan penting: pada **`Y-03`, `Y-17`, `Y-33`, dan `Y-39`**, `gemini-3.1-flash-lite` sebenarnya mengenali **`stance: "melarang"`** namun tetap memberi skor `85–95` (berbeda dari `gemini-3-flash-preview` yang memberi skor `0`). Karena `Y-42` (ancaman) juga berlabel `melarang`, jangan pernah menurunkan skor `melarang` secara otomatis.
+2. **Uji `thinkingBudget: 256` pada `gemini-3-flash-preview` (`clarity`)** ([pilot-role-first-3flash-b256.jsonl](../data/eval/clarity/pilot-role-first-3flash-b256.jsonl)):
+   - Dibatalkan setelah 2 berhasil / 3 timeout (20 dtk): `W-24` turun ke **380t (`th=0t`, OK)**, tetapi `W-19` tetap **989t (`th=618t`, OK)** dan respons lebih lambat daripada mode default.
+3. **Uji FPR pada suara manusia Indonesia asli — Mozilla Common Voice v27.0 (`CC0`)** ([manifest.json](../data/eval/human_cv/manifest.json), 18 klip dari 6 chunk via `Sparkplugx1904/Indonesian-Speech-Dataset`; file `.wav` tidak di-commit):
+
+| Metode (`gemini-3.1-flash-lite`) | Benar (aman) | Alarm palsu (FPR) | Token/klip | Rerata ms | Catatan kalibrasi `yakin` |
+|---|---:|---:|---:|---:|---|
+| **V3 aktif** | 17/18 | **1/18 (5,6%)** | **197,4** | **1.961** | **Bug ditemukan:** 17/17 klip aman mengeluarkan `yakin: 1` (skala ambigu → memicu eskalasi berlebih di produksi) |
+| ***Role-First*** | **16/16** | **0/16 (0,0%)** | 218,4 | 2.957 | Stabil (`yakin: 9–10`; 2 timeout: `CV-01`, `CV-08`; `CV-18` = `meminta/true:20` memicu guard kontradiksi) |
+
+- **Kesimpulan paling penting:** Lonjakan alarm palsu tinggi sebelumnya (`87,5%–100%` FPR pada eSpeak NG) **terbukti didominasi artefak suara robotik TTS**. Pada **suara manusia asli (`Common Voice CC0`)** maupun **Piper neural**, FPR turun drastis ke **0%–6,3%**.
+- **Batasan jujur:** Klip Common Voice hanya berisi **ucapan aman** (*read speech*), sehingga uji ini memvalidasi **FPR suara manusia asli**, bukan *recall* ancaman pada suara penipu asli.
+- **Arsip log:** [v3_31fl.jsonl](../data/eval/human_cv/v3_31fl.jsonl) dan [rolefirst_31fl.jsonl](../data/eval/human_cv/rolefirst_31fl.jsonl).
+
 ## Revisi saat ini dan validasi lanjutan
 
 Detektor `2201bcc` memakai `APP_MODE=live`, `LOCAL_ROUTING=true`, `LOCAL_SPEECH=false`. Untuk audio yang memenuhi syarat, Gemini mengklasifikasikan tindakan lebih dulu, lalu memberi skor dan keyakinan dalam satu jawaban. Kategori penipuan dengan skor rendah memicu pemeriksaan ulang. Label pencegahan tidak pernah menurunkan skor tinggi. Ambang dan aturan keamanan tetap.

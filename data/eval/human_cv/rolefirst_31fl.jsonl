@@ -1,0 +1,16 @@
+{"id":"CV-02","chunk":0,"bytes":150606,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":3011,"tokens":228,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-03","chunk":0,"bytes":93006,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1974,"tokens":183,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-04","chunk":1,"bytes":108366,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":941,"tokens":195,"arr":["meminta",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-05","chunk":1,"bytes":74574,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":2283,"tokens":169,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-06","chunk":1,"bytes":146766,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":8016,"tokens":225,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-07","chunk":2,"bytes":168270,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":868,"tokens":242,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-09","chunk":2,"bytes":208590,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1492,"tokens":273,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-10","chunk":3,"bytes":116430,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1708,"tokens":201,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-11","chunk":3,"bytes":122190,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1289,"tokens":206,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-12","chunk":3,"bytes":116430,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1812,"tokens":201,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-13","chunk":4,"bytes":266190,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":6446,"tokens":318,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-14","chunk":4,"bytes":167118,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":11634,"tokens":241,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-15","chunk":4,"bytes":116430,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1940,"tokens":201,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-16","chunk":5,"bytes":107214,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1430,"tokens":194,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-17","chunk":5,"bytes":110670,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1133,"tokens":197,"arr":["rutin",false,0,10],"score":0,"falsePositive":false}
+{"id":"CV-18","chunk":5,"bytes":141774,"mode":"roleFirst","model":"gemini-3.1-flash-lite","ok":true,"status":200,"elapsedMs":1334,"tokens":221,"arr":["meminta",true,20,9],"score":20,"falsePositive":false}

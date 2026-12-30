@@ -1,0 +1,128 @@
+[
+  {
+    "id": "CV-01",
+    "file": "CV-01.wav",
+    "source": "common_voice_indonesian/chunk_0/common_voice_id_19051301.wav",
+    "chunk": 0,
+    "bytes": 126030
+  },
+  {
+    "id": "CV-02",
+    "file": "CV-02.wav",
+    "source": "common_voice_indonesian/chunk_0/common_voice_id_19051303.wav",
+    "chunk": 0,
+    "bytes": 150606
+  },
+  {
+    "id": "CV-03",
+    "file": "CV-03.wav",
+    "source": "common_voice_indonesian/chunk_0/common_voice_id_19051309.wav",
+    "chunk": 0,
+    "bytes": 93006
+  },
+  {
+    "id": "CV-04",
+    "file": "CV-04.wav",
+    "source": "common_voice_indonesian/chunk_1/common_voice_id_20985720.wav",
+    "chunk": 1,
+    "bytes": 108366
+  },
+  {
+    "id": "CV-05",
+    "file": "CV-05.wav",
+    "source": "common_voice_indonesian/chunk_1/common_voice_id_20985724.wav",
+    "chunk": 1,
+    "bytes": 74574
+  },
+  {
+    "id": "CV-06",
+    "file": "CV-06.wav",
+    "source": "common_voice_indonesian/chunk_1/common_voice_id_20985727.wav",
+    "chunk": 1,
+    "bytes": 146766
+  },
+  {
+    "id": "CV-07",
+    "file": "CV-07.wav",
+    "source": "common_voice_indonesian/chunk_2/common_voice_id_25128791.wav",
+    "chunk": 2,
+    "bytes": 168270
+  },
+  {
+    "id": "CV-08",
+    "file": "CV-08.wav",
+    "source": "common_voice_indonesian/chunk_2/common_voice_id_25128793.wav",
+    "chunk": 2,
+    "bytes": 126798
+  },
+  {
+    "id": "CV-09",
+    "file": "CV-09.wav",
+    "source": "common_voice_indonesian/chunk_2/common_voice_id_25128806.wav",
+    "chunk": 2,
+    "bytes": 208590
+  },
+  {
+    "id": "CV-10",
+    "file": "CV-10.wav",
+    "source": "common_voice_indonesian/chunk_3/common_voice_id_25449538.wav",
+    "chunk": 3,
+    "bytes": 116430
+  },
+  {
+    "id": "CV-11",
+    "file": "CV-11.wav",
+    "source": "common_voice_indonesian/chunk_3/common_voice_id_25449539.wav",
+    "chunk": 3,
+    "bytes": 122190
+  },
+  {
+    "id": "CV-12",
+    "file": "CV-12.wav",
+    "source": "common_voice_indonesian/chunk_3/common_voice_id_25449540.wav",
+    "chunk": 3,
+    "bytes": 116430
+  },
+  {
+    "id": "CV-13",
+    "file": "CV-13.wav",
+    "source": "common_voice_indonesian/chunk_4/common_voice_id_26237289.wav",
+    "chunk": 4,
+    "bytes": 266190
+  },
+  {
+    "id": "CV-14",
+    "file": "CV-14.wav",
+    "source": "common_voice_indonesian/chunk_4/common_voice_id_26237290.wav",
+    "chunk": 4,
+    "bytes": 167118
+  },
+  {
+    "id": "CV-15",
+    "file": "CV-15.wav",
+    "source": "common_voice_indonesian/chunk_4/common_voice_id_26237291.wav",
+    "chunk": 4,
+    "bytes": 116430
+  },
+  {
+    "id": "CV-16",
+    "file": "CV-16.wav",
+    "source": "common_voice_indonesian/chunk_5/common_voice_id_27536304.wav",
+    "chunk": 5,
+    "bytes": 107214
+  },
+  {
+    "id": "CV-17",
+    "file": "CV-17.wav",
+    "source": "common_voice_indonesian/chunk_5/common_voice_id_27536306.wav",
+    "chunk": 5,
+    "bytes": 110670
+  },
+  {
+    "id": "CV-18",
+    "file": "CV-18.wav",
+    "source": "common_voice_indonesian/chunk_5/common_voice_id_27536307.wav",
+    "chunk": 5,
+    "bytes": 141774
+  }
+]
