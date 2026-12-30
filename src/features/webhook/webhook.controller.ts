@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { sendGowaReply } from "./gowa.client.js";
-import { checkSenderRateLimit, RATE_LIMIT_COOLDOWN_MESSAGE } from "./rateLimiter.js";
+import { RATE_LIMIT_COOLDOWN_MESSAGE, senderRateLimiter } from "./rateLimiter.js";
 import { processContent } from "./webhook.processor.js";
 import { gowaMessageWebhookSchema, type IncomingMessage } from "./webhook.types.js";
 
@@ -59,7 +59,8 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
-  const rateDecision = checkSenderRateLimit(payload.from);
+  // Rate Limit
+  const rateDecision = senderRateLimiter.check(payload.from);
   if (rateDecision === "limit_silent") {
     console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: false }));
     res.status(200).json({ ok: true, receivedAt });

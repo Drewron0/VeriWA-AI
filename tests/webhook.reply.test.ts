@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
-import { resetSenderRateLimiter } from "../src/features/webhook/rateLimiter.js";
+import { senderRateLimiter } from "../src/features/webhook/rateLimiter.js";
 import { processContent } from "../src/features/webhook/webhook.processor.js";
 
 const TEST_SECRET = "test-webhook-secret-value-123456";
@@ -35,7 +35,7 @@ describe("POST /webhook/gowa auto-reply", () => {
   let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
 
   beforeEach(() => {
-    resetSenderRateLimiter();
+    senderRateLimiter.clear();
     prevSecret = process.env.GOWA_WEBHOOK_SECRET;
     prevBaseUrl = process.env.GOWA_BASE_URL;
     prevUser = process.env.GOWA_BASIC_USER;
@@ -55,7 +55,7 @@ describe("POST /webhook/gowa auto-reply", () => {
   });
 
   afterEach(() => {
-    resetSenderRateLimiter();
+    senderRateLimiter.clear();
     vi.restoreAllMocks();
     if (prevSecret === undefined) delete process.env.GOWA_WEBHOOK_SECRET;
     else process.env.GOWA_WEBHOOK_SECRET = prevSecret;

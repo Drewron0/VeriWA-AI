@@ -3,9 +3,9 @@ import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src/app.js";
 import {
-  FixedWindowRateLimiter,
   RATE_LIMIT_COOLDOWN_MESSAGE,
-  resetSenderRateLimiter
+  RateLimiter,
+  senderRateLimiter
 } from "../src/features/webhook/rateLimiter.js";
 
 const TEST_SECRET = "test-webhook-secret-value-123456";
@@ -32,15 +32,18 @@ function buildMessageBody(from: string, id: string, overrides?: Record<string, u
   });
 }
 
-describe("FixedWindowRateLimiter", () => {
+describe("RateLimiter", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-30T00:00:00Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("allows 5 messages, sends one cooldown notice on 6th, and drops 7th+", () => {
-    const now = 1_000_000;
-    const limiter = new FixedWindowRateLimiter({
-      windowMs: 60_000,
-      maxRequests: 5,
-      maxEntries: 100,
-      now: () => now
-    });
+    const limiter = new RateLimiter(5, 60_000, 100);
 
     try {
       for (let i = 0; i < 5; i += 1) {
@@ -55,12 +58,7 @@ describe("FixedWindowRateLimiter", () => {
   });
 
   it("tracks quotas independently per sender", () => {
-    const limiter = new FixedWindowRateLimiter({
-      windowMs: 60_000,
-      maxRequests: 5,
-      maxEntries: 100,
-      now: () => 1_000_000
-    });
+    const limiter = new RateLimiter(5, 60_000, 100);
 
     try {
       for (let i = 0; i < 5; i += 1) {
@@ -74,13 +72,7 @@ describe("FixedWindowRateLimiter", () => {
   });
 
   it("resets quota after the window expires", () => {
-    let clock = 1_000_000;
-    const limiter = new FixedWindowRateLimiter({
-      windowMs: 60_000,
-      maxRequests: 5,
-      maxEntries: 100,
-      now: () => clock
-    });
+    const limiter = new RateLimiter(5, 60_000, 100);
 
     try {
       for (let i = 0; i < 5; i += 1) {
@@ -88,33 +80,22 @@ describe("FixedWindowRateLimiter", () => {
       }
       expect(limiter.check("628111111111@s.whatsapp.net")).toBe("limit_with_notice");
 
-      clock += 60_000;
+      vi.advanceTimersByTime(60_000);
       expect(limiter.check("628111111111@s.whatsapp.net")).toBe("allow");
     } finally {
       limiter.dispose();
     }
   });
 
-  it("enforces maxEntries bound by evicting expired or oldest entries", () => {
-    let clock = 1_000_000;
-    const limiter = new FixedWindowRateLimiter({
-      windowMs: 60_000,
-      maxRequests: 5,
-      maxEntries: 2,
-      now: () => clock
-    });
+  it("enforces maxEntries bound by evicting the oldest entry", () => {
+    const limiter = new RateLimiter(1, 60_000, 2);
 
     try {
       expect(limiter.check("628100000001@s.whatsapp.net")).toBe("allow");
-      clock += 1_000;
       expect(limiter.check("628100000002@s.whatsapp.net")).toBe("allow");
-      clock += 1_000;
+      // Adding sender 3 evicts sender 1 (oldest), so sender 1 starts fresh instead of hitting limit.
       expect(limiter.check("628100000003@s.whatsapp.net")).toBe("allow");
-      expect(limiter.size()).toBeLessThanOrEqual(2);
-
-      // Sender 1 was evicted as oldest entry, so it starts fresh.
       expect(limiter.check("628100000001@s.whatsapp.net")).toBe("allow");
-      expect(limiter.size()).toBeLessThanOrEqual(2);
     } finally {
       limiter.dispose();
     }
@@ -126,25 +107,19 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
   let prevBaseUrl: string | undefined;
   let prevUser: string | undefined;
   let prevPass: string | undefined;
-  let prevWindow: string | undefined;
-  let prevMax: string | undefined;
   let fetchSpy: ReturnType<typeof vi.spyOn<typeof globalThis, "fetch">>;
 
   beforeEach(() => {
-    resetSenderRateLimiter();
+    senderRateLimiter.clear();
     prevSecret = process.env.GOWA_WEBHOOK_SECRET;
     prevBaseUrl = process.env.GOWA_BASE_URL;
     prevUser = process.env.GOWA_BASIC_USER;
     prevPass = process.env.GOWA_BASIC_PASS;
-    prevWindow = process.env.RATE_LIMIT_WINDOW_MS;
-    prevMax = process.env.RATE_LIMIT_MAX_REQUESTS;
 
     process.env.GOWA_WEBHOOK_SECRET = TEST_SECRET;
     process.env.GOWA_BASE_URL = "http://gowa:3000";
     process.env.GOWA_BASIC_USER = TEST_USER;
     process.env.GOWA_BASIC_PASS = TEST_PASS;
-    delete process.env.RATE_LIMIT_WINDOW_MS;
-    delete process.env.RATE_LIMIT_MAX_REQUESTS;
 
     fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(JSON.stringify({ code: "SUCCESS" }), {
@@ -155,7 +130,7 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
   });
 
   afterEach(() => {
-    resetSenderRateLimiter();
+    senderRateLimiter.clear();
     vi.restoreAllMocks();
 
     if (prevSecret === undefined) delete process.env.GOWA_WEBHOOK_SECRET;
@@ -166,10 +141,6 @@ describe("POST /webhook/gowa per-sender rate limiting", () => {
     else process.env.GOWA_BASIC_USER = prevUser;
     if (prevPass === undefined) delete process.env.GOWA_BASIC_PASS;
     else process.env.GOWA_BASIC_PASS = prevPass;
-    if (prevWindow === undefined) delete process.env.RATE_LIMIT_WINDOW_MS;
-    else process.env.RATE_LIMIT_WINDOW_MS = prevWindow;
-    if (prevMax === undefined) delete process.env.RATE_LIMIT_MAX_REQUESTS;
-    else process.env.RATE_LIMIT_MAX_REQUESTS = prevMax;
   });
 
   it("replies Hello for 5 messages, sends 1 English cooldown notice on 6th, and drops 7th", async () => {
