@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { sendGowaReply } from "./gowa.client.js";
+import { checkSenderRateLimit, RATE_LIMIT_COOLDOWN_MESSAGE } from "./rateLimiter.js";
 import { processContent } from "./webhook.processor.js";
 import { gowaMessageWebhookSchema, type IncomingMessage } from "./webhook.types.js";
 
@@ -58,6 +59,13 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     return;
   }
 
+  const rateDecision = checkSenderRateLimit(payload.from);
+  if (rateDecision === "limit_silent") {
+    console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: false }));
+    res.status(200).json({ ok: true, receivedAt });
+    return;
+  }
+
   const message: IncomingMessage = {
     id: payload.id,
     chatId: payload.chat_id,
@@ -65,7 +73,14 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     body: payload.body,
     deviceId
   };
-  const replyText = processContent(message);
+
+  let replyText: string;
+  if (rateDecision === "limit_with_notice") {
+    console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
+    replyText = RATE_LIMIT_COOLDOWN_MESSAGE;
+  } else {
+    replyText = processContent(message);
+  }
 
   try {
     await sendGowaReply({
@@ -76,7 +91,7 @@ export async function handleGowaWebhook(req: Request, res: Response): Promise<vo
     });
     console.log(JSON.stringify({ event: "webhook_replied", receivedAt }));
   } catch (err) {
-    // Still return 200 so GOWA does not retry 5x and send duplicate replies.
+    // Still return 200 so GOWA knows their webhook is received although error
     console.error(
       JSON.stringify({
         event: "webhook_reply_failed",

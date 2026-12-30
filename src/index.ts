@@ -1,5 +1,6 @@
 import "dotenv/config";
 import { app } from "./app.js";
+import { disposeSenderRateLimiter } from "./features/webhook/rateLimiter.js";
 
 // Gowa Secret Check
 const webhookSecret = process.env.GOWA_WEBHOOK_SECRET?.trim() ?? "";
@@ -32,12 +33,14 @@ function shutdown(signal: string): void {
   console.log(JSON.stringify({ event: "server_shutting_down", signal }));
 
   const forceTimer = setTimeout(() => {
+    disposeSenderRateLimiter();
     process.exit(0);
   }, 5_000);
   forceTimer.unref();
 
   server.close(() => {
     clearTimeout(forceTimer);
+    disposeSenderRateLimiter();
     console.log(JSON.stringify({ event: "server_stopped", signal }));
     process.exit(0);
   });
