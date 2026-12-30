@@ -1,5 +1,5 @@
 import { LIMITS } from "../config/thresholds.js";
-import type { SafeBrowsingAdapter, SafeBrowsingResult } from "../types/contracts.js";
+import type { SafeBrowsingAdapter, SafeBrowsingResult, SafeBrowsingThreatType } from "../types/contracts.js";
 
 export interface SafeBrowsingClientOptions {
   apiKey: string;
@@ -72,7 +72,7 @@ export function createSafeBrowsingClient(options: SafeBrowsingClientOptions): Sa
       const payload = {
         client: { clientId: "veriwa-ai", clientVersion: "1.0.0" },
         threatInfo: {
-          threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE"],
+          threatTypes: ["MALWARE", "SOCIAL_ENGINEERING", "UNWANTED_SOFTWARE", "POTENTIALLY_HARMFUL_APPLICATION"],
           platformTypes: ["ANY_PLATFORM"],
           threatEntryTypes: ["URL"],
           threatEntries: uniqueUrls.map((url) => ({ url }))
@@ -97,13 +97,16 @@ export function createSafeBrowsingClient(options: SafeBrowsingClientOptions): Sa
 
         const data = (await res.json()) as GsbResponse;
         recordSuccess();
-        const matches = new Map<string, "MALWARE" | "SOCIAL_ENGINEERING" | "UNWANTED_SOFTWARE">();
+        const matches = new Map<string, SafeBrowsingThreatType>();
         for (const match of data.matches ?? []) {
           const matchedUrl = match.threat?.url;
           const threatType = match.threatType;
           if (
             matchedUrl &&
-            (threatType === "MALWARE" || threatType === "SOCIAL_ENGINEERING" || threatType === "UNWANTED_SOFTWARE")
+            (threatType === "MALWARE" ||
+              threatType === "SOCIAL_ENGINEERING" ||
+              threatType === "UNWANTED_SOFTWARE" ||
+              threatType === "POTENTIALLY_HARMFUL_APPLICATION")
           ) {
             matches.set(matchedUrl, threatType);
           }

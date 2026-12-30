@@ -566,7 +566,11 @@ export async function inspectUrlsAndRegex(
     for (const info of resolvedUrls) {
       const threat = gsb.matches.get(info.finalUrl) ?? gsb.matches.get(info.originalUrl) ?? null;
       info.safeBrowsingThreat = threat;
-      if (threat === "MALWARE" || threat === "UNWANTED_SOFTWARE") {
+      if (
+        threat === "MALWARE" ||
+        threat === "UNWANTED_SOFTWARE" ||
+        threat === "POTENTIALLY_HARMFUL_APPLICATION"
+      ) {
         flags.push(buildFlag("URL_SAFE_BROWSING_MALWARE", `Safe Browsing menandai ${threat}.`));
       } else if (threat === "SOCIAL_ENGINEERING") {
         flags.push(buildFlag("URL_SAFE_BROWSING_PHISHING", `Safe Browsing menandai SOCIAL_ENGINEERING.`));

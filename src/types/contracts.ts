@@ -65,6 +65,12 @@ export interface TechnicalFlag {
   degraded?: boolean;
 }
 
+export type SafeBrowsingThreatType =
+  | "MALWARE"
+  | "SOCIAL_ENGINEERING"
+  | "UNWANTED_SOFTWARE"
+  | "POTENTIALLY_HARMFUL_APPLICATION";
+
 export interface ResolvedUrlInfo {
   originalUrl: string;
   finalUrl: string;
@@ -80,7 +86,7 @@ export interface ResolvedUrlInfo {
     | "http_error"
     | "dangerous_scheme";
   downgradedToHttp: boolean;
-  safeBrowsingThreat?: "MALWARE" | "SOCIAL_ENGINEERING" | "UNWANTED_SOFTWARE" | null;
+  safeBrowsingThreat?: SafeBrowsingThreatType | null;
 }
 
 export interface FileInspectionResult {
@@ -221,7 +227,7 @@ export interface PipelineRunResult {
 }
 
 export interface SafeBrowsingResult {
-  matches: Map<string, "MALWARE" | "SOCIAL_ENGINEERING" | "UNWANTED_SOFTWARE">;
+  matches: Map<string, SafeBrowsingThreatType>;
   degraded: boolean;
   circuitOpen: boolean;
 }

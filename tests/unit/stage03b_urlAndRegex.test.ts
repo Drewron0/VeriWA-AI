@@ -169,6 +169,24 @@ describe("Suites E (extraction), F (GSB/typosquat), G (regex/PII)", () => {
     );
     expect(res.flags.some((f) => f.code === "TEXT_OTP_SOLICITATION")).toBe(true);
   });
+
+  it("flags Safe Browsing POTENTIALLY_HARMFUL_APPLICATION (malicious APK URLs) as hardBlock malware", async () => {
+    const phaGsb: SafeBrowsingAdapter = {
+      getCircuitState: () => "closed",
+      checkUrls: async (urls) => ({
+        matches: new Map(urls.map((u) => [u, "POTENTIALLY_HARMFUL_APPLICATION" as const])),
+        degraded: false,
+        circuitOpen: false
+      })
+    };
+    const res = await inspectUrlsAndRegex(normalizeText("Unduh di https://contoh-apk.xyz/undangan.apk"), {
+      safeBrowsing: phaGsb,
+      shortlinkResolver: passthroughResolver,
+      shortlinkTimeoutMs: 1000,
+      shortlinkMaxHops: 5
+    });
+    expect(res.flags.some((f) => f.code === "URL_SAFE_BROWSING_MALWARE" && f.hardBlock)).toBe(true);
+  });
 });
 
 it.each([

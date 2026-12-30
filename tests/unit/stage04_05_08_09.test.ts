@@ -223,6 +223,31 @@ describe("Suites H (Scoring/Routing), J (Guardrail/Provenance), K (WA Formatting
     });
     expect(poisonedLocal.status).toBe("Mencurigakan");
     expect(poisonedLocal.isLocalUnindexed).toBe(false);
+
+    // High LLM risk_score must never be overridden down to "Tidak ditemukan indikasi" by is_local_unindexed.
+    const highScoreLocal = await runStage08Guardrail({
+      ruleScore: { technicalFlags: [], ruleFloor: 0, hasHardBlockTrigger: false, degradedDependencies: [] },
+      route: { path: "ai_analysis", reasonCode: "TEST" },
+      analysis: {
+        kategori: "penipuan_klasik",
+        risk_score: 90,
+        alasan: ["Waspadai domain palsu klikbca-promo.xyz tanpa tautan slash."],
+        confidence: 0.9,
+        klaim_utama: [],
+        is_local_unindexed: true,
+        groundingChunks: [],
+        tokenUsage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+        mockMode: false
+      },
+      thresholds: DEFAULT_THRESHOLDS,
+      geminiDegraded: false,
+      tokenUsage: { inputTokens: 1, outputTokens: 1, totalTokens: 2 },
+      stageTimingsMs: {},
+      mockMode: false
+    });
+    expect(highScoreLocal.status).toBe("Berbahaya");
+    expect(highScoreLocal.isLocalUnindexed).toBe(false);
+    expect(highScoreLocal.reasons.join(" ")).not.toContain("klikbca-promo.xyz");
   });
 
   it("K-01/K-02 formats native WhatsApp reply without HTML/double-asterisk and truncates safely by line", () => {

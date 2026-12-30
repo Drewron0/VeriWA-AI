@@ -13,7 +13,7 @@ import type {
 } from "../types/contracts.js";
 
 const PROSE_URL_RE = /\b(?:https?|hxxps?):\/\/[^\s<>"']+/gi;
-const PROSE_DOMAIN_RE = /\b[a-z0-9-]+\.(?:xyz|top|click|tk|ml|ga|cf|gq|zip|mov|icu|vip|shop|buzz|loan|co\.id|go\.id|com|id|net|org)\/[^\s<>"']*/gi;
+const PROSE_DOMAIN_RE = /\b(?:[a-z0-9-]+\.)+(?:xyz|top|click|tk|ml|ga|cf|gq|zip|mov|icu|vip|shop|buzz|loan|co\.id|go\.id|com|id|net|org)(?:\/[^\s<>"']*)?(?=$|[\s.,;:!?)"'])/gi;
 const INTERNAL_TAG_RE = /<\/?\s*(?:user_message|quoted_message|deterministic_signals|system|instructions|assistant)\b[^>]*>/gi;
 const OVERCONFIDENT_SAFETY_RE = /\b(?:100%\s*aman|pasti\s+asli|dijamin\s+aman|dijamin\s+asli|terbukti\s+aman)\b/gi;
 
@@ -195,7 +195,11 @@ export async function runStage08Guardrail(params: {
   const finalScore = Math.max(0, Math.min(100, Math.max(ruleScore.ruleFloor, llmScore ?? 0)));
 
   const hasConcreteThreatFlag = ruleScore.technicalFlags.some((f) => f.hardBlock || f.weight >= 35);
-  const isLocalUnindexed = Boolean(analysis?.is_local_unindexed) && !hasConcreteThreatFlag;
+  // Local/unindexed status must never suppress a high finalScore or concrete technical threat.
+  const isLocalUnindexed =
+    Boolean(analysis?.is_local_unindexed) &&
+    !hasConcreteThreatFlag &&
+    finalScore < thresholds.suspiciousThreshold;
 
   let status: VerdictStatus = route.path === "hard_block" ? "Berbahaya" : mapStatus(finalScore, thresholds);
   if (isLocalUnindexed && ruleScore.ruleFloor < thresholds.suspiciousThreshold) {
