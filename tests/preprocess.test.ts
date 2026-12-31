@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hashAndInspectStream } from "../src/features/preprocess/fileInspector.js";
 import { runPreProcess } from "../src/features/preprocess/preprocess.service.js";
 import type { PreProcessOutput } from "../src/features/preprocess/preprocess.types.js";
-import { decideRoute } from "../src/features/preprocess/router.js";
+import { decideRoute } from "../src/features/preprocess/decisionRoute.js";
 import { decodeSafeBrowsingV5Protobuf } from "../src/features/preprocess/urlInspector.js";
 
 function buildStoredZip(entryName: string, content: Buffer = Buffer.from("synthetic")): Buffer {
