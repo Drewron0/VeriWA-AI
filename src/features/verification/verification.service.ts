@@ -1,13 +1,15 @@
 import { runAiVerification } from "../ai-verification/aiVerification.service.js";
-import { runPreProcess } from "../preprocess/preprocess.service.js";
 import { decideRoute } from "../preprocess/decisionRoute.js";
-import { downloadGowaMedia } from "./gowa.client.js";
+import { runPreProcess } from "../preprocess/preprocess.service.js";
+import { downloadGowaMedia } from "../webhook/gowa.client.js";
+import type { IncomingMessage } from "../webhook/webhook.types.js";
+import { applyPostProcessingGuardrail } from "./guardrail.js";
 import {
   formatDegradedFallback,
   HARD_BLOCK_MESSAGE,
   TOO_BRIEF_MESSAGE
 } from "./replyMessages.js";
-import type { IncomingMessage } from "./webhook.types.js";
+import { formatVerdictForWhatsApp } from "./whatsappFormatter.js";
 
 export async function processContent(message: IncomingMessage): Promise<string> {
   const attachment = message.hasAttachment
@@ -63,30 +65,23 @@ export async function processContent(message: IncomingMessage): Promise<string> 
       : undefined;
 
   try {
-    const verdict = await runAiVerification(output, aiAttachment);
+    const aiVerdict = await runAiVerification(output, aiAttachment);
+    const finalVerdict = applyPostProcessingGuardrail(output, aiVerdict);
     console.log(
       JSON.stringify({
         event: "ai_verification_complete",
-        kategori: verdict.kategori,
-        riskScore: verdict.riskScore,
-        confidence: verdict.confidence,
-        sourceCount: verdict.verifiedSources.length
+        status: finalVerdict.status,
+        kategori: finalVerdict.kategori,
+        llmScore: finalVerdict.llmScore,
+        ruleFloor: finalVerdict.ruleFloor,
+        finalScore: finalVerdict.finalScore,
+        floorApplied: finalVerdict.floorApplied,
+        confidence: finalVerdict.confidence,
+        sourceCount: finalVerdict.verifiedSources.length
       })
     );
 
-    const lines = [
-      `Kategori: ${verdict.kategori}`,
-      `Skor Risiko: ${verdict.riskScore}/100`,
-      `Confidence level : ${verdict.confidence}`,
-      `Alasan: ${verdict.alasan}`
-    ];
-    if (verdict.verifiedSources.length > 0) {
-      lines.push("Sumber:");
-      for (const src of verdict.verifiedSources) {
-        lines.push(`- ${src.title}: ${src.url}`);
-      }
-    }
-    return lines.join("\n");
+    return formatVerdictForWhatsApp(finalVerdict);
   } catch (err) {
     console.error(
       JSON.stringify({

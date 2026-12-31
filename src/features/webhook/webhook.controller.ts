@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import { sendGowaReply } from "./gowa.client.js";
 import { messageDeduplicator } from "./messageDeduplicator.js";
 import { RATE_LIMIT_COOLDOWN_MESSAGE, senderRateLimiter } from "./rateLimiter.js";
-import { processContent } from "./webhook.processor.js";
+import { processContent } from "../verification/verification.service.js";
 import { gowaMessageWebhookSchema, type IncomingMessage } from "./webhook.types.js";
 
 // Single stateless webhook receiver for GOWA (protected by HMAC-SHA256 middleware).

@@ -8,7 +8,7 @@ import {
   RateLimiter,
   senderRateLimiter
 } from "../src/features/webhook/rateLimiter.js";
-import { TOO_BRIEF_MESSAGE } from "../src/features/webhook/replyMessages.js";
+import { TOO_BRIEF_MESSAGE } from "../src/features/verification/replyMessages.js";
 
 const TEST_SECRET = "test-webhook-secret-value-123456";
 const TEST_USER = "gowa-admin";

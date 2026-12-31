@@ -15,8 +15,8 @@ import {
   HIGH_DEMAND_FALLBACK_MESSAGE,
   SUSPICIOUS_SIGNAL_WARNING,
   TOO_BRIEF_MESSAGE
-} from "../src/features/webhook/replyMessages.js";
-import { processContent } from "../src/features/webhook/webhook.processor.js";
+} from "../src/features/verification/replyMessages.js";
+import { processContent } from "../src/features/verification/verification.service.js";
 
 const TEST_SECRET = "test-webhook-secret-value-123456";
 const TEST_USER = "gowa-admin";
@@ -224,9 +224,12 @@ describe("processContent", () => {
       deviceId: TEST_DEVICE_ID,
       hasAttachment: false
     });
-    expect(result).toContain("Kategori: legitimate");
-    expect(result).toContain("Skor Risiko: 5/100");
-    expect(result).toContain("Confidence level : high");
+    expect(result).toContain("*Status:* Tidak ditemukan indikasi");
+    expect(result).toContain("*Kategori:* legitimate");
+    expect(result).toContain("*Skor Risiko:* 5/100");
+    expect(result).toContain("*Confidence:* high");
+    expect(result).toContain("*Saran Tindakan:*");
+    expect(result).toContain("*Sumber Terverifikasi:*");
     expect(result).toContain("Info Resmi");
     expect(result).toContain("https://example.go.id/info-resmi");
   });
@@ -875,8 +878,10 @@ describe("POST /webhook/gowa route reply", () => {
     });
     const sent = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
     expect(sent.reply_message_id).toBe("SLOW-AI-1");
-    expect(sent.message).toContain("Kategori: scam");
-    expect(sent.message).toContain("Skor Risiko: 92/100");
-    expect(sent.message).toContain("Confidence level : high");
+    expect(sent.message).toContain("*Status:* Berbahaya");
+    expect(sent.message).toContain("*Kategori:* scam");
+    expect(sent.message).toContain("*Skor Risiko:* 92/100");
+    expect(sent.message).toContain("*Confidence:* high");
+    expect(sent.message).toContain("*Saran Tindakan:*");
   });
 });
