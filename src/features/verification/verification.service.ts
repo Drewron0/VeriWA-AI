@@ -9,9 +9,10 @@ import {
   HARD_BLOCK_MESSAGE,
   TOO_BRIEF_MESSAGE
 } from "./replyMessages.js";
+import { ReplyMessage } from "./verification.types.js";
 import { formatVerdictForWhatsApp } from "./whatsappFormatter.js";
 
-export async function processContent(message: IncomingMessage): Promise<string> {
+export async function processContent(message: IncomingMessage): Promise<ReplyMessage> {
   const attachment = message.hasAttachment
     ? await downloadGowaMedia(message.id, message.deviceId, {
         filename: message.attachmentFilename,

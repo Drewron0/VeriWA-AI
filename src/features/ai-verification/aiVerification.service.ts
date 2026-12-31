@@ -40,9 +40,9 @@ export async function runAiVerification(
   client?: AiClient,
   searchClient?: SearchClient
 ): Promise<AiVerificationOutput> {
+
   const aiClient = client ?? defaultClient ?? (defaultClient = new GeminiAiClient());
-  const activeSearchClient =
-    searchClient ?? defaultSearchClient ?? (defaultSearchClient = new TavilySearchClient());
+  const activeSearchClient = searchClient ?? defaultSearchClient ?? (defaultSearchClient = new TavilySearchClient());
 
   // Only forward image/* and audio/* buffers to Gemini; non-media binaries rely on technical_signals.
   const mime = attachment?.mimeType.trim().toLowerCase() ?? "";

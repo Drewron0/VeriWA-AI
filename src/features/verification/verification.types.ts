@@ -18,3 +18,5 @@ export interface FinalVerdict {
   saranTindakan: string;
   verifiedSources: VerifiedSource[];
 }
+
+export type ReplyMessage = string;

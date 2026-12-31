@@ -4,6 +4,7 @@ import { messageDeduplicator } from "./messageDeduplicator.js";
 import { RATE_LIMIT_COOLDOWN_MESSAGE, senderRateLimiter } from "./rateLimiter.js";
 import { processContent } from "../verification/verification.service.js";
 import { gowaMessageWebhookSchema, type IncomingMessage } from "./webhook.types.js";
+import { ReplyMessage } from "../verification/verification.types.js";
 
 // Single stateless webhook receiver for GOWA (protected by HMAC-SHA256 middleware).
 export function handleGowaWebhook(req: Request, res: Response): void {
@@ -119,7 +120,7 @@ export function handleGowaWebhook(req: Request, res: Response): void {
   res.status(200).json({ ok: true, receivedAt });
 
   void (async () => {
-    let replyText: string;
+    let replyText: ReplyMessage;
     try {
       if (rateDecision === "limit_with_notice") {
         console.log(JSON.stringify({ event: "webhook_rate_limited", noticeSent: true }));
