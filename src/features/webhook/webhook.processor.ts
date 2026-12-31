@@ -1,6 +1,6 @@
 import { runAiVerification } from "../ai-verification/aiVerification.service.js";
 import { runPreProcess } from "../preprocess/preprocess.service.js";
-import { decideRoute } from "../preprocess/router.js";
+import { decideRoute } from "../preprocess/decisionRoute.js";
 import { downloadGowaMedia } from "./gowa.client.js";
 import {
   formatDegradedFallback,
