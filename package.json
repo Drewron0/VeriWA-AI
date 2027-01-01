@@ -17,7 +17,7 @@
     "lint": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
     "test": "vitest run",
     "test:watch": "vitest",
-    "eval": "tsx src/evaluation/runEval.ts"
+    "eval": "tsx src/features/evaluation/evaluation.cli.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
