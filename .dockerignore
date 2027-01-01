@@ -5,7 +5,6 @@ dist
 coverage
 tests
 data/eval
-data/mock_grounding_fixtures.json
 gowa_data
 storages
 tmp

@@ -26,7 +26,6 @@ RUN --mount=type=cache,id=pnpm-veriwa,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile
 
 COPY --from=builder /app/dist ./dist
-COPY data/brand_allowlist.json data/shortlink_domains.json data/confusables_subset.json ./data/
 RUN chown -R node:node /app
 
 USER node
