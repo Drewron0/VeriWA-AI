@@ -98,19 +98,19 @@ export async function runAiVerification(
     .map((src) => ({ title: src.title, url: src.url }));
 
   // Step 6 (C1): Multimodal reasoning grounded with external search snippets.
-  const analysisText = await aiClient.reason({
+  const step6 = await aiClient.reason({
     systemInstruction: STEP6_SYSTEM_INSTRUCTION,
     prompt: buildStep6UserPrompt(preProcess, dedupedSearchResults),
     media: eligibleMedia
   });
 
   // Step 7 (C2): Structured JSON classification (no media, no search tools).
-  const rawVerdictText = await aiClient.extractStructuredVerdict({
+  const step7 = await aiClient.extractStructuredVerdict({
     systemInstruction: STEP7_SYSTEM_INSTRUCTION,
-    prompt: buildStep7UserPrompt(analysisText, preProcess.technicalFlags)
+    prompt: buildStep7UserPrompt(step6.text, preProcess.technicalFlags)
   });
 
-  const strippedJson = rawVerdictText
+  const strippedJson = step7.text
     .trim()
     .replace(/^```(?:json)?\s*/i, "")
     .replace(/\s*```$/i, "")
@@ -125,6 +125,11 @@ export async function runAiVerification(
     riskScore,
     alasan: verdict.alasan,
     confidence: verdict.confidence,
-    verifiedSources
+    verifiedSources,
+    tokenUsage: {
+      inputTokens: step6.usage.inputTokens + step7.usage.inputTokens,
+      outputTokens: step6.usage.outputTokens + step7.usage.outputTokens,
+      totalTokens: step6.usage.totalTokens + step7.usage.totalTokens
+    }
   };
 }

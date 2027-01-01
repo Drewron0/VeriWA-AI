@@ -204,15 +204,21 @@ describe("processContent", () => {
     setSearchClient(fakeSearchClient);
     setAiClient({
       async reason() {
-        return "Pengumuman warga biasa.";
+        return {
+          text: "Pengumuman warga biasa.",
+          usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
+        };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "legitimate",
-          risk_score: 5,
-          alasan: "Terlihat seperti pengumuman warga lokal.",
-          confidence: "high"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "legitimate",
+            risk_score: 5,
+            alasan: "Terlihat seperti pengumuman warga lokal.",
+            confidence: "high"
+          }),
+          usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
+        };
       }
     });
 
@@ -817,7 +823,7 @@ describe("POST /webhook/gowa route reply", () => {
     process.env.GEMINI_API_KEY = "test-key";
     process.env.TAVILY_API_KEY = "tvly-test-key";
 
-    let resolveReason: ((value: string) => void) | undefined;
+    let resolveReason: ((value: { text: string; usage: { inputTokens: number; outputTokens: number; totalTokens: number } }) => void) | undefined;
     const reasonStarted = new Promise<void>((resolve) => {
       setSearchClient({
         async search() {
@@ -833,17 +839,20 @@ describe("POST /webhook/gowa route reply", () => {
       setAiClient({
         reason() {
           resolve();
-          return new Promise<string>((r) => {
+          return new Promise((r) => {
             resolveReason = r;
           });
         },
         async extractStructuredVerdict() {
-          return JSON.stringify({
-            kategori: "scam",
-            risk_score: 92,
-            alasan: "Penipuan bantuan sosial palsu.",
-            confidence: "high"
-          });
+          return {
+            text: JSON.stringify({
+              kategori: "scam",
+              risk_score: 92,
+              alasan: "Penipuan bantuan sosial palsu.",
+              confidence: "high"
+            }),
+            usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 }
+          };
         }
       });
     });
@@ -872,7 +881,10 @@ describe("POST /webhook/gowa route reply", () => {
     await reasonStarted;
     expect(fetchSpy).not.toHaveBeenCalled();
 
-    resolveReason?.("Analisis selesai.");
+    resolveReason?.({
+      text: "Analisis selesai.",
+      usage: { inputTokens: 20, outputTokens: 10, totalTokens: 30 }
+    });
     await vi.waitFor(() => {
       expect(fetchSpy).toHaveBeenCalledTimes(1);
     });

@@ -1,16 +1,23 @@
-import { runAiVerification } from "../ai-verification/aiVerification.service.js";
-import { decideRoute } from "../preprocess/decisionRoute.js";
-import { runPreProcess } from "../preprocess/preprocess.service.js";
 import { downloadGowaMedia } from "../webhook/gowa.client.js";
 import type { IncomingMessage } from "../webhook/webhook.types.js";
-import { applyPostProcessingGuardrail } from "./guardrail.js";
 import {
-  formatDegradedFallback,
-  HARD_BLOCK_MESSAGE,
-  TOO_BRIEF_MESSAGE
-} from "./replyMessages.js";
-import { ReplyMessage } from "./verification.types.js";
-import { formatVerdictForWhatsApp } from "./whatsappFormatter.js";
+  createAiVerificationStage,
+  decisionRouteStage,
+  formatReplyStage,
+  guardrailStage,
+  preProcessStage,
+  runVerificationPipeline
+} from "./pipeline.js";
+import { GENERAL_FALLBACK_MESSAGE } from "./replyMessages.js";
+import type { ReplyMessage, VerificationStage } from "./verification.types.js";
+
+const VERIWA_STAGES: readonly VerificationStage[] = [
+  preProcessStage,
+  decisionRouteStage,
+  createAiVerificationStage(),
+  guardrailStage,
+  formatReplyStage
+];
 
 export async function processContent(message: IncomingMessage): Promise<ReplyMessage> {
   const attachment = message.hasAttachment
@@ -20,76 +27,60 @@ export async function processContent(message: IncomingMessage): Promise<ReplyMes
       })
     : undefined;
 
-  const output = await runPreProcess({
-    text: message.body,
-    hasAttachment: message.hasAttachment,
-    attachment,
-    attachmentFilename: message.attachmentFilename
-  });
-
-  const route = decideRoute(output);
-  // Log structural signals only; never log raw message text, filenames, or phone numbers.
-  console.log(
-    JSON.stringify({
-      event: "preprocess_complete",
-      route,
-      ruleFloor: output.ruleFloor,
-      hardBlock: output.hardBlock,
-      technicalFlags: output.technicalFlags,
-      hasAttachment: output.hasAttachment
-    })
+  const ctx = await runVerificationPipeline(
+    {
+      text: message.body,
+      hasAttachment: message.hasAttachment,
+      attachment,
+      attachmentFilename: message.attachmentFilename
+    },
+    VERIWA_STAGES
   );
 
-  if (route === "HARD_BLOCK") {
-    return HARD_BLOCK_MESSAGE;
-  }
-
-  if (route === "TOO_BRIEF") {
-    return TOO_BRIEF_MESSAGE;
-  }
-
-  if ((process.env.GEMINI_API_KEY ?? "").trim().length === 0) {
-    console.log(JSON.stringify({ event: "ai_verification_skipped", reason: "api_key_not_configured" }));
-    return formatDegradedFallback(null, output);
-  }
-
-  if ((process.env.TAVILY_API_KEY ?? "").trim().length === 0) {
-    console.log(
-      JSON.stringify({ event: "ai_verification_skipped", reason: "tavily_api_key_not_configured" })
-    );
-    return formatDegradedFallback(null, output);
-  }
-
-  const aiAttachment =
-    attachment?.mediaBuffer && attachment.mimeDeclared
-      ? { buffer: attachment.mediaBuffer, mimeType: attachment.mimeDeclared }
-      : undefined;
-
-  try {
-    const aiVerdict = await runAiVerification(output, aiAttachment);
-    const finalVerdict = applyPostProcessingGuardrail(output, aiVerdict);
+  // Log structural signals only; never log raw message text, filenames, or phone numbers.
+  if (ctx.preProcess && ctx.route) {
     console.log(
       JSON.stringify({
-        event: "ai_verification_complete",
-        status: finalVerdict.status,
-        kategori: finalVerdict.kategori,
-        llmScore: finalVerdict.llmScore,
-        ruleFloor: finalVerdict.ruleFloor,
-        finalScore: finalVerdict.finalScore,
-        floorApplied: finalVerdict.floorApplied,
-        confidence: finalVerdict.confidence,
-        sourceCount: finalVerdict.verifiedSources.length
+        event: "preprocess_complete",
+        route: ctx.route,
+        ruleFloor: ctx.preProcess.ruleFloor,
+        hardBlock: ctx.preProcess.hardBlock,
+        technicalFlags: ctx.preProcess.technicalFlags,
+        hasAttachment: ctx.preProcess.hasAttachment
       })
     );
+  }
 
-    return formatVerdictForWhatsApp(finalVerdict);
-  } catch (err) {
+  if (
+    ctx.degradedError === "api_key_not_configured" ||
+    ctx.degradedError === "tavily_api_key_not_configured"
+  ) {
+    console.log(JSON.stringify({ event: "ai_verification_skipped", reason: ctx.degradedError }));
+  } else if (ctx.degradedError !== undefined) {
     console.error(
       JSON.stringify({
         event: "ai_verification_degraded",
-        error: err instanceof Error ? err.message : "unknown_error"
+        error: ctx.degradedError
       })
     );
-    return formatDegradedFallback(err, output);
+  } else if (ctx.finalVerdict && ctx.route === "AI_ANALYSIS") {
+    console.log(
+      JSON.stringify({
+        event: "ai_verification_complete",
+        status: ctx.finalVerdict.status,
+        kategori: ctx.finalVerdict.kategori,
+        llmScore: ctx.finalVerdict.llmScore,
+        ruleFloor: ctx.finalVerdict.ruleFloor,
+        finalScore: ctx.finalVerdict.finalScore,
+        floorApplied: ctx.finalVerdict.floorApplied,
+        confidence: ctx.finalVerdict.confidence,
+        sourceCount: ctx.finalVerdict.verifiedSources.length,
+        inputTokens: ctx.tokenUsage.inputTokens,
+        outputTokens: ctx.tokenUsage.outputTokens,
+        totalTokens: ctx.tokenUsage.totalTokens
+      })
+    );
   }
+
+  return ctx.replyMessage ?? GENERAL_FALLBACK_MESSAGE;
 }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { AiVerificationOutput } from "../src/features/ai-verification/aiVerification.types.js";
+import {
+  ZERO_TOKEN_USAGE,
+  type AiVerificationOutput
+} from "../src/features/ai-verification/aiVerification.types.js";
 import type { PreProcessOutput } from "../src/features/preprocess/preprocess.types.js";
 import { applyPostProcessingGuardrail } from "../src/features/verification/guardrail.js";
 import {
@@ -22,7 +25,8 @@ const BASE_AI: AiVerificationOutput = {
   riskScore: 10,
   alasan: "Tidak ditemukan indikasi penipuan pada pesan ini.",
   confidence: "high",
-  verifiedSources: []
+  verifiedSources: [],
+  tokenUsage: { ...ZERO_TOKEN_USAGE }
 };
 
 describe("applyPostProcessingGuardrail", () => {
@@ -57,16 +61,18 @@ describe("applyPostProcessingGuardrail", () => {
     expect(punycodeResult.status).toBe("Mencurigakan");
   });
 
-  it("preserves llmScore when it is higher than or equal to ruleFloor", () => {
+  it("preserves llmScore and tokenUsage when llmScore >= ruleFloor", () => {
+    const usage = { inputTokens: 120, outputTokens: 30, totalTokens: 150 };
     const out = applyPostProcessingGuardrail(
       { ...BASE_PREPROCESS, technicalFlags: ["punycode_domain"], ruleFloor: 50 },
-      { ...BASE_AI, kategori: "phishing", riskScore: 88 }
+      { ...BASE_AI, kategori: "phishing", riskScore: 88, tokenUsage: usage }
     );
     expect(out.finalScore).toBe(88);
     expect(out.llmScore).toBe(88);
     expect(out.ruleFloor).toBe(50);
     expect(out.floorApplied).toBe(false);
     expect(out.status).toBe("Berbahaya");
+    expect(out.tokenUsage).toEqual(usage);
   });
 
   it("maps 3-tier status and saranTindakan accurately including hardBlock", () => {

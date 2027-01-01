@@ -99,6 +99,7 @@ export function applyPostProcessingGuardrail(
     confidence: aiVerdict.confidence,
     alasan: safeAlasan,
     saranTindakan: SARAN_TINDAKAN[status],
-    verifiedSources
+    verifiedSources,
+    tokenUsage: aiVerdict.tokenUsage
   };
 }

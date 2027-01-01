@@ -5,7 +5,8 @@ import type {
   AiClient,
   ReasoningRequest,
   SearchClient,
-  StructuredVerdictRequest
+  StructuredVerdictRequest,
+  TokenUsage
 } from "../src/features/ai-verification/aiVerification.types.js";
 import { GeminiAiClient } from "../src/features/ai-verification/gemini.client.js";
 import {
@@ -14,6 +15,12 @@ import {
 } from "../src/features/ai-verification/prompts.js";
 import { TavilySearchClient } from "../src/features/ai-verification/tavily.client.js";
 import type { PreProcessOutput } from "../src/features/preprocess/preprocess.types.js";
+
+const SAMPLE_USAGE: TokenUsage = {
+  inputTokens: 10,
+  outputTokens: 5,
+  totalTokens: 15
+};
 
 const SAMPLE_PREPROCESS: PreProcessOutput = {
   sanitizedText: "Pesan biasa tentang promo bank",
@@ -63,7 +70,7 @@ describe("search query builders", () => {
 });
 
 describe("runAiVerification (swappable AiClient and SearchClient contracts)", () => {
-  it("escapes </forwarded_message> and </web_search_results>, includes urlHostnames, omits ruleFloor, and deduplicates search sources", async () => {
+  it("escapes </forwarded_message> and </web_search_results>, includes urlHostnames, omits ruleFloor, sums tokens, and deduplicates search sources", async () => {
     let capturedStep6: ReasoningRequest | undefined;
     let capturedStep7: StructuredVerdictRequest | undefined;
     const queriesSeen: string[] = [];
@@ -108,18 +115,24 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
     const fakeClient: AiClient = {
       async reason(req) {
         capturedStep6 = req;
-        return "Domain mencurigakan dan mengarah ke halaman phishing.";
+        return {
+          text: "Domain mencurigakan dan mengarah ke halaman phishing.",
+          usage: { inputTokens: 100, outputTokens: 30, totalTokens: 130 }
+        };
       },
       async extractStructuredVerdict(req) {
         capturedStep7 = req;
         // Inject extra fake source field to confirm Step 7 cannot overwrite verifiedSources.
-        return JSON.stringify({
-          kategori: "phishing",
-          risk_score: 88,
-          alasan: "Tautan mengarah ke situs phishing yang meniru layanan resmi.",
-          confidence: "high",
-          verifiedSources: [{ title: "Hallucinated", url: "https://evil.example" }]
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "phishing",
+            risk_score: 88,
+            alasan: "Tautan mengarah ke situs phishing yang meniru layanan resmi.",
+            confidence: "high",
+            verifiedSources: [{ title: "Hallucinated", url: "https://evil.example" }]
+          }),
+          usage: { inputTokens: 50, outputTokens: 20, totalTokens: 70 }
+        };
       }
     };
 
@@ -160,7 +173,12 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
         { title: "Official Site", url: "https://kominfo.go.id/hoax-check" },
         { title: "Official Domain", url: "https://official.example.com/about" },
         { title: "Second Source", url: "https://turnbackhoax.id/artikel-1" }
-      ]
+      ],
+      tokenUsage: {
+        inputTokens: 150,
+        outputTokens: 50,
+        totalTokens: 200
+      }
     });
   });
 
@@ -168,15 +186,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
     const searchSpy = vi.fn<SearchClient["search"]>().mockResolvedValue([]);
     const fakeClient: AiClient = {
       async reason() {
-        return "Analisis teks biasa.";
+        return { text: "Analisis teks biasa.", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "legitimate",
-          risk_score: 10,
-          alasan: "Pesan lokal biasa.",
-          confidence: "high"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "legitimate",
+            risk_score: 10,
+            alasan: "Pesan lokal biasa.",
+            confidence: "high"
+          }),
+          usage: SAMPLE_USAGE
+        };
       }
     };
 
@@ -201,15 +222,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
     const fakeClient: AiClient = {
       async reason(req) {
         capturedStep6Prompt = req.prompt;
-        return "Analisa.";
+        return { text: "Analisa.", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "legitimate",
-          risk_score: 12,
-          alasan: "Tautan resmi.",
-          confidence: "high"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "legitimate",
+            risk_score: 12,
+            alasan: "Tautan resmi.",
+            confidence: "high"
+          }),
+          usage: SAMPLE_USAGE
+        };
       }
     };
 
@@ -248,15 +272,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
     const fakeClient: AiClient = {
       async reason(req) {
         step6Prompt = req.prompt;
-        return "Analisa.";
+        return { text: "Analisa.", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "unclear",
-          risk_score: 35,
-          alasan: "Perlu verifikasi tambahan.",
-          confidence: "medium"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "unclear",
+            risk_score: 35,
+            alasan: "Perlu verifikasi tambahan.",
+            confidence: "medium"
+          }),
+          usage: SAMPLE_USAGE
+        };
       }
     };
 
@@ -305,15 +332,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
       async reason(req) {
         expect(req.prompt).toContain("No web search results available.");
         expect(req.media?.mimeType).toBe("image/jpeg");
-        return "Analisa gambar selesai.";
+        return { text: "Analisa gambar selesai.", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "unclear",
-          risk_score: 30,
-          alasan: "Gambar tidak memiliki teks pendukung.",
-          confidence: "low"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "unclear",
+            risk_score: 30,
+            alasan: "Gambar tidak memiliki teks pendukung.",
+            confidence: "low"
+          }),
+          usage: SAMPLE_USAGE
+        };
       }
     };
 
@@ -333,15 +363,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
     const fakeClient: AiClient = {
       async reason(req) {
         mediaSeen.push(req.media?.mimeType);
-        return "Analisa selesai.";
+        return { text: "Analisa selesai.", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "unclear",
-          risk_score: 40,
-          alasan: "Belum cukup bukti untuk memastikan.",
-          confidence: "low"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "unclear",
+            risk_score: 40,
+            alasan: "Belum cukup bukti untuk memastikan.",
+            confidence: "low"
+          }),
+          usage: SAMPLE_USAGE
+        };
       }
     };
 
@@ -383,15 +416,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
   it("parses markdown-fenced JSON, clamps risk_score to integer 0..100, and defaults missing sources to []", async () => {
     const makeClient = (score: number): AiClient => ({
       async reason() {
-        return "Reasoning";
+        return { text: "Reasoning", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return `\`\`\`json\n${JSON.stringify({
-          kategori: "scam",
-          risk_score: score,
-          alasan: "Indikasi penipuan.",
-          confidence: "medium"
-        })}\n\`\`\``;
+        return {
+          text: `\`\`\`json\n${JSON.stringify({
+            kategori: "scam",
+            risk_score: score,
+            alasan: "Indikasi penipuan.",
+            confidence: "medium"
+          })}\n\`\`\``,
+          usage: SAMPLE_USAGE
+        };
       }
     });
 
@@ -408,10 +444,10 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
   it("throws when Step 7 returns invalid JSON or invalid enum values", async () => {
     const badJsonClient: AiClient = {
       async reason() {
-        return "ok";
+        return { text: "ok", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return "not-json";
+        return { text: "not-json", usage: SAMPLE_USAGE };
       }
     };
     await expect(
@@ -420,15 +456,18 @@ describe("runAiVerification (swappable AiClient and SearchClient contracts)", ()
 
     const badEnumClient: AiClient = {
       async reason() {
-        return "ok";
+        return { text: "ok", usage: SAMPLE_USAGE };
       },
       async extractStructuredVerdict() {
-        return JSON.stringify({
-          kategori: "unknown_category",
-          risk_score: 50,
-          alasan: "Test",
-          confidence: "medium"
-        });
+        return {
+          text: JSON.stringify({
+            kategori: "unknown_category",
+            risk_score: 50,
+            alasan: "Test",
+            confidence: "medium"
+          }),
+          usage: SAMPLE_USAGE
+        };
       }
     };
     await expect(
@@ -505,14 +544,16 @@ describe("TavilySearchClient", () => {
 });
 
 describe("GeminiAiClient", () => {
-  it("runs Step 6 without googleSearch tools while keeping inlineData, and uses responseSchema in Step 7", async () => {
+  it("runs Step 6 without googleSearch tools while keeping inlineData, sums usageMetadata, and uses responseSchema in Step 7", async () => {
     const generateContent = vi
       .fn()
       .mockResolvedValueOnce({
-        text: "Free-form reasoning text."
+        text: "Free-form reasoning text.",
+        usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 40, totalTokenCount: 160 }
       })
       .mockResolvedValueOnce({
-        text: '{"kategori":"hoax","risk_score":81,"alasan":"Klaim dibantah sumber resmi.","confidence":"high"}'
+        text: '{"kategori":"hoax","risk_score":81,"alasan":"Klaim dibantah sumber resmi.","confidence":"high"}',
+        usageMetadata: { promptTokenCount: 80, candidatesTokenCount: 25, totalTokenCount: 105 }
       });
 
     const mockSdk = { models: { generateContent } } as unknown as GoogleGenAI;
@@ -579,8 +620,27 @@ describe("GeminiAiClient", () => {
       verifiedSources: [
         { title: "Turnbackhoax", url: "https://turnbackhoax.id/s1" },
         { title: "https://kominfo.go.id/s2", url: "https://kominfo.go.id/s2" }
-      ]
+      ],
+      tokenUsage: {
+        inputTokens: 200,
+        outputTokens: 65,
+        totalTokens: 265
+      }
     });
+  });
+
+  it("supports classifyNaive without search tools and captures usageMetadata", async () => {
+    const generateContent = vi.fn().mockResolvedValueOnce({
+      text: '{"kategori":"scam","risk_score":70,"alasan":"Mencurigakan.","confidence":"medium"}',
+      usageMetadata: { promptTokenCount: 60, candidatesTokenCount: 20, totalTokenCount: 80 }
+    });
+    const mockSdk = { models: { generateContent } } as unknown as GoogleGenAI;
+    const client = new GeminiAiClient("fake-key", "gemini-2.5-flash", 5_000, mockSdk);
+
+    const res = await client.classifyNaive({ systemInstruction: "sys", prompt: "pesan uji" });
+    expect(res.usage).toEqual({ inputTokens: 60, outputTokens: 20, totalTokens: 80 });
+    expect(generateContent.mock.calls[0]![0].config.tools).toBeUndefined();
+    expect(generateContent.mock.calls[0]![0].config.responseMimeType).toBe("application/json");
   });
 
   it("prefixes stage name on Gemini Step 6 errors", async () => {

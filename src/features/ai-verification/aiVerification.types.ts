@@ -19,12 +19,30 @@ export interface VerifiedSource {
   url: string;
 }
 
+export interface TokenUsage {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
+export interface AiTextResult {
+  text: string;
+  usage: TokenUsage;
+}
+
+export const ZERO_TOKEN_USAGE: TokenUsage = {
+  inputTokens: 0,
+  outputTokens: 0,
+  totalTokens: 0
+};
+
 export interface AiVerificationOutput {
   kategori: AiCategory;
   riskScore: number; // 0-100 (llm_score)
   alasan: string;
   confidence: AiConfidence;
   verifiedSources: VerifiedSource[];
+  tokenUsage: TokenUsage;
 }
 
 export interface AiAttachment {
@@ -56,8 +74,9 @@ export interface StructuredVerdictRequest {
 
 // Provider-agnostic contract so Gemini can be swapped for any other AI client.
 export interface AiClient {
-  reason(request: ReasoningRequest): Promise<string>;
-  extractStructuredVerdict(request: StructuredVerdictRequest): Promise<string>;
+  reason(request: ReasoningRequest): Promise<AiTextResult>;
+  extractStructuredVerdict(request: StructuredVerdictRequest): Promise<AiTextResult>;
+  classifyNaive?(request: ReasoningRequest): Promise<AiTextResult>;
 }
 
 export const step7VerdictSchema = z.object({
