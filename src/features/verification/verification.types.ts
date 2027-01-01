@@ -1,14 +1,13 @@
 import type {
   AiCategory,
   AiConfidence,
-  AiVerificationOutput,
   TokenUsage,
   VerifiedSource
 } from "../ai-verification/aiVerification.types.js";
 import type {
-  PreProcessOutput,
   RouteDecision,
-  StreamedAttachment
+  StreamedAttachment,
+  TechnicalFlag
 } from "../preprocess/preprocess.types.js";
 
 export type VerificationStatus = "Berbahaya" | "Mencurigakan" | "Tidak ditemukan indikasi";
@@ -36,18 +35,32 @@ export interface VerificationInput {
   readonly attachmentFilename?: string | undefined;
 }
 
-export interface VerificationContext {
-  readonly input: VerificationInput;
-  preProcess?: PreProcessOutput | undefined;
-  route?: RouteDecision | undefined;
-  aiVerdict?: AiVerificationOutput | undefined;
-  finalVerdict?: FinalVerdict | undefined;
+export interface VerificationState {
+  readonly rawText: string;
+  readonly hasAttachment: boolean;
+  readonly attachment?: StreamedAttachment | undefined;
+  readonly attachmentFilename?: string | undefined;
+
+  sanitizedText: string;
+  resolvedUrls: string[];
+  technicalFlags: TechnicalFlag[];
+  evidence: string[];
+
+  ruleFloor: number;
+  hardBlock: boolean;
+  route: RouteDecision;
+
+  llmScore: number;
+  score: number;
+  floorApplied: boolean;
+
+  status: VerificationStatus;
+  kategori: AiCategory;
+  confidence: AiConfidence;
+  alasan: string;
+  saranTindakan: string;
+  verifiedSources: VerifiedSource[];
+
   tokenUsage: TokenUsage;
-  replyMessage?: ReplyMessage | undefined;
-  halted?: boolean | undefined;
   degradedError?: string | undefined;
 }
-
-export type VerificationStage = (
-  ctx: VerificationContext
-) => Promise<VerificationContext> | VerificationContext;

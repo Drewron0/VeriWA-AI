@@ -9,7 +9,8 @@ import {
 } from "../src/features/ai-verification/aiVerification.types.js";
 import {
   renderMarkdownReport,
-  runEvaluation
+  runEvaluation,
+  runRulesBaseline
 } from "../src/features/evaluation/evaluation.service.js";
 import type { SamplePrediction } from "../src/features/evaluation/evaluation.types.js";
 import {
@@ -20,11 +21,13 @@ import {
   tuneThresholdOnValidation
 } from "../src/features/evaluation/metrics.js";
 import {
-  decisionRouteStage,
-  preProcessStage,
-  runVerificationPipeline
-} from "../src/features/verification/pipeline.js";
-import type { VerificationStage } from "../src/features/verification/verification.types.js";
+  aiVerificationStep,
+  createVerificationState,
+  decisionRouteStep,
+  formatStateReply,
+  guardrailStep,
+  preProcessStep
+} from "../src/features/verification/verification.steps.js";
 
 function makePred(overrides: Partial<SamplePrediction>): SamplePrediction {
   return {
@@ -48,40 +51,66 @@ function makePred(overrides: Partial<SamplePrediction>): SamplePrediction {
   };
 }
 
-describe("composable VerificationStage pipeline", () => {
-  it("runs stages in order and halts immediately when ctx.halted is set", async () => {
-    const order: string[] = [];
-    const s1: VerificationStage = (ctx) => {
-      order.push("s1");
-      return ctx;
-    };
-    const s2: VerificationStage = (ctx) => {
-      order.push("s2");
-      ctx.halted = true;
-      return ctx;
-    };
-    const s3: VerificationStage = (ctx) => {
-      order.push("s3");
-      return ctx;
-    };
+describe("direct VerificationState steps", () => {
+  it("runs sequential steps cleanly and lets callers skip AI or guardrail", async () => {
+    let state = createVerificationState({ text: "halo", hasAttachment: false });
+    state = await preProcessStep(state);
+    state = decisionRouteStep(state);
+    expect(state.route).toBe("TOO_BRIEF");
+    expect(state.tokenUsage).toEqual(ZERO_TOKEN_USAGE);
+    expect(formatStateReply(state)).toContain("terlalu singkat");
 
-    const ctx = await runVerificationPipeline({ text: "hello", hasAttachment: false }, [
-      s1,
-      s2,
-      s3
-    ]);
-    expect(order).toEqual(["s1", "s2"]);
-    expect(ctx.halted).toBe(true);
+    const rulesOnly = await runRulesBaseline({ text: "halo", hasAttachment: false });
+    expect(rulesOnly.route).toBe("TOO_BRIEF");
+    expect(rulesOnly.score).toBe(0);
   });
 
-  it("supports rules-only pipeline cleanly with zero tokens", async () => {
-    const ctx = await runVerificationPipeline(
-      { text: "halo", hasAttachment: false },
-      [preProcessStage, decisionRouteStage]
-    );
-    expect(ctx.route).toBe("TOO_BRIEF");
-    expect(ctx.halted).toBe(true);
-    expect(ctx.tokenUsage).toEqual(ZERO_TOKEN_USAGE);
+  it("passes state across preProcess -> aiVerification -> guardrail", async () => {
+    const fakeAiClient: AiClient = {
+      async reason() {
+        return {
+          text: "Analisis.",
+          usage: { inputTokens: 40, outputTokens: 10, totalTokens: 50 }
+        };
+      },
+      async extractStructuredVerdict() {
+        return {
+          text: JSON.stringify({
+            kategori: "legitimate",
+            risk_score: 12,
+            alasan: "Terlihat aman.",
+            confidence: "high"
+          }),
+          usage: { inputTokens: 30, outputTokens: 10, totalTokens: 40 }
+        };
+      }
+    };
+    const fakeSearchClient: SearchClient = {
+      async search() {
+        return [];
+      }
+    };
+
+    let state = createVerificationState({
+      text: "Cek promo resmi di https://xn--bca-promo.example/klaim",
+      hasAttachment: false
+    });
+    state = await preProcessStep(state);
+    state = decisionRouteStep(state);
+    state = await aiVerificationStep(state, {
+      aiClient: fakeAiClient,
+      searchClient: fakeSearchClient,
+      requireEnvKeys: false
+    });
+    expect(state.llmScore).toBe(12);
+    expect(state.ruleFloor).toBe(50);
+
+    // Without guardrail, raw AI score stays 12; with guardrail, score is raised to 50.
+    const guarded = guardrailStep(state);
+    expect(guarded.score).toBe(50);
+    expect(guarded.floorApplied).toBe(true);
+    expect(guarded.kategori).toBe("phishing");
+    expect(guarded.tokenUsage).toEqual({ inputTokens: 70, outputTokens: 20, totalTokens: 90 });
   });
 });
 
@@ -173,7 +202,7 @@ describe("evaluation metrics", () => {
   });
 });
 
-describe("runEvaluation and checkpoint resume", () => {
+describe("runEvaluation", () => {
   const tempDirs: string[] = [];
 
   afterEach(() => {
@@ -183,7 +212,7 @@ describe("runEvaluation and checkpoint resume", () => {
     }
   });
 
-  it("runs all 3 pipelines on real temp files and resumes from JSONL checkpoint without duplicate calls", async () => {
+  it("compares veriwa, baseline_rules, and baseline_naive_llm on real temp files", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "veriwa-eval-"));
     tempDirs.push(tmpDir);
 
@@ -226,7 +255,6 @@ describe("runEvaluation and checkpoint resume", () => {
 
     const valPath = path.join(tmpDir, "val.json");
     const testPath = path.join(tmpDir, "test.json");
-    const checkpointPath = path.join(tmpDir, "ckpt.jsonl");
     fs.writeFileSync(valPath, JSON.stringify({ version: "1.0.0", split: "val", samples }), "utf8");
     fs.writeFileSync(testPath, JSON.stringify({ version: "1.0.0", split: "test", samples }), "utf8");
 
@@ -265,36 +293,20 @@ describe("runEvaluation and checkpoint resume", () => {
       }
     };
 
-    const report1 = await runEvaluation({
+    const report = await runEvaluation({
       valDatasetPath: valPath,
       testDatasetPath: testPath,
       aiClient: fakeAiClient,
       searchClient: fakeSearchClient,
-      checkpointPath,
-      resume: false,
       bootstrapIterations: 100
     });
 
-    expect(report1.systems.veriwa.security.hardBlockCompliance).toBe(1);
-    expect(report1.systems.veriwa.operational.totalTokens).toBeGreaterThan(0);
-    expect(report1.systems.baseline_rules.operational.totalTokens).toBe(0);
-    const md = renderMarkdownReport(report1);
+    expect(reasonSpy).toHaveBeenCalledTimes(2); // T-SAFE on val + test (T-FILE hard-blocked)
+    expect(report.systems.veriwa.security.hardBlockCompliance).toBe(1);
+    expect(report.systems.veriwa.operational.totalTokens).toBeGreaterThan(0);
+    expect(report.systems.baseline_rules.operational.totalTokens).toBe(0);
+    const md = renderMarkdownReport(report);
     expect(md).toContain("## Held-Out Test Comparison");
     expect(md).toContain("## Paired Bootstrap 95% CI");
-
-    const callsAfterRun1 = reasonSpy.mock.calls.length;
-    expect(callsAfterRun1).toBe(2); // T-SAFE on val + T-SAFE on test (T-FILE hard-blocked)
-
-    // Resume should skip every already-checkpointed sample and call AI 0 times.
-    await runEvaluation({
-      valDatasetPath: valPath,
-      testDatasetPath: testPath,
-      aiClient: fakeAiClient,
-      searchClient: fakeSearchClient,
-      checkpointPath,
-      resume: true,
-      bootstrapIterations: 100
-    });
-    expect(reasonSpy).toHaveBeenCalledTimes(callsAfterRun1);
   });
 });

@@ -16,10 +16,6 @@ async function main(): Promise<void> {
   const valPath = path.resolve(readArg(args, "--val") ?? "data/eval/samples_val.json");
   const testPath = path.resolve(readArg(args, "--test") ?? "data/eval/samples_test.json");
   const outDir = path.resolve(readArg(args, "--out-dir") ?? "data/eval");
-  const checkpointPath = path.resolve(
-    readArg(args, "--checkpoint") ?? path.join(outDir, "eval_checkpoint.jsonl")
-  );
-  const resume = args.includes("--resume");
   const delayRaw = readArg(args, "--delay-ms");
   const limitRaw = readArg(args, "--limit");
   const delayMs = delayRaw ? Number(delayRaw) : undefined;
@@ -43,7 +39,7 @@ async function main(): Promise<void> {
     console.error(
       [
         "Evaluation datasets are empty.",
-        `Add real labeled WhatsApp samples matching data/eval/dataset_schema.json into:`,
+        "Add real labeled WhatsApp samples matching data/eval/dataset_schema.json into:",
         `- ${valPath} (currently ${valDataset.samples.length} samples)`,
         `- ${testPath} (currently ${testDataset.samples.length} samples)`
       ].join("\n")
@@ -58,9 +54,7 @@ async function main(): Promise<void> {
     aiClient: new GeminiAiClient(),
     searchClient: new TavilySearchClient(),
     delayMs: Number.isFinite(delayMs) ? delayMs : undefined,
-    limit: Number.isFinite(limit) ? limit : undefined,
-    checkpointPath,
-    resume
+    limit: Number.isFinite(limit) ? limit : undefined
   });
 
   fs.mkdirSync(outDir, { recursive: true });

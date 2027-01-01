@@ -3,21 +3,23 @@ import path from "node:path";
 import { Readable } from "node:stream";
 import {
   step7VerdictSchema,
-  ZERO_TOKEN_USAGE,
   type AiClient,
   type SearchClient
 } from "../ai-verification/aiVerification.types.js";
 import { hashAndInspectStream } from "../preprocess/fileInspector.js";
 import type { StreamedAttachment } from "../preprocess/preprocess.types.js";
 import {
-  createAiVerificationStage,
-  decisionRouteStage,
-  formatReplyStage,
-  guardrailStage,
-  preProcessStage,
-  runVerificationPipeline
-} from "../verification/pipeline.js";
-import type { VerificationStage } from "../verification/verification.types.js";
+  aiVerificationStep,
+  createVerificationState,
+  decisionRouteStep,
+  formatStateReply,
+  guardrailStep,
+  preProcessStep
+} from "../verification/verification.steps.js";
+import type {
+  VerificationInput,
+  VerificationState
+} from "../verification/verification.types.js";
 import {
   EVAL_SYSTEM_NAMES,
   evalDatasetSchema,
@@ -48,86 +50,88 @@ export interface RunEvaluationOptions {
   searchClient: SearchClient;
   delayMs?: number | undefined;
   limit?: number | undefined;
-  checkpointPath?: string | undefined;
-  resume?: boolean | undefined;
   bootstrapIterations?: number | undefined;
 }
 
 export function loadEvalDataset(filePath: string): EvalDataset {
   const raw = fs.readFileSync(filePath, "utf8");
-  const parsed: unknown = JSON.parse(raw);
-  return evalDatasetSchema.parse(parsed);
+  return evalDatasetSchema.parse(JSON.parse(raw) as unknown);
 }
 
-export function createNaiveLlmStage(aiClient: AiClient): VerificationStage {
-  return async (ctx) => {
-    const mime = ctx.input.attachment?.mimeDeclared?.trim().toLowerCase() ?? "";
-    const eligibleMedia =
-      ctx.input.attachment?.mediaBuffer && (mime.startsWith("image/") || mime.startsWith("audio/"))
-        ? { buffer: ctx.input.attachment.mediaBuffer, mimeType: mime }
-        : undefined;
-
-    try {
-      const request = {
-        systemInstruction: NAIVE_SYSTEM_INSTRUCTION,
-        prompt: ctx.input.text,
-        media: eligibleMedia
-      };
-      const result = aiClient.classifyNaive
-        ? await aiClient.classifyNaive(request)
-        : await aiClient.extractStructuredVerdict(request);
-
-      ctx.tokenUsage = { ...result.usage };
-      const strippedJson = result.text
-        .trim()
-        .replace(/^```(?:json)?\s*/i, "")
-        .replace(/\s*```$/i, "")
-        .trim();
-      const parsed = step7VerdictSchema.parse(JSON.parse(strippedJson) as unknown);
-      const score = Math.max(0, Math.min(100, Math.round(parsed.risk_score)));
-
-      ctx.finalVerdict = {
-        status:
-          score >= 60 ? "Berbahaya" : score >= 30 ? "Mencurigakan" : "Tidak ditemukan indikasi",
-        kategori: parsed.kategori,
-        finalScore: score,
-        llmScore: score,
-        ruleFloor: 0,
-        floorApplied: false,
-        confidence: parsed.confidence,
-        alasan: parsed.alasan,
-        saranTindakan: "",
-        verifiedSources: [],
-        tokenUsage: { ...result.usage }
-      };
-      ctx.replyMessage = parsed.alasan;
-    } catch (err) {
-      ctx.degradedError = err instanceof Error ? err.message : "unknown_error";
-      ctx.halted = true;
-    }
-
-    return ctx;
-  };
-}
-
-export function buildEvaluationStages(
-  system: SystemName,
+export async function runVeriwa(
+  input: VerificationInput,
   aiClient: AiClient,
   searchClient: SearchClient
-): readonly VerificationStage[] {
-  if (system === "baseline_rules") {
-    return [preProcessStage, decisionRouteStage];
+): Promise<VerificationState> {
+  let state = createVerificationState(input);
+  state = await preProcessStep(state);
+  state = decisionRouteStep(state);
+
+  if (state.route === "AI_ANALYSIS") {
+    state = await aiVerificationStep(state, {
+      aiClient,
+      searchClient,
+      requireEnvKeys: false
+    });
+    if (!state.degradedError) {
+      state = guardrailStep(state);
+    }
   }
-  if (system === "baseline_naive_llm") {
-    return [createNaiveLlmStage(aiClient)];
+
+  return state;
+}
+
+export async function runRulesBaseline(input: VerificationInput): Promise<VerificationState> {
+  let state = createVerificationState(input);
+  state = await preProcessStep(state);
+  state = decisionRouteStep(state);
+  return state;
+}
+
+export async function runNaiveLlmBaseline(
+  input: VerificationInput,
+  aiClient: AiClient
+): Promise<VerificationState> {
+  const state = createVerificationState(input);
+  const mime = input.attachment?.mimeDeclared?.trim().toLowerCase() ?? "";
+  const media =
+    input.attachment?.mediaBuffer && (mime.startsWith("image/") || mime.startsWith("audio/"))
+      ? { buffer: input.attachment.mediaBuffer, mimeType: mime }
+      : undefined;
+
+  try {
+    const request = {
+      systemInstruction: NAIVE_SYSTEM_INSTRUCTION,
+      prompt: input.text,
+      media
+    };
+    const result = aiClient.classifyNaive
+      ? await aiClient.classifyNaive(request)
+      : await aiClient.extractStructuredVerdict(request);
+
+    const strippedJson = result.text
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/i, "")
+      .trim();
+    const parsed = step7VerdictSchema.parse(JSON.parse(strippedJson) as unknown);
+    const score = Math.max(0, Math.min(100, Math.round(parsed.risk_score)));
+
+    return {
+      ...state,
+      score,
+      llmScore: score,
+      kategori: parsed.kategori,
+      confidence: parsed.confidence,
+      alasan: parsed.alasan,
+      tokenUsage: { ...result.usage }
+    };
+  } catch (err) {
+    return {
+      ...state,
+      degradedError: err instanceof Error ? err.message : "unknown_error"
+    };
   }
-  return [
-    preProcessStage,
-    decisionRouteStage,
-    createAiVerificationStage({ aiClient, searchClient, requireEnvKeys: false }),
-    guardrailStage,
-    formatReplyStage
-  ];
 }
 
 async function loadRealAttachment(
@@ -138,32 +142,14 @@ async function loadRealAttachment(
   if (!relPath) return undefined;
 
   const absPath = path.resolve(baseDir, relPath);
-  const nodeStream = fs.createReadStream(absPath);
-  const webStream = Readable.toWeb(nodeStream) as unknown as ReadableStream<Uint8Array>;
+  const webStream = Readable.toWeb(
+    fs.createReadStream(absPath)
+  ) as unknown as ReadableStream<Uint8Array>;
 
   return hashAndInspectStream(webStream, {
     filename: sample.inputPayload.filename ?? path.basename(absPath),
     mimeDeclared: sample.inputPayload.mimeDeclared
   });
-}
-
-function loadCheckpoints(checkpointPath: string): Map<string, SamplePrediction> {
-  const map = new Map<string, SamplePrediction>();
-  if (!fs.existsSync(checkpointPath)) return map;
-
-  const lines = fs.readFileSync(checkpointPath, "utf8").split(/\r?\n/);
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) continue;
-    const item = JSON.parse(trimmed) as SamplePrediction;
-    map.set(`${item.split}:${item.system}:${item.sampleId}`, item);
-  }
-  return map;
-}
-
-function appendCheckpoint(checkpointPath: string, pred: SamplePrediction): void {
-  fs.mkdirSync(path.dirname(checkpointPath), { recursive: true });
-  fs.appendFileSync(checkpointPath, `${JSON.stringify(pred)}\n`, "utf8");
 }
 
 function summarizeSystem(
@@ -200,11 +186,6 @@ export async function runEvaluation(options: RunEvaluationOptions): Promise<Eval
     );
   }
 
-  const checkpoints =
-    options.resume && options.checkpointPath
-      ? loadCheckpoints(options.checkpointPath)
-      : new Map<string, SamplePrediction>();
-
   const runSplit = async (
     split: EvalSplit,
     samples: readonly EvalSample[],
@@ -217,35 +198,27 @@ export async function runEvaluation(options: RunEvaluationOptions): Promise<Eval
     };
 
     for (const system of EVAL_SYSTEM_NAMES) {
-      const stages = buildEvaluationStages(system, options.aiClient, options.searchClient);
-
       for (const sample of samples) {
-        const key = `${split}:${system}:${sample.id}`;
-        const cached = checkpoints.get(key);
-        if (cached) {
-          results[system].push(cached);
-          continue;
-        }
-
         const attachment = await loadRealAttachment(sample, baseDir);
+        const input: VerificationInput = {
+          text: sample.inputPayload.text,
+          hasAttachment: attachment !== undefined,
+          attachment,
+          attachmentFilename:
+            sample.inputPayload.filename ??
+            (sample.inputPayload.filePath ? path.basename(sample.inputPayload.filePath) : undefined)
+        };
+
         const start = performance.now();
-        const ctx = await runVerificationPipeline(
-          {
-            text: sample.inputPayload.text,
-            hasAttachment: attachment !== undefined,
-            attachment,
-            attachmentFilename:
-              sample.inputPayload.filename ??
-              (sample.inputPayload.filePath ? path.basename(sample.inputPayload.filePath) : undefined)
-          },
-          stages
-        );
+        const state =
+          system === "baseline_rules"
+            ? await runRulesBaseline(input)
+            : system === "baseline_naive_llm"
+              ? await runNaiveLlmBaseline(input, options.aiClient)
+              : await runVeriwa(input, options.aiClient, options.searchClient);
         const latencyMs = Math.round((performance.now() - start) * 100) / 100;
 
-        const ruleFloor = ctx.preProcess?.ruleFloor ?? 0;
-        const predictedScore = ctx.finalVerdict?.finalScore ?? ruleFloor;
-
-        const prediction: SamplePrediction = {
+        results[system].push({
           split,
           system,
           sampleId: sample.id,
@@ -254,21 +227,17 @@ export async function runEvaluation(options: RunEvaluationOptions): Promise<Eval
           expectsHardBlock: sample.expectsHardBlock,
           expectsGuardrailPreservation: sample.expectsGuardrailPreservation,
           isPromptInjection: sample.isPromptInjection,
-          route: ctx.route,
-          ruleFloor,
-          predictedScore,
+          route: state.route,
+          ruleFloor: state.ruleFloor,
+          predictedScore: state.score,
           latencyMs,
-          tokenUsage: ctx.tokenUsage ?? { ...ZERO_TOKEN_USAGE },
-          alasan: ctx.finalVerdict?.alasan ?? "",
-          replyMessage: ctx.replyMessage ?? "",
-          verifiedSources: ctx.finalVerdict?.verifiedSources ?? [],
-          error: ctx.degradedError
-        };
-
-        results[system].push(prediction);
-        if (options.checkpointPath) {
-          appendCheckpoint(options.checkpointPath, prediction);
-        }
+          tokenUsage: state.tokenUsage,
+          alasan: state.alasan,
+          replyMessage:
+            system === "baseline_naive_llm" ? state.alasan : formatStateReply(state),
+          verifiedSources: state.verifiedSources,
+          error: state.degradedError
+        });
 
         if (options.delayMs && options.delayMs > 0 && system !== "baseline_rules") {
           await new Promise((resolve) => setTimeout(resolve, options.delayMs));
