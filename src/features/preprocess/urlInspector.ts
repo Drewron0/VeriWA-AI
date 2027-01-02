@@ -203,6 +203,7 @@ export async function inspectUrls(
     resolvedUrls.push(dest);
     allUrlsToCheck.add(dest);
     try {
+      // URL().hostname will convert non-ASCII lookalike character into punycode
       hostnamesToCheck.add(new URL(dest).hostname.toLowerCase());
     } catch {
       // Ignore unparseable destination URL.
