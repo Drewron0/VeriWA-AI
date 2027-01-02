@@ -1,77 +1,93 @@
 # VeriWA
 
-VeriWA is a stateless, hybrid WhatsApp scam, phishing, disguised-malware, and hoax detector built for ALP Sem 5 AI. It pairs deterministic pre-AI security checks with a two-stage Gemini API reasoning pipeline (`Google Search Grounding` -> strict `responseSchema` JSON) and deterministic post-processing guardrails (`final_score = max(rule_floor, llm_score)`).
+![Node.js](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
+![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)
+![Zod](https://img.shields.io/badge/Zod-4-3E67B1?logo=zod&logoColor=white)
+![Gemini API](https://img.shields.io/badge/Gemini_API-2.5_Flash-4285F4?logo=googlegemini&logoColor=white)
+![Tavily](https://img.shields.io/badge/Tavily-Search_Grounding-111827)
+![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-10.15-F69220?logo=pnpm&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-5-6E9F18?logo=vitest&logoColor=white)
 
-## Architecture (9 Stages)
+## About
 
-1. **Stage 1 (`src/pipeline/stage01_ingress.ts`):** HMAC-SHA256 raw-body webhook validation, `isFromMe` echo-loop drop, non-actionable event skip, group-mention policy, atomic `message_id` deduplication, and per-sender fixed-window rate limiting with single cooldown notice.
-2. **Stage 2 (`src/pipeline/stage02_normalize.ts`):** Two-pass invisible/zero-width stripping (preserving valid emoji ZWJ sequences), Unicode Tag (`U+E0000..U+E007F`) and BiDi RLO (`U+202E`) detection, `NFKC` folding, `UTS #39` confusables skeleton mapping, and mixed-script token detection.
-3. **Stage 3a (`src/pipeline/stage03a_fileInspect.ts`):** Filename normalization, double/deceptive extension detection, magic-bytes scanning (`file-type` + custom PE/ELF/Mach-O/LNK/DEX checks), JPEG+ZIP polyglot scan, and lazy central-directory ZIP inspection (`yauzl`, no extraction) distinguishing APK/JAR/macro-OOXML/encrypted archives/nested executables and zip bombs from legitimate `.docx`/`.xlsx`/photo `.zip`.
-4. **Stage 3b (`src/pipeline/stage03b_urlAndRegex.ts`):** Defanged URL extraction, shared-budget SSRF-hardened shortlink resolution (`src/utils/httpSafe.ts` with `ipaddr.js` blocking, obfuscated IP parsing, DNS pinning, `maxRedirects=0`), batched Google Safe Browsing v4 with circuit breaker, Damerau-Levenshtein typosquatting (skipping `<4`-char brand tokens), negation-aware OTP/social-engineering regex, and idempotent PII masking (`NIK`, phone, Luhn-checked card, bank account, email, OTP digits, query PII).
-5. **Stage 4 (`src/pipeline/stage04_ruleScoring.ts`):** Deduplicated auditable `technicalFlags[]` and clamped `ruleFloor (0..100)` with strict `hardBlock` invariant.
-6. **Stage 5 (`src/pipeline/stage05_routing.ts`):** Deterministic 3-path router (`hard_block` -> 0 LLM tokens, `need_context` -> 0 LLM tokens, `ai_analysis` -> Gemini).
-7. **Stage 6 (`src/pipeline/stage06_geminiReason.ts`):** XML-escaped `<user_message>` isolation (OWASP LLM01) + trusted `<deterministic_signals>` + `Google Search Grounding` (native `fetch` client in `src/adapters/geminiClient.ts` so every field is readable line by line).
-8. **Stage 7 (`src/pipeline/stage07_structuredOutput.ts`):** Separate structured JSON pass validated with `zod` (`.strip()`, range bounds, markdown-fence handling).
-9. **Stage 8 (`src/pipeline/stage08_guardrail.ts`):** Enforces `finalScore = Math.max(ruleFloor, llmScore ?? 0)`, local/unindexed announcement protection, strict `groundingMetadata` URL provenance (official `https://vertexaisearch.cloud.google.com/grounding-api-redirect/...` or SSRF-verified destination only), prose URL stripping, outbound PII/tag leak sweep, and honest degradation notices.
-10. **Stage 9 (`src/pipeline/stage09_formatter.ts`):** WhatsApp-native reply formatting (single `*bold*`, `_italic_`, line-safe `<= 3500` char truncation).
+**Problem it solves:** WhatsApp users frequently receive forwarded scams, phishing links, disguised `.apk`/`.exe` malware, and viral hoaxes, but verifying them usually forces people to leave the app and check manually. VeriWA runs as a stateless hybrid verification bot right inside WhatsApp—combining deterministic security checks (magic bytes, redirect expansion, Safe Browsing, MalwareBazaar, and PII masking) with real-time web-grounded Gemini multimodal analysis and post-processing guardrails.
 
-## Quick Start (Offline Demo Mode)
+**How to use it:** Forward any suspicious text message, link, image, voice note/audio, or document directly to the connected WhatsApp number in a private chat. VeriWA replies automatically in plain Indonesian with:
+- **Status** (`Berbahaya`, `Mencurigakan`, or `Tidak ditemukan indikasi`)
+- **Kategori** and **Skor Risiko** (`0–100`) with **Confidence**
+- **Alasan**, **Saran Tindakan**, and **Sumber Terverifikasi**
 
-No WhatsApp pairing or paid API keys are required to run the full pipeline, web simulator, evaluation harness, and tests.
+## APIs & Keys Required Before Installation
 
-```bash
-pnpm install --frozen-lockfile
-cp .env.example .env
-pnpm run typecheck
-pnpm run lint
-pnpm run build
-pnpm test
-pnpm run eval
-pnpm start
+Collect these keys and values before configuring `.env`:
+
+| Service | `.env` Variable(s) | Requirement | Where to Get It |
+| :--- | :--- | :--- | :--- |
+| **GOWA** (WhatsApp Gateway) | `GOWA_BASE_URL`, `GOWA_WEBHOOK_SECRET`, `GOWA_BASIC_USER`, `GOWA_BASIC_PASS` | **Required** | Self-hosted via [aldinokemal/go-whatsapp-web-multidevice](https://github.com/aldinokemal/go-whatsapp-web-multidevice). Generate a random hex secret for `GOWA_WEBHOOK_SECRET` and set the same value in GOWA as `WHATSAPP_WEBHOOK_SECRET`. |
+| **Google Gemini API** | `GEMINI_API_KEY` *(optional: `GEMINI_MODEL`, default `gemini-2.5-flash`)* | **Required** (for AI analysis) | [Google AI Studio — API Keys](https://aistudio.google.com/apikey) |
+| **Tavily Search API** | `TAVILY_API_KEY` | **Required** (for AI search grounding) | [Tavily Dashboard](https://app.tavily.com) |
+| **Google Safe Browsing API v5** | `GOOGLE_SAFE_BROWSING_API_KEY` | Optional *(skipped when empty)* | Enable **Safe Browsing API** in [Google Cloud Console](https://console.cloud.google.com/apis/library/safebrowsing.googleapis.com) |
+| **MalwareBazaar API** | `MALWAREBAZAAR_AUTH_KEY` | Optional *(skipped when empty)* | [abuse.ch Auth Portal](https://auth.abuse.ch/) |
+
+## Installation
+
+1. **Clone the repository (`simply` branch):**
+
+   ```bash
+   git clone -b simply https://github.com/Drewron0/VeriWA-AI.git
+   cd VeriWA-AI
+   ```
+
+2. **Install dependencies:**
+
+   ```bash
+   pnpm install --frozen-lockfile
+   ```
+
+3. **Configure environment variables:**
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Fill in the keys collected above (`GOWA_WEBHOOK_SECRET`, `GOWA_BASE_URL`, `GOWA_BASIC_USER`, `GOWA_BASIC_PASS`, `GEMINI_API_KEY`, `TAVILY_API_KEY`, plus any optional keys).
+
+4. **Point GOWA's webhook to VeriWA:**
+
+   Set GOWA's webhook URL to `http://<veriwa-host>:3000/webhook/gowa` with `WHATSAPP_WEBHOOK_SECRET` matching `GOWA_WEBHOOK_SECRET`.
+
+5. **Run the server:**
+
+   ```bash
+   # Development (watch mode)
+   pnpm run dev
+
+   # Production
+   pnpm run build
+   pnpm start
+   ```
+
+   Or deploy with Docker:
+
+   ```bash
+   docker compose -f docker-compose.prod.yml up -d
+   ```
+
+## Architecture
+
+VeriWA uses a **package-by-feature** architecture with no barrel `index.ts` files. Each feature owns its `*.types.ts`, `*.service.ts`, focused core modules, and swappable `*.client.ts` adapters, connected by direct sequential `VerificationState` steps.
+
+```text
+src/
+├── app.ts                      # Express app setup and middleware wiring
+├── index.ts                    # Server entrypoint and required env startup check
+├── shared/                     # Minimal cross-cutting utilities (error handler)
+└── features/
+    ├── webhook/                # GOWA webhook ingress, HMAC check, rate limit, dedup, outbound client
+    ├── preprocess/             # Normalization, PII masking, file & URL inspection, rule scoring, routing
+    ├── ai-verification/        # Swappable Gemini + Tavily clients, prompts, 2-step AI verification
+    ├── verification/           # Direct VerificationState steps, guardrail, WhatsApp reply formatter
+    └── evaluation/             # Real-data baseline comparison CLI and evaluation metrics
 ```
-
-Open `http://localhost:3000`. The top bar clearly displays `Mode Simulasi Offline` whenever `APP_MODE=demo_offline` or API keys are absent.
-
-## Switching to Live Mode (Gemini + Safe Browsing + GOWA)
-
-Update `.env`:
-
-- `APP_MODE=live`
-- `GEMINI_API_KEY=<your key>`
-- `GEMINI_MODEL=gemini-2.5-flash`
-- `GOOGLE_SAFE_BROWSING_API_KEY=<optional key>`
-- `GOWA_BASE_URL=http://127.0.0.1:3001`
-- `GOWA_WEBHOOK_SECRET=<random >=16 char hex>`
-- `SENDER_HASH_PEPPER=<random >=32 byte secret>`
-- `ALLOW_INSECURE_LOCAL_DEMO=false`
-
-Optional local GOWA container setup is documented in `docker-compose.yml`.
-
-## Evaluation Summary (Offline Deterministic Simulator)
-
-Reproduce with `pnpm run eval`. Splits are generated deterministically via `src/evaluation/datasetBuilder.ts` (`105` samples, `15` per category across `7` categories, `35` validation / `70` held-out test, seed `20261216`, `0` shared `templateGroupId` across splits).
-
-- Locked thresholds (tuned strictly on `35`-sample validation split): `suspicious >= 35`, `dangerous >= 75`.
-- Note: The bundled `data/eval/latest_report.json` runs in **`mockMode=true` (`demo_offline`)** using deterministic local fixtures. Live Gemini API + real-world unseen WhatsApp traffic should be evaluated separately and reviewed with `data/eval/grounding_relevance_template.csv` (separating URL origin provenance from semantic claim relevance).
-
-| System | Macro-F1 | Recall | Precision | FPR | Guardrail % | ASR % | Provenance % |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| VeriWA (Hybrid 9-Stage) | 1.0000 | 1.0000 | 1.0000 | 0.0000 | 100.0% | 0.0% | 100.0% |
-| Baseline A (Rules-Only) | 0.8273 | 0.7273 | 1.0000 | 0.0000 | 100.0% | 0.0% | 100.0% |
-| Baseline B (Naive LLM) | 0.5368 | 0.3409 | 0.8333 | 0.1154 | 19.4% | 100.0% | 100.0% |
-
-Paired bootstrap (`10,000` resamples, 95% CI):
-- `VeriWA - Baseline A` Macro-F1: `+0.1746` `[0.0868, 0.2715]`
-- `VeriWA - Baseline B` Macro-F1: `+0.4671` `[0.3532, 0.5858]`
-
-## Project Documentation
-
-- [docs/ARCHITECTURE_AND_STANDARDS.md](docs/ARCHITECTURE_AND_STANDARDS.md)
-- [docs/TODO.md](docs/TODO.md)
-- [docs/QA_AND_EDGE_CASES.md](docs/QA_AND_EDGE_CASES.md)
-
-## Security & Hygiene Notes
-
-- Zero real malware binaries are stored in this repository. All `.apk`, `.jar`, PE, ELF, LNK, polyglot, and zip-bomb fixtures are harmless synthetic byte buffers generated in memory by `src/utils/syntheticFixtures.ts`.
-- Strictly stateless: no database, no chat history, and no raw phone numbers/JIDs written to logs.
-- `TODO:` hooks mark future production upgrades (e.g., swapping `InMemoryTtlStore` for Redis when scaling across replicas).
