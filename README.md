@@ -12,7 +12,7 @@
 
 ## About
 
-**Problem it solves:** WhatsApp users frequently receive forwarded scams, phishing links, disguised `.apk`/`.exe` malware, and viral hoaxes, but verifying them usually forces people to leave the app and check manually. VeriWA runs as a stateless hybrid verification bot right inside WhatsApp—combining deterministic security checks (magic bytes, redirect expansion, Safe Browsing, MalwareBazaar, and PII masking) with real-time web-grounded Gemini multimodal analysis and post-processing guardrails.
+WhatsApp users frequently receive forwarded scams, phishing links, disguised `.apk`/`.exe` malware, and viral hoaxes, but verifying them usually forces people to leave the app and check manually. VeriWA runs as a stateless hybrid verification bot right inside WhatsApp—combining deterministic security checks (magic bytes, redirect expansion, Safe Browsing, MalwareBazaar, and PII masking) with real-time web-grounded Gemini multimodal analysis and post-processing guardrails.
 
 **How to use it:** Forward any suspicious text message, link, image, voice note/audio, or document directly to the connected WhatsApp number in a private chat. VeriWA replies automatically in plain Indonesian with:
 - **Status** (`Berbahaya`, `Mencurigakan`, or `Tidak ditemukan indikasi`)
@@ -77,7 +77,7 @@ Collect these keys and values before configuring `.env`:
 
 ## Architecture
 
-VeriWA uses a **package-by-feature** architecture with no barrel `index.ts` files. Each feature owns its `*.types.ts`, `*.service.ts`, focused core modules, and swappable `*.client.ts` adapters, connected by direct sequential `VerificationState` steps.
+VeriWA uses a **package-by-feature** architecture. Each feature owns its `*.types.ts`, `*.service.ts`, focused core modules, and swappable `*.client.ts` adapters, connected by direct sequential `VerificationState` steps.
 
 ```text
 src/
